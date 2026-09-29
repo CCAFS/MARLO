@@ -28,6 +28,8 @@ import org.cgiar.ccafs.marlo.data.model.DeliverableActivity;
 import org.cgiar.ccafs.marlo.data.model.Phase;
 import org.cgiar.ccafs.marlo.data.model.ProjectPartnerPerson;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -35,6 +37,8 @@ import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -43,6 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Named
 public class ActivityManagerImpl implements ActivityManager {
 
+  private static final Logger LOG = LoggerFactory.getLogger(ActivityManagerImpl.class);
 
   private ActivityDAO activityDAO;
   private PhaseDAO phaseDAO;
@@ -257,7 +262,8 @@ public class ActivityManagerImpl implements ActivityManager {
       && currentPhase.getNext().getNext() != null) {
       Phase upkeepPhase = currentPhase.getNext().getNext();
       if (upkeepPhase != null) {
-        this.saveActvityPhase(upkeepPhase, activity.getProject().getId(), activity);
+        // DD-6: pass resultActivity (the saved entity, composeID guaranteed set), not the raw activity parameter.
+        this.saveActvityPhase(upkeepPhase, resultActivity.getProject().getId(), resultActivity);
       }
     }
 
@@ -273,91 +279,94 @@ public class ActivityManagerImpl implements ActivityManager {
    */
   public void saveActvityPhase(Phase next, long projecID, Activity activity) {
     Phase phase = phaseDAO.find(next.getId());
+    // Fixed lookup (DD-1): composed_id bound as a named parameter, newest copy first. activities.get(0) is
+    // therefore the copy to update; a second or later element is a pre-existing duplicate that is left alone.
     List<Activity> activities =
       this.getActivitiesByComposedIDPhaseIDProjectID(activity.getComposeID(), phase.getId(), projecID);
 
-    // Create new Activity
+    Activity activityCopy;
     if (activities == null || activities.isEmpty()) {
-      Activity activityAdd = new Activity();
-      this.cloneActivity(activityAdd, activity, phase);
+      // Create new Activity
+      activityCopy = new Activity();
+      this.cloneActivity(activityCopy, activity, phase);
 
-      activityDAO.save(activityAdd);
+      activityDAO.save(activityCopy);
 
-      if (activityAdd.getComposeID() == null || activityAdd.getComposeID().isEmpty()) {
-        activity.setComposeID(activity.getProject().getId() + "-" + activityAdd.getId());
-        activityAdd.setComposeID(activity.getComposeID());
-        activityDAO.save(activityAdd);
+      if (activityCopy.getComposeID() == null || activityCopy.getComposeID().isEmpty()) {
+        activity.setComposeID(activity.getProject().getId() + "-" + activityCopy.getId());
+        activityCopy.setComposeID(activity.getComposeID());
+        activityDAO.save(activityCopy);
       }
 
-      this.saveCurrentPhaseDeliverables(activityAdd, activity.getDeliverables(), phase);
-
+      LOG.debug("saveActvityPhase: created activity {} copy {} in phase {}", activity.getComposeID(),
+        activityCopy.getId(), phase.getId());
     } else {
-      // Update activity
+      // Update the newest existing copy; no fourth/second copy is created (AC-03).
+      activityCopy = activities.get(0);
+      this.cloneActivity(activityCopy, activity, phase);
 
-      Activity activityAdd = activities.get(0);
-      this.cloneActivity(activityAdd, activity, phase);
+      activityDAO.save(activityCopy);
 
-      activityDAO.save(activityAdd);
-      this.saveCurrentPhaseDeliverables(activityAdd, activity.getDeliverables(), phase);
-
+      LOG.debug("saveActvityPhase: updated activity {} copy {} in phase {}", activity.getComposeID(),
+        activityCopy.getId(), phase.getId());
     }
+
+    // One walk per target phase (DD-3): links are reconciled here, once, for this phase's copy. No call into
+    // DeliverableActivityManager, which would walk the phase chain again.
+    this.saveCurrentPhaseDeliverables(activityCopy, activity.getDeliverables(), phase);
 
     if (phase.getNext() != null) {
       this.saveActvityPhase(phase.getNext(), projecID, activity);
     }
-
-
   }
 
   /**
-   * Save/Delete activityDeliverable of the current phase
+   * Save/Delete activityDeliverable of the current phase.
+   * <p>
+   * Reconciles the phase copy's active links against the desired deliverable ids with
+   * {@link DeliverableActivityLinkReconciler} (DD-2) and writes the difference through
+   * {@link DeliverableActivityDAO} only -- never through {@link DeliverableActivityManager}, whose own save/delete
+   * methods walk the phase chain again (DD-3). An unchanged link is left untouched and keeps its row id.
+   * <p>
+   * Each newly saved link is also added to {@code activityDB}'s in-memory {@code getDeliverableActivities()}
+   * (Scope item 3, added 2026-09-29): within one Hibernate session, a second walk over the same managed copy --
+   * two current-phase activities sharing a {@code composed_id} before the T09 cleanup, or a repeated id from
+   * {@code ActivitiesReplicationAction} -- would otherwise see the stale, pre-save collection and reconcile
+   * against it again, inserting the same link a second time and breaking FN-004's "exactly one".
    */
-  private void saveCurrentPhaseDeliverables(Activity activityUI, List<DeliverableActivity> deliverableActivitiesUI,
+  private void saveCurrentPhaseDeliverables(Activity activityDB, List<DeliverableActivity> deliverableActivitiesUI,
     Phase currentPhase) {
     List<DeliverableActivity> deliverableActivitiesDB =
-      activityUI.getDeliverableActivities().stream().filter(da -> da.isActive()).collect(Collectors.toList());
+      activityDB.getDeliverableActivities().stream().filter(da -> da.isActive()).collect(Collectors.toList());
+
+    List<Long> desiredDeliverableIds = null;
+    Map<Long, DeliverableActivity> deliverableActivitiesUIById = new LinkedHashMap<>();
     if (deliverableActivitiesUI != null) {
-
-      // Delete deliverableActivities distinct from DB
-      for (DeliverableActivity deliverableActivity : deliverableActivitiesDB) {
-        if (!deliverableActivitiesUI.contains(deliverableActivity)) {
-          deliverableActivityManager.deleteDeliverableActivity(deliverableActivity.getId());
-        }
-      }
-
-      // Add deliverableActivity if not exist
+      desiredDeliverableIds = new ArrayList<>();
       for (DeliverableActivity deliverableActivity : deliverableActivitiesUI) {
-
-        if (deliverableActivity.getId() == null || deliverableActivity.getId() == -1) {
-          // New DeliverableActivity
-          DeliverableActivity deliverableActivityNew = new DeliverableActivity();
-          this.cloneDeliverableActivity(deliverableActivityNew, deliverableActivity, activityUI, currentPhase);
-          deliverableActivityManager.saveDeliverableActivity(deliverableActivityNew);
-          // This is to add DeliverableActivity to generate correct auditlog.
-          activityUI.getDeliverableActivities().add(deliverableActivityNew);
-        } else {
-          // Check if already exists in DB, then save
-          List<DeliverableActivity> deliverableActivities =
-            deliverableActivityManager.getDeliverableActivitiesByDeliverableIDActivityAndPhase(
-              deliverableActivity.getDeliverable().getId(), activityUI.getId(), currentPhase.getId());
-
-          if (deliverableActivities == null || deliverableActivities.isEmpty()) {
-            DeliverableActivity deliverableActivityAdd = new DeliverableActivity();
-            this.cloneDeliverableActivity(deliverableActivityAdd, deliverableActivity, activityUI, currentPhase);
-            deliverableActivityDAO.save(deliverableActivityAdd);
-          }
-        }
-
-      }
-    } else {
-      // delete all from db
-      if (deliverableActivitiesDB != null && !deliverableActivitiesDB.isEmpty()) {
-        for (DeliverableActivity deliverableActivity : deliverableActivitiesDB) {
-          deliverableActivityManager.deleteDeliverableActivity(deliverableActivity.getId());
+        if (deliverableActivity.getDeliverable() != null && deliverableActivity.getDeliverable().getId() != null) {
+          Long deliverableId = deliverableActivity.getDeliverable().getId();
+          desiredDeliverableIds.add(deliverableId);
+          deliverableActivitiesUIById.putIfAbsent(deliverableId, deliverableActivity);
         }
       }
-
     }
 
+    DeliverableActivityLinkReconciler.Result result =
+      DeliverableActivityLinkReconciler.reconcile(deliverableActivitiesDB, desiredDeliverableIds);
+
+    for (DeliverableActivity deliverableActivity : result.getDeactivate()) {
+      deliverableActivityDAO.deleteDeliverableActivity(deliverableActivity.getId());
+    }
+
+    for (Long deliverableId : result.getAdd()) {
+      DeliverableActivity deliverableActivityAdd = new DeliverableActivity();
+      this.cloneDeliverableActivity(deliverableActivityAdd, deliverableActivitiesUIById.get(deliverableId), activityDB,
+        currentPhase);
+      deliverableActivityDAO.save(deliverableActivityAdd);
+      // Scope item 3: keep the in-memory collection current so a second walk over this same managed copy, in
+      // the same request, reconciles against what was just written instead of a stale snapshot.
+      activityDB.getDeliverableActivities().add(deliverableActivityAdd);
+    }
   }
 }

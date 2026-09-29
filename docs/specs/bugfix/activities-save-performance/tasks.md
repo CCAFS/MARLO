@@ -115,7 +115,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T04 — Fixed lookup and single-pass save walk
 
-- **Status:** pending · **Size:** M · **Depends on:** T03 · **Module:** marlo-data (+ tests in marlo-web)
+- **Status:** [x] done (2026-09-29, PASS on attempt 1 + user-approved Scope 3 extension) · **Size:** M · **Depends on:** T03 · **Module:** marlo-data (+ tests in marlo-web)
 - **Requirements covered:**
   - FN-001, FN-002, FN-003, FN-006, FN-008, FN-009; NF-001.
   - AC-01, AC-02 (all clauses, including "BUT it must NOT create a second copy").
@@ -130,6 +130,7 @@
      - one walk per target phase;
      - update `activities.get(0)` or create;
      - the Reporting branch passes `resultActivity`.
+  3. *(Added 2026-09-29, user-approved at the T04 gate.)* After each link is saved through the DAO, add it to that copy's in-memory `getDeliverableActivities()` collection, so a second walk over the same managed copy in one request sees it. This restores what the removed line did. Test: two walks over the same copy in one request produce exactly one active link per deliverable (FN-004).
 - **Tests:** `ActivityManagerImplSaveTest`, with hand-written in-memory fakes of `ActivityDAO`, `DeliverableActivityDAO`, `PhaseDAO`, `ProjectDAO`, `ProjectPartnerPersonDAO` and `DeliverableActivityManager`. The fake lookup matches `composed_id` correctly and returns newest first. Cases:
   - **Regression (Bug Mode):** second save of an unchanged activity records zero inserts and zero deactivations in the fakes. It is **red on current code** because of link churn.
   - One-field edit → each target phase's copy updated, same id.

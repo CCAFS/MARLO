@@ -28,6 +28,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.hibernate.SessionFactory;
+import org.hibernate.query.Query;
 
 @Named
 public class ActivityMySQLDAO extends AbstractMarloDAO<Activity, Long> implements ActivityDAO {
@@ -123,8 +124,12 @@ public class ActivityMySQLDAO extends AbstractMarloDAO<Activity, Long> implement
 
   @Override
   public List<Activity> getActivitiesByComposedID(String composedID, long phaseId) {
-    String query = "from " + Activity.class.getName() + " where composed_id=" + composedID + " and id_phase=" + phaseId
-      + " and is_active=1";
+    // DD-1: composed_id bound as a named parameter (it was string-concatenated and unquoted, so MySQL
+    // evaluated it arithmetically and never matched), ordered by id descending so the first row is newest.
+    String hql = "from " + Activity.class.getName() + " where composed_id=:composedID and id_phase=" + phaseId
+      + " and is_active=1 order by id desc";
+    Query<Activity> query = this.getSessionFactory().getCurrentSession().createQuery(hql);
+    query.setParameter("composedID", composedID);
     List<Activity> list = super.findAll(query);
     if (!list.isEmpty()) {
       return list;
@@ -135,8 +140,11 @@ public class ActivityMySQLDAO extends AbstractMarloDAO<Activity, Long> implement
 
   @Override
   public List<Activity> getActivitiesByComposedIDPhaseIDProjectID(String composedID, long phaseId, long projectId) {
-    String query = "from " + Activity.class.getName() + " where composed_id=" + composedID + " and id_phase=" + phaseId
-      + " and project_id=" + projectId + " and is_active=1";
+    // DD-1: same fix as getActivitiesByComposedID -- named parameter, newest first.
+    String hql = "from " + Activity.class.getName() + " where composed_id=:composedID and id_phase=" + phaseId
+      + " and project_id=" + projectId + " and is_active=1 order by id desc";
+    Query<Activity> query = this.getSessionFactory().getCurrentSession().createQuery(hql);
+    query.setParameter("composedID", composedID);
     List<Activity> list = super.findAll(query);
     if (!list.isEmpty()) {
       return list;

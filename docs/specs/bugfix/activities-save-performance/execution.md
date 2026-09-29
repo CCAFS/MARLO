@@ -989,3 +989,92 @@ These edits correct the facts behind approved text found by T02. None changes wh
   - Size-plus-contains assertions instead of `assertEquals(singleton(x), set)`.
   - The local app was stopped (Leader) before this task, so the build could not collide with Cargo's `target/`.
 - **Final verification:** re-run `VERIFIED`, Reviewer `PASS`.
+
+### BUG-ACTIVITIES-SAVE-001-T04 — Fixed lookup and single-pass save walk — PASS
+
+#### Attempt 1 — 2026-09-29 — Reviewers `PASS` (two parallel lens reviewers)
+
+- **Implementer:** `akili-implementer` (sonnet), effort xhigh, skills `tdd`, `marlo-verify` and `error-handling-patterns` (the task's own list).
+- **Files changed:**
+  - `marlo-data/.../dao/mysql/ActivityMySQLDAO.java`: both `composed_id` lookups bind `:composedID` with `order by id desc` (DD-1). The file stays CRLF (HEAD 215 CRs, now 223).
+  - `marlo-data/.../manager/impl/ActivityManagerImpl.java`:
+    - `saveCurrentPhaseDeliverables` uses `DeliverableActivityLinkReconciler`, writing through `DeliverableActivityDAO` only (DD-2, DD-3).
+    - `saveActvityPhase` updates `activities.get(0)` or creates a copy, walking each phase once, with a debug line per phase.
+    - The Reporting branch passes `resultActivity` (DD-6).
+    - The file stays LF.
+  - `marlo-web/src/test/.../ActivityManagerImplSaveTest.java` (new): 7 cases, with hand-written fakes of `ActivityDAO`, `DeliverableActivityDAO`, `PhaseDAO`, `ProjectDAO`, `ProjectPartnerPersonDAO` and `DeliverableActivityManager`.
+- **Test-file sweep, before the tests were written:** `grep -rln "ActivityManagerImpl\|ActivityMySQLDAO\|saveActivity(" marlo-web/src/test` matched only `DeliverableActivityLinkReconcilerTest.java`, as a doc-comment mention.
+- **Red run** on the pre-change `ActivityManagerImpl`: "a second save of an unchanged activity must not insert or deactivate any deliverable_activities row expected:<6> but was:<12>". It failed on the write-count assertion, not on setup.
+- **Falsifiers** (each executed, observed red and reverted):
+  1. Entity `equals()` restored: `expected:<6> but was:<18>`.
+  2. `saveDeliverableActivity` re-added in the walk: "saveActivity must never call DeliverableActivityManager (DD-3) expected:<0> but was:<6>".
+  3. `desc` removed in the fake lookup, with fixture ids 20/30/10: "the highest id is updated expected:<[current phase edit]> but was:<[stale-30]>".
+- **Implementer totals:**
+  - New class 7/7; full suite 298/298.
+  - Clean recompile BUILD SUCCESS.
+  - Checkstyle delta 0.
+  - Hygiene: 6 `REVIEW LOG-NULL` notes, checked safe by the reviewers.
+- **Evidence re-run (Leader-inline):** `VERIFIED`.
+  - `mvn -q -pl marlo-web -am test` gave `Tests run: 298, Failures: 0, Errors: 0, Skipped: 0`.
+  - Line endings were checked per file against HEAD.
+- **runtime events:** none.
+- **Review mode:** effort xhigh, so two lens-scoped reviewers ran in parallel, both `akili-reviewer` (opus).
+  - **Reviewer A (reliability + risk + conformance): PASS.**
+    - Forward-only (FN-008), target set unchanged including `'Planing'` (FN-009, P-4), own-phase links (FN-006), and the P-9 consumers keep their behavior (`ActivitiesReplicationAction`'s id-carrying links are now kept).
+    - **Falsifier 3 is a manager-side falsifier only.** It is not a falsifier of the HQL `order by id desc`, which no unit test can reach. That matches T04's "AC-03 fake level; DB level in T10". It is recorded as a gap, not a FAIL.
+    - The red run proves link churn, not the P-1 lookup (the fake's lookup is correct), and T10 covers the lookup.
+  - **Reviewer B (readability + resilience + conformance): PASS.**
+    - All 5 scope items and all 7 cases are present.
+    - The log arguments are null-safe, and there is no leftover code.
+    - GPL header and style are fine, and no T07 / DD-11 scope was implemented.
+- **ADVISORY (4R — recorded, not gating, not new tasks):**
+  - *A-Reliability:* **the dropped line `activityUI.getDeliverableActivities().add(deliverableActivityNew)` ("to generate correct auditlog").**
+    - (1) The project audit snapshot may omit the links added in that request. To be checked at T10 AC-11.
+    - (2) In one Hibernate session, a second walk over the same managed copy sees a stale collection and inserts the same link again. That happens with two current-phase activities sharing a `composed_id` before the T09 cleanup, or with a repeated id in `ActivitiesReplicationAction`, and it breaks FN-004's "exactly one".
+    - Suggested fix: `activityDB.getDeliverableActivities().add(deliverableActivityAdd)` after the DAO save. **Escalated to the user at the T04 gate.**
+  - *A-Reliability (T03 advisory 1, still open):* DB links are not filtered for a null `deliverable`, so an NPE in the reconciler would roll back the section under DD-11.
+  - *A-Risk, interim state:* the fixed DAO is shared. **Between the T04 and T05 commits**, `deletActivityPhase` matches real future copies and deactivates them but leaves their links active. This branch is not deployed, and T05 closes the gap.
+  - *A-Risk, DD-1:* T10 Stage 1 AC-03 should assert that only the highest id was modified, and should observe one run with `desc` removed **from the HQL** going red. T10's current falsifier reverts the whole DAO change, which tests the binding, not the ordering. **Forward pointer → T10.**
+  - *A/B-Risk, NF-001:* the fakes cannot model Hibernate dirty-checking, so the zero-UPDATE half of NF-001 is provable only by T10's statement count. **Forward pointer → T10.**
+  - *A-Risk:* the reconciler keeps the lowest-id duplicate link (`order-by="id"`), while MIG step 4 keeps the highest. No spec fixes which one survives, and after T09 there are no in-scope duplicates.
+  - *A/B:* test 5's `earlier` phase is never chained, so its assertions are structurally true. `earlier.setNext(current)` would make it realistic.
+  - *B-Readability:* `deliverableActivityManager` is still injected but unused in `ActivityManagerImpl`; decide at T05/T06. There is no `@akili-spec` traceability comment. Test 3's comment is hard to follow.
+  - *B-Resilience:* §11 names "skipped", which cannot happen in `saveActivity` (it belongs to DD-4 / T06). Test 6's `onlyActiveLinkFor` does not assert uniqueness.
+- **Requirements covered:** FN-001, FN-002, FN-003, FN-006, FN-008, FN-009 and NF-001 (the links half), at fake level. AC-01, AC-02, AC-03 (fake level) and AC-06 (save half). DB level is in T10.
+- **Decisions made:** parallel lens review, because the effort is xhigh. No execute-time spec edit.
+- **Final verification:** re-run `VERIFIED`, both reviewers `PASS`.
+
+#### Forward pointers → T10 (copy into the T10 brief)
+
+1. AC-03 at DB level: assert that only the highest-id copy is modified. Observe one run with `desc` removed from the HQL go red.
+2. NF-001: the zero UPDATEs on `activities` is proven only by the Execute-only statement count (T01 method).
+3. AC-11: check that the project audit snapshot includes links added in the same request (the dropped in-memory `add`).
+
+#### T04 scope extension — 2026-09-29 (user-approved at the T04 gate)
+
+- **Decision (user):** apply the "One-line fix now" option. After each DAO link save, add the link to the copy's in-memory `getDeliverableActivities()`, and add a test with two walks over the same copy in one request, expecting exactly one active link per deliverable (FN-004). `tasks.md` T04 Scope item 3 was added and marked user-approved.
+- **Reason:** Reviewer A's advisory. The in-memory collection goes stale after the DAO write, so a second walk over the same managed copy (two current-phase activities sharing a `composed_id` before T09, or a repeated id in `ActivitiesReplicationAction`) inserts the same link again.
+- **Reviewer A's expanded report (received after the Leader's addendum) on the audit question:** dropping the line does **not** break NF-005 / AC-11. `Activity.deliverableActivities` has no `@Expose`, and it is not in the action's relation list (`ProjectActivitiesAction.java:780-782`), so the audit JSON never reads it. The new link rows are still observed via DAO `saveEntity` (P-15). T10 AC-11 remains the runtime proof. The earlier forward pointer 3 is therefore downgraded to "confirm at T10".
+- **T04 status:** reopened for the extension. It is `[~]` until the extension closes, and the commit is held until then.
+
+#### Attempt 2 (user-approved Scope 3 extension) — 2026-09-29 — Reviewer `PASS`
+
+- **Implementer:** the same worker, resumed, with effort high.
+- **Files changed:**
+  - `ActivityManagerImpl.java`: in `saveCurrentPhaseDeliverables`, the line `activityDB.getDeliverableActivities().add(deliverableActivityAdd);` now follows the DAO save, with a javadoc paragraph explaining it.
+  - `ActivityManagerImplSaveTest.java`: new Test 8, `twoWalksOverTheSameFutureCopyInOneRequestProduceExactlyOneActiveLinkPerDeliverable`.
+  - `ActivityMySQLDAO.java`: not touched.
+- **Red run / falsifier** (the new line removed): "exactly one active link per deliverable on the shared future copy (FN-004) expected:<1> but was:<2>".
+- **Implementer totals:** class 8/8, suite 299/299. Clean recompile BUILD SUCCESS, Checkstyle delta 0, no new hygiene findings, CRLF preserved.
+- **Evidence re-run (Leader-inline):** `VERIFIED`. `mvn -q -pl marlo-web -am test` gave `Tests run: 299, Failures: 0`, with the class at 8/8. `ActivityMySQLDAO` still has 223 CRs. The delta was extracted as a diff of the two diffs (45 lines).
+- **runtime events:** none.
+- **Reviewer (`akili-reviewer`, opus) — PASS:**
+  - The line sits on the reconciled copy, and one helper serves both the current-phase and the future-phase calls.
+  - There are no side effects. `Activities.hbm.xml:70-71` maps the set as `inverse="true"` with no cascade. The identity id is set before `add`, so the hash is stable. The set is already initialized before the add.
+  - Test 8 can fail for the right reason: the fake is passive and the shared copy is the same instance.
+  - Everything is within Scope 3.
+
+#### Final — `PASS` (attempt 1 + the user-approved extension)
+
+- **Requirements covered:** FN-001, FN-002, FN-003, FN-004 (the double-walk case, extension), FN-006, FN-008, FN-009, and NF-001 (links), at fake level. DB level is in T10, via the forward pointers above.
+- **Final verification:** re-run `VERIFIED`, and all three reviews `PASS`.
