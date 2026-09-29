@@ -424,3 +424,513 @@ sample**, which is the opposite of what "cold JIT/cache" would predict; it is ex
 range for that reason and is best read as "the smallest duplicate footprint of the whole session,"
 not as a caching effect — the very first save in the session naturally ran with the least prior
 duplication.
+
+### BUG-ACTIVITIES-SAVE-001-T02 — Transaction-mechanics spike — PASS
+
+#### Attempt 1 — 2026-09-29 — Reviewer `FAIL`
+
+- **Implementer:** `akili-implementer` (sonnet), effort high, skills `systematic-debugging` and `error-handling-patterns`. It ran in two legs, and the user logged in again between them.
+- **Files changed (temporary, all reverted):**
+  - `T02ForcedFailureException.java` (new, marlo-data) and `T02SpikeMode.java` (new, marlo-web);
+  - `ActivityManager.java` / `ActivityManagerImpl.java`: the temporary `saveSectionActivitiesSpikeT02`;
+  - `ProjectActivitiesAction.java`: the mode switch, the throw in (b) and a marker-only rethrow in `save()`;
+  - `logback.xml`: the DEBUG loggers.
+  - The sentinel `<scratchpad>/t02-mode`.
+  - After the revert, `git status` is clean and the app was restarted on clean code.
+- **Implementer result:**
+  - (a) The normal save succeeded, with no transaction exceptions.
+  - (b) The first activity `2077-23192` was committed across its 14 phases, and the other 8 were never attempted.
+  - (c) The outer `@Transactional` with same-instance calls left zero survivors.
+  - The falsifier was not triggered, and P-16 is verified.
+  - Self-reported gaps: the Spring DEBUG lines never printed, and the filter's rollback path was not exercised, because the Struts global `exception-mapping` absorbs the exception.
+- **Evidence re-run (Leader-inline):** `VERIFIED`.
+  - Per-phase counts moved from 430=162 / 431–432=90 / 433–443=99 to 172 / 100 / 109. That is +10 per phase, which is (a) 9 + (b) 1 + (c) 0.
+  - `count(*) activities where id>42076 and project_id=102077` = 140 = (9+1)×14.
+  - The log has `T02-FORCED-FAILURE mode=b` at 12:53:36 and `mode=c` at 12:55:31.
+  - The sentinel is gone, the tree is clean, and the health check returns 302.
+- **runtime events:** none.
+- **Reviewer (`akili-reviewer`, opus) — FAIL (issue condensed; the full report went verbatim to attempt 2):**
+
+> 1. Run (b) is claimed as direct proof that P-7 is refuted, but in (b) Struts absorbed the exception and the filter's `tr.commit()` ran normally, so per-call commit and filter end-of-request commit explain the surviving rows equally — (b) is not discriminating. Violates `.agents/reviewer.md` §3 / T02 Red run + P-7. Reword (b), and cite the discriminating evidence already in the log: `marlo-dev.log:365436-365444` (a Spring `processCommit → doCommit` on return from proxied `saveProject` in the (a) window).
+>
+> Answers: gap 1 is an honest gap, not a FAIL (the stack above partly fills it). P-16(c) is evidenced for run (c): no `MARLOCustomPersistFilter` ERROR line, zero transaction exceptions in the file, SessionFactory closed normally. (c)'s zero survivors prove a Spring rollback (identity ids, so INSERTs executed; the filter then committed). The (b) placement is faithful. **Gap 2 is a wording correction to DD-8 / §7 / the flow diagram / §11, not a Pivot:** `UnhandledExceptionAction` logs and emails, and the filter's rollback never takes part. The record is missing its snapshot SQL and grep commands verbatim.
+>
+> ADVISORY: **the T07 Falsifier cannot fire.** `saveActivity` / `deleteActivity` use REQUIRED propagation and there is no `REQUIRES_NEW` / `NESTED` in marlo-data, so a proxied call inside `saveSectionActivities` joins the outer transaction and rolls back with it; DD-11's "never through the proxy" rationale needs the same rewording. T07's Red run says "first two activities committed, recorded in T02", but T02 recorded only the first. The missing DEBUG output is more likely a Log4j 2 API jar without `log4j-to-slf4j` than commons-logging; settle it before T07 relies on it. The P-16(b) bullet says "refuted" and "verified" at once.
+
+- **Leader adjudication:** Issue 1 is in scope and is fixed in the record, with no re-run. Attempt 2 also gets the Q1/Q5 notes: cite the (a)/(c) log evidence, and inline the SQL and grep commands. Effort goes up to xhigh.
+  - **The spec corrections are not attempt-2 work.** They are the DD-8 / §7 / diagram / §11 wording, DD-11's proxy rationale, and T07's Falsifier and Red run.
+  - The T07 Falsifier cannot fire as written, so T07 cannot be verified as approved. That is a spec gap, so it goes to the user at the T02 continue gate before any edit, following the brief contract's *narrow-never-widen* rule.
+  - These are carried as **forward pointers to T07**.
+
+#### Attempt 2 — 2026-09-29 — Reviewer `FAIL`
+
+- **Implementer:** the same worker, resumed. Effort xhigh. Only the record was rewritten; there were no runs, no code changes and no spec edits.
+- **Implementer result:**
+  - (b) reworded as non-discriminating.
+  - The P-7 evidence moved to `marlo-dev.log:365436-365444`, the Spring `doCommit` returning from `$Proxy178.saveProject`.
+  - The basis for (c) restated.
+  - SQL and greps inlined.
+  - DD-8 and T07 moved to "Findings for the Leader".
+- **Evidence re-run (Leader-inline):** `VERIFIED`.
+  - `sed -n 365436,365444p` shows the stack.
+  - `grep -c MARLOCustomPersistFilter` = 6, all shutdown lines.
+  - Transaction-exception grep = 0.
+  - `Activities.hbm.xml:10` uses the identity generator.
+- **runtime events:** none.
+- **Reviewer — FAIL (condensed; the full report went verbatim to attempt 3):**
+
+  > Issue 1, Q1 and Q5 closed. New logic error in the run (c) basis, point 4: "if the INSERTs had executed, `max_activity_id` would have moved; it did not" argues the INSERTs never ran — which would make (c) evidence of nothing. `MAX(id)` cannot distinguish the cases; the absence of the already-inserted rows is the proof. Also: line 303 says "already-committed" (should be "already-inserted"), and line 323 says the SessionFactory closed after every run (the log shows run (c) only). Violates T02 Falsifier/Disqualifier. Text fix; no re-run. `AUTO_INCREMENT` would distinguish; record it as a gap if not captured.
+
+- **Leader adjudication:** in scope. The Leader measured the discriminator the Reviewer named, read-only:
+  - `information_schema.tables.AUTO_INCREMENT` for `aiccradb_actsave.activities` = **42231**, while `MAX(id)` = 42216.
+  - The ids reconcile exactly: the max before (a) was 42076; (a) +126 gives 42202; (b) +14 gives 42216; (c) consumed 14 ids (42217–42230) that do not exist now.
+  - InnoDB does not reuse auto-increment values after a rollback, and MySQL 8 persists the counter. So (c)'s INSERTs **ran and were rolled back**.
+  - No save has run since (c). The only event after it was the clean restart.
+  - This measurement goes to attempt 3 to verify and record. Effort stays at xhigh.
+
+#### Attempt 3 — 2026-09-29 — Reviewer `PASS`
+
+- **Implementer:** the same worker, resumed. Effort xhigh. It fixed the record only: the run (c) point 4 now uses the `AUTO_INCREMENT` discriminator, and lines 303 and 323 are corrected. No runs, code or spec edits.
+- **Evidence re-run (Leader-inline):** `VERIFIED`. `AUTO_INCREMENT` = 42231 and `MAX(id)` = 42216, both measured before this attempt. `git status` shows only this log.
+- **runtime events:** none.
+- **Reviewer — PASS:**
+  - Point 4 now reasons the right way round, and the id arithmetic reconciles: 42076 → 42202 → 42216, then (c) used 42217–42230, and the next id is 42231.
+  - A stale `information_schema` cache can only under-report, so 42231 is a floor.
+  - Rollback by Spring's outer boundary is the only remaining mechanism.
+  - Every "Done when" item is met.
+  - The Leader's observation is **factually right and non-gating**. The 14 inserts are one copy per future phase (430–443), and the phase-429 row is updated. The Reviewer required that the Leader correct this wording when transcribing, and that is done below, marked `[Leader correction]`.
+- **ADVISORY:**
+  - *Readability:* the `marlo-dev.log:386729-386729+` citation was malformed. It is corrected in the transcription.
+  - *Risk (carried):* the DD-8 / §7 / §11 wording, the T07 Falsifier and the T07 Red run. See the forward pointers below.
+
+#### Final — `PASS` (3 attempts)
+
+- **Requirements covered:** the precondition for NF-004 / AC-10, that a single boundary *can* be all-or-nothing. It is demonstrated by run (c). The requirements §7 success-path row is covered by run (a): no transaction exception, rows persisted.
+- **P-16: verified.** DD-11's shape holds:
+  - (a) the first `@Transactional` call begins without throwing;
+  - (b) a failure inside the outer boundary rolls back everything it wrote, shown in run (c) by 14 inserted-then-rolled-back ids and zero survivors;
+  - (c) the filter's end-of-request `commit()` does not throw afterwards: there is no filter ERROR line and zero transaction exceptions in the log.
+  - P-7's refutation is supported by the runtime Spring `processCommit → doCommit` stack returning from the proxied `saveProject` (`marlo-dev.log:365436-365444`). Run (b) is consistent with it but does not discriminate.
+  - **T07 is unblocked.**
+- **Decisions made:**
+  - Instrumentation used a runtime sentinel file, so one build and one login served all three runs.
+  - (b) needed a rethrow in `save()` for the marker exception only, because the catch-and-continue (DD-8) would otherwise swallow it.
+  - `design.md` §16 P-16 got the Leader note that "Done when" requires. This is an execute-time spec edit that records a verification result and does not change what DD-11 decides.
+- **Issues encountered:**
+  - The Spring transaction DEBUG lines never printed. The cause is unknown; a Log4j 2 API jar without `log4j-to-slf4j` is an untested hypothesis.
+  - The filter's own rollback branch is never exercised, because Struts' global `exception-mapping` (`struts.xml:540-546`) absorbs the exception and routes it to `UnhandledExceptionAction`.
+- **Final verification:** re-run `VERIFIED` and Reviewer `PASS`. The instrumentation is fully reverted and the app was restarted on clean code (302).
+
+#### Forward pointers → T07 (to be copied into T07's Implementer brief)
+
+1. **DD-8 / §7 / flow diagram / §11 wording.** A failure that leaves the section save does **not** reach `MARLOCustomPersistFilter`. The Struts global `exception-mapping` catches it, and `UnhandledExceptionAction` logs "There was an unexpected exception" (without the request description) and sends the exception email every time on AICCRA (`isAiccra()`). The filter then commits normally. This is not a Pivot: run (c) went through exactly this path and still rolled back fully. **It needs a user-approved wording correction.**
+2. **The T07 Falsifier cannot fire as written.** "Calling `saveActivity` through the injected proxy inside `saveSectionActivities` must make (b) leave committed rows" is false: `saveActivity` / `deleteActivity` use REQUIRED propagation, and there is no `REQUIRES_NEW` / `NESTED` in marlo-data, so a proxied call joins the outer transaction. DD-11's "never through the proxy" rationale needs rewording in the same way. **This is a spec gap; the user decides before T07.**
+3. **The T07 Red run** cites "the first two activities committed, recorded in T02". T02 recorded **one**, because the throw came after the first.
+4. Settle why the Spring DEBUG output is missing before T07 relies on it.
+
+#### T02 run record (transcribed from the Implementer's record; `[Leader correction]` marks the edits the Reviewer required)
+
+#### BUG-ACTIVITIES-SAVE-001-T02 — Transaction-mechanics spike run record
+
+**Attempt 2 (rework of the record only).** Attempt 1 failed review on one point: the run (b) verdict
+claimed direct proof of P-7's refutation, but run (b) cannot tell a per-call Spring commit apart from
+the filter's own end-of-request commit (Struts' global exception mapping caught the forced failure
+before it reached the filter, so the filter committed normally either way). This rework corrects that
+claim, cites the log evidence that *does* discriminate between the two mechanisms (found inside the
+run (a) window), restates the (c) verdict against re-verified facts, inlines every query and command
+verbatim, and moves the DD-8/T07 spec-wording corrections out of the P-16 conclusion into their own
+section for the Leader. **No new saves were run for this rework — every number below is either carried
+over unchanged from attempt 1 or newly re-derived from the same, already-captured
+`/Users/ktanaka/Documents/logs/marlo-dev.log` and the already-taken DB snapshots**, per the Leader's
+instruction not to touch code, spec files, or run any new saves.
+
+Spec: `docs/specs/bugfix/activities-save-performance`. Throwaway DB: `aiccradb_actsave` on local MySQL
+8.0.43 (socket `/tmp/mysql.sock`). Project 102077, phase 429 (AWPB 2026, GU 45 AICCRA), phase range
+429–443. App: `./scripts/run-marlo-java17.sh`, `http://localhost:8080/marlo-web/`. Activities URL:
+`http://localhost:8080/marlo-web/clusters/AICCRA/activities.do?edit=true&phaseID=429&projectID=102077`.
+App log: `/Users/ktanaka/Documents/logs/marlo-dev.log` (cumulative across restarts — every excerpt below
+is taken strictly after the line-count mark recorded immediately before that run).
+
+**Helper** `<scratchpad>/mysql.sh`, verbatim except the password (kept out of this record; it is read
+once from `marlo-web/src/main/resources/config/marlo-dev.properties`, key `mysql.password`):
+```bash
+#!/bin/bash
+# Helper to invoke the local MySQL client with the throwaway-copy credentials.
+# Usage: ./mysql.sh [extra mysql args...] < sql_file
+#        ./mysql.sh -e "SQL STATEMENT"
+export MYSQL_PWD="<redacted>"
+exec /usr/local/mysql/bin/mysql --socket=/tmp/mysql.sock -u root "$@"
+```
+
+##### Leg 1 — instrumentation (unchanged from attempt 1; summarized for the full record)
+
+Six files touched, all reverted at the end of Leg 2:
+
+1. **New** `marlo-data/src/main/java/org/cgiar/ccafs/marlo/data/manager/impl/T02ForcedFailureException.java`
+   — a `RuntimeException` marker so the forced failure can be told apart from a real error.
+2. **New** `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/projects/T02SpikeMode.java` — reads
+   the sentinel `<scratchpad>/t02-mode`; returns `"a"` if absent/unrecognized, else `"b"`/`"c"`.
+3. **Modified** `marlo-data/.../data/manager/ActivityManager.java` — added interface method
+   `saveSectionActivitiesSpikeT02(List<Activity>)`.
+4. **Modified** `marlo-data/.../data/manager/impl/ActivityManagerImpl.java` — added
+   `@Transactional(rollbackFor = Exception.class)` method `saveSectionActivitiesSpikeT02`: loops the
+   given activities, calls `this.saveActivity(activity)` (same-instance, not through the proxy — DD-11's
+   shape), and **right after the first call returns**, logs `T02-FORCED-FAILURE mode=c` and throws.
+   This is mode (c)'s exact placement.
+5. **Modified** `marlo-web/.../action/projects/ProjectActivitiesAction.java`:
+   - `saveActivitiesNewData()`: reads `T02SpikeMode` once per call. Mode `"c"` maps every submitted
+     activity (field-mapping logic duplicated into this branch, unchanged from today's code, to avoid
+     touching the mode-a/b path) then calls the new manager method once through the injected
+     `activityManager` proxy. Modes `"a"`/`"b"` keep the original single-pass loop verbatim; in mode
+     `"b"`, **right after `activityManager.saveActivity(...)` returns for the first activity in the
+     loop** (before the second iteration), it logs `T02-FORCED-FAILURE mode=b` and throws
+     `T02ForcedFailureException`. This is mode (b)'s exact placement.
+   - `save()`: added one `catch (T02ForcedFailureException e)` in front of the existing
+     `catch (Exception e)` (DD-8's catch-and-continue), which logs and **rethrows**. Only the marker
+     type is rethrown; every other exception keeps today's swallow-and-continue unchanged, so mode "a"
+     (or a missing sentinel) is byte-for-byte today's production path.
+6. **Modified** `marlo-web/src/main/resources/logback.xml` — added `org.springframework.orm.hibernate5`
+   and `org.springframework.transaction` at `DEBUG` (more specific than, so overriding, the existing
+   `org.springframework` `INFO` logger).
+
+Clean recompile (`rm -rf */target/classes && mvn -q install -DskipTests -pl marlo-web -am`) — BUILD
+SUCCESS, no output. App restarted via `./scripts/run-marlo-java17.sh`; health check `HTTP 302`;
+`mysql.database=aiccradb_actsave` confirmed; sentinel confirmed absent (mode `a` default); `general_log`
+confirmed OFF (T02 did not need it and never enabled it).
+
+**A limitation, reworded per this attempt's instruction — cause is unknown, not diagnosed:** despite the
+added `DEBUG` loggers, Spring's own internal transaction-lifecycle log statements
+(`AbstractPlatformTransactionManager`, `HibernateTransactionManager`, `TransactionInterceptor`) **never
+appear in `marlo-dev.log` as their own log lines, at any level, anywhere in the file** — only as stack
+frames captured inside an unrelated `HibernateAuditLogListener` WARN (see below). **The cause of this is
+not established.** Attempt 1 guessed a missing `commons-logging`/`jcl-over-slf4j` bridge; that guess was
+reviewed and rejected, because Spring 5.3.x's own `spring-jcl` shim needs neither jar to route into
+SLF4J/Logback. A Log4j 2 API jar present on the classpath without `log4j-to-slf4j` is a more likely
+candidate, but **this was not investigated** — the Leader's instruction for this rework is grep-only, no
+classpath work. This is recorded as **cause unknown, Log4j 2 hypothesis untested**, and T07 should
+settle it before relying on this DEBUG output again.
+
+##### Leg 2 — runs (a), (b), (c)
+
+Login: the user was already authenticated through Cognito and on the AICCRA project when leg 2 began
+(no login page encountered). A stale "someone is working on it" edit lock (from the earlier T01 session)
+was released via "click here", then "Edit" was clicked to re-enter edit mode.
+
+###### Snapshot SQL used for every run (verbatim)
+
+Per-phase active count (`q_per_phase_counts.sql`):
+```sql
+SELECT id_phase, COUNT(*) AS active_activities
+FROM aiccradb_actsave.activities
+WHERE project_id = 102077 AND is_active = 1 AND id_phase BETWEEN 429 AND 443
+GROUP BY id_phase
+ORDER BY id_phase;
+```
+Run as: `"$SCRATCH/mysql.sh" -t < "$SCRATCH/q_per_phase_counts.sql"`
+
+Max ids, to mark "new since" thresholds (`q_max_ids.sql`):
+```sql
+SELECT
+  (SELECT MAX(id) FROM aiccradb_actsave.activities) AS max_activity_id,
+  (SELECT MAX(id) FROM aiccradb_actsave.deliverable_activities) AS max_link_id;
+```
+Run as: `"$SCRATCH/mysql.sh" -t < "$SCRATCH/q_max_ids.sql"`
+
+New activity rows since a threshold, grouped by `composed_id` (`q_new_activities_grouped.sql`):
+```sql
+-- Usage: replace :THRESHOLD with the max_activity_id captured immediately before the run.
+-- Groups new rows by composed_id so "which activity's future copies survived" is directly visible.
+SELECT composed_id, COUNT(*) AS new_row_count, GROUP_CONCAT(id_phase ORDER BY id_phase) AS phases,
+       MAX(is_active) AS any_active, MIN(is_active) AS all_active_if_1
+FROM aiccradb_actsave.activities
+WHERE id > :THRESHOLD AND project_id = 102077
+GROUP BY composed_id
+ORDER BY composed_id;
+```
+Run as: `sed "s/:THRESHOLD/<n>/" "$SCRATCH/q_new_activities_grouped.sql" | "$SCRATCH/mysql.sh" -t`
+
+Log-line marks: `wc -l /Users/ktanaka/Documents/logs/marlo-dev.log`, taken immediately before and after
+each run. Log excerpts: `sed -n '<start>,<end>p' /Users/ktanaka/Documents/logs/marlo-dev.log`, piped to
+`grep` for the specific strings named in each run below.
+
+###### Run (a) — normal save
+
+Sentinel: absent (mode a, confirmed).
+
+Pre-run mark: `marlo-dev.log` line 331813. DB before-snapshot (project 102077, phases 429–443):
+
+| id_phase | active | | | max_activity_id | max_link_id |
+|---|---|---|---|---|---|
+| 429 | 9 | 430 | 162 | 42076 | 2134262 |
+| 431–432 | 90 each | 433–443 | 99 each | | |
+
+Action: clicked **Save** on the Activities page. Page returned "The Information was correctly saved."
+(no error).
+
+Post-run mark: `marlo-dev.log` line 367643 (35,830 new lines).
+
+After-snapshot: 429=9, 430=171, 431=99, 432=99, 433–443=108 each — every phase gained exactly +9
+(consistent with the still-unfixed lookup bug T04–T09 will fix; irrelevant to the transaction question).
+`max_activity_id`=42202, `max_link_id`=2143937.
+
+Command run against this window:
+```bash
+sed -n '331814,367643p' /Users/ktanaka/Documents/logs/marlo-dev.log \
+  | grep -c "IllegalStateException\|TransactionSystemException\|CannotCreateTransactionException"
+sed -n '331814,367643p' /Users/ktanaka/Documents/logs/marlo-dev.log | grep -c "T02-FORCED-FAILURE"
+```
+Result: `0` dangerous exceptions; `0` forced-failure lines (correct — mode a must not force anything).
+
+**The evidence that settles P-7, re-verified in this rework by grep against the exact cited lines:**
+```bash
+sed -n '365436,365444p' /Users/ktanaka/Documents/logs/marlo-dev.log
+```
+output:
+```
+	at org.springframework.orm.hibernate5.HibernateTransactionManager.doCommit(HibernateTransactionManager.java:645)
+	at org.springframework.transaction.support.AbstractPlatformTransactionManager.processCommit(AbstractPlatformTransactionManager.java:744)
+	at org.springframework.transaction.support.AbstractPlatformTransactionManager.commit(AbstractPlatformTransactionManager.java:712)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.commitTransactionAfterReturning(TransactionAspectSupport.java:654)
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:407)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119)
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:186)
+	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:241)
+	at jdk.proxy4/jdk.proxy4.$Proxy178.saveProject(Unknown Source)
+```
+This is a stack frame trail captured *inside* a `HibernateAuditLogListener` WARN ("Could not load a
+lazy relation, so the audit record is incomplete") that itself fired during `flushBeforeTransactionCompletion`
+for `Project [id=102077]` — i.e., it is the call stack live at the moment of a real commit, not a thrown
+exception's own path. Read bottom-up: `$Proxy178.saveProject(...)` is the JDK dynamic proxy for
+`ProjectManager.saveProject(...)`, called from `ProjectActivitiesAction.save():789`
+(`projectManager.saveProject(project, this.getActionName(), relationsName, this.getActualPhase())`).
+`ProjectManagerImpl.saveProject(Project, String, List<String>, Phase)` carries `@Transactional`
+(verified: `grep -n "@Transactional" -B2 ... ProjectManagerImpl.java` shows it at line 199, directly
+above the four-argument overload at line 200 that this call signature matches). The trail then shows
+`TransactionInterceptor.invoke` → `TransactionAspectSupport.invokeWithinTransaction` →
+`commitTransactionAfterReturning` → `AbstractPlatformTransactionManager.commit` → `processCommit` →
+`HibernateTransactionManager.doCommit` → `TransactionImpl.commit()`. `processCommit` only reaches
+`doCommit` for a transaction Spring itself started (a new, non-participating transaction) — so this is a
+**Spring-driven commit, executing mid-request, on return from a proxied `@Transactional` manager call**,
+independently of anything the filter does. This is the direct evidence for P-7's refutation: a
+`@Transactional` manager method commits through Spring's own machinery when it returns, not only (or
+necessarily) at the filter's end-of-request `commit()`.
+
+**Verdict (a):** the save completed successfully, its rows persisted after the request ended, no
+`IllegalStateException`/`TransactionSystemException`/`CannotCreateTransactionException` was logged
+anywhere in the window, and the stack above shows a genuine Spring-managed commit occurring mid-request
+on return from a proxied manager call. P-16(a) holds.
+
+###### Run (b) — forced failure, per-call `@Transactional` (through the proxy)
+
+Sentinel: `echo -n "b" > <scratchpad>/t02-mode`.
+
+Pre-run mark: line 367643. DB before-snapshot: 429=9, 430=171, 431=99, 432=99, 433–443=108 each.
+`max_activity_id`=42202, `max_link_id`=2143937.
+
+Action: clicked **Save**. Result: a Struts "Oops! Internal server error." page, with Debug Mode showing
+`org.cgiar.ccafs.marlo.data.manager.impl.T02ForcedFailureException: T02 spike forced failure (mode=b)`.
+
+Post-run mark: line 378211 (10,568 new lines).
+
+Commands run against this window:
+```bash
+sed -n '367644,378211p' /Users/ktanaka/Documents/logs/marlo-dev.log > /tmp/t02_b_excerpt_full.txt
+grep -n "T02-FORCED-FAILURE" /tmp/t02_b_excerpt_full.txt
+grep -c "IllegalStateException\|TransactionSystemException\|CannotCreateTransactionException" /tmp/t02_b_excerpt_full.txt
+grep -n "MARLOCustomPersistFilter" /tmp/t02_b_excerpt_full.txt
+```
+Output:
+```
+ProjectActivitiesAction [ERROR]: T02-FORCED-FAILURE mode=b
+ProjectActivitiesAction [ERROR]: T02-FORCED-FAILURE propagating past save() catch
+0
+(no MARLOCustomPersistFilter lines)
+```
+
+DB after-snapshot: 429=9, 430=**172**, 431=**100**, 432=**100**, 433–443=**109** each (each phase +1,
+not +9). New-rows-since-42202, grouped by `composed_id`:
+```
+composed_id  new_row_count  phases                                                      any_active  all_active_if_1
+2077-23192   14             430,431,432,433,434,435,436,437,438,439,440,441,442,443       1           1
+```
+Exactly **one** activity (`composed_id=2077-23192`, the first one in submission order) got its full
+14-phase replication walk committed; the other 8 activities in the section were never even attempted
+(the loop stopped after the first iteration). `max_activity_id`=42216, `max_link_id`=2147230.
+
+**Verdict (b) — corrected per review.** Run (b) shows today's per-call-through-the-proxy code is **not**
+all-or-nothing: the first activity's rows survive a mid-section failure. It does **not**, by itself, tell
+apart *why* they survive: `struts.xml:540-546` has a `<global-exception-mappings>` block
+(`<exception-mapping exception="java.lang.Exception" ...>`) that catches the propagating
+`T02ForcedFailureException` before it becomes an uncaught `Throwable` at the servlet-filter level — so
+`MARLOCustomPersistFilter`'s own `tr.commit()` (`:122`) still runs normally at the end of this request,
+same as it would on any other request. Two mechanisms fit the surviving row equally well from run (b)
+alone: a per-call Spring commit (P-7's refutation), or the filter's ordinary end-of-request commit. **Run
+(b) is consistent with P-7 refuted; it does not discriminate, because the filter committed either way.**
+The stack quoted under run (a) above is what discriminates: it shows a Spring-driven commit occurring
+mid-request, independent of the filter, so P-7's refutation is what run (a) demonstrates directly and run
+(b) is consistent with, not something run (b) proves on its own.
+
+###### Run (c) — forced failure, single outer `@Transactional` boundary, same-instance calls (DD-11's shape)
+
+Sentinel: `echo -n "c" > <scratchpad>/t02-mode`.
+
+Pre-run mark: line 378211. DB before-snapshot: 429=9, 430=172, 431=100, 432=100, 433–443=109 each.
+`max_activity_id`=42216, `max_link_id`=2147230.
+
+Action: navigated back to the edit URL (the error page from run (b) is a dead end with no Save button),
+re-entered edit mode, clicked **Save**. Result: the same "Oops! Internal server error." page, Debug Mode
+showing `org.cgiar.ccafs.marlo.data.manager.impl.T02ForcedFailureException: T02 spike forced failure
+(mode=c)`.
+
+Post-run mark: line 387189 (8,978 new lines).
+
+Commands run against this window:
+```bash
+sed -n '378212,387189p' /Users/ktanaka/Documents/logs/marlo-dev.log > /tmp/t02_c_excerpt_full.txt
+grep -n "T02-FORCED-FAILURE" /tmp/t02_c_excerpt_full.txt
+grep -c "IllegalStateException\|TransactionSystemException\|CannotCreateTransactionException" /tmp/t02_c_excerpt_full.txt
+grep -n "MARLOCustomPersistFilter" /tmp/t02_c_excerpt_full.txt
+```
+Output:
+```
+ActivityManagerImpl [ERROR]: T02-FORCED-FAILURE mode=c
+ProjectActivitiesAction [ERROR]: T02-FORCED-FAILURE propagating past save() catch
+0
+(no MARLOCustomPersistFilter lines)
+```
+
+DB after-snapshot: 429=9, 430=172, 431=100, 432=100, 433–443=109 each — **unchanged from the
+before-snapshot in every phase.** `max_activity_id`=42216 (unchanged), `max_link_id`=2147230 (unchanged).
+New-rows-since-42216, grouped by `composed_id`: **zero rows returned** — no new `activities` row of any
+kind was left behind, not even the first activity's.
+
+**Verdict (c) — falsifier NOT triggered, basis re-verified against the whole log file (not just this
+run's window), as the review asked:**
+
+1. `MARLOCustomPersistFilter` never logs an ERROR/rollback line in run (c)'s own window, **and across
+   the entire log file it logs only six lines total, all `INFO: Closing MARLO Hibernate SessionFactory`**
+   (verified: `grep -n "MARLOCustomPersistFilter" /Users/ktanaka/Documents/logs/marlo-dev.log` returns
+   exactly lines 58, 59 (an earlier session's shutdown), 331701, 331702 (the restart before Leg 2), and
+   387190, 387191 (the shutdown immediately after run (c), before the clean-code restart) — never its
+   `LOG.error("...failed and its transaction is being rolled back...")` branch, anywhere).
+2. Zero `IllegalStateException`/`TransactionSystemException`/`CannotCreateTransactionException` appear
+   anywhere in the whole file (verified: `grep -n "IllegalStateException\|TransactionSystemException\|CannotCreateTransactionException" /Users/ktanaka/Documents/logs/marlo-dev.log` returns no lines).
+3. The SessionFactory closed normally right after run (c), at lines 387190–387191, with no error logged
+   between the forced-failure line (386954, `UnhandledExceptionAction [ERROR]: There was an unexpected
+   exception` / `T02ForcedFailureException: T02 spike forced failure (mode=c)`) and the shutdown —
+   confirmed by reading lines 386950–387195 directly.
+4. `Activity`'s id generator is `<generator class="identity" />`
+   (`marlo-data/src/main/resources/xmls/Activities.hbm.xml:10`, verified by direct read), so each
+   `activities` INSERT executes immediately against the database, in the same statement that assigns the
+   id — it is not batched or deferred to commit time. The log shows the first (and only) `saveActivity`
+   call completing — its `DeliverableActivity` link inserts (ids 2150003–2150005) are logged immediately
+   before the `T02-FORCED-FAILURE mode=c` line at `12:55:31.303` (the link-insert lines immediately preceding `marlo-dev.log:386729`) [Leader correction: malformed range] — so its
+   14 future-phase copies (phases 430–443; its phase-429 row is updated, not inserted) [Leader correction, see T02 Final] had already been sent to MySQL, with ids
+   assigned, before the throw. **`MAX(id)` alone cannot distinguish "the inserts ran and were rolled
+   back" from "the inserts never ran": a rolled-back INSERT leaves `MAX(id)` exactly where it was, the
+   same as an INSERT that was never attempted.** This was not captured live in the original runs; at the
+   Leader's request it was re-checked afterward (this rework), read-only, against the surviving state:
+   `select auto_increment from information_schema.tables where table_schema='aiccradb_actsave' and
+   table_name='activities';` → **42231**; `select max(id) from aiccradb_actsave.activities;` → **42216**.
+   InnoDB never reuses an auto-increment value once a statement has consumed it, even when that
+   statement's transaction rolls back, and MySQL 8 persists the counter across restarts; no save has run
+   since (c), only the later clean-code app restart. The gap between 42231 (next id to be issued) and
+   42216 (highest id that still exists) is exactly 14 — the same 14 ids the identity generator would have
+   assigned to the first activity's 14 future-phase copies (phases 430–443) [Leader correction]. This reconciles cleanly against this
+   record's own before/after snapshots: 42076 before (a); +126 through (a) → 42202; +14 through (b) →
+   42216; (c) consumed ids 42217–42230 (14 ids, matching (b)'s per-activity count) and rolled all of them
+   back, leaving 42216 as the highest surviving id and 42231 as the next one to be issued. **This is what
+   proves the 14 inserts ran and were then undone — not the unchanged `MAX(id)` by itself.**
+
+Taken together — the forced exception fired and was logged (disqualifier satisfied), the request ended
+via `UnhandledExceptionAction`'s ordinary logging (not the filter's rollback branch, and not any
+transaction exception), the SessionFactory closed cleanly afterward, the consumed-but-vacant id range
+42217–42230 shows the first activity's 14 inserts genuinely ran, and no new row of any kind exists above
+the pre-run threshold — the only mechanism consistent with all of this is that Spring's own transactional
+proxy rolled back the single outer `@Transactional(rollbackFor = Exception.class)` boundary before
+returning control to the caller. Nothing else in this request path (Struts' exception mapping only logs
+and renders a page; `UnhandledExceptionAction` only logs and, on AICCRA, emails) removes an
+already-inserted row. **The falsifier is not triggered: DD-11's shape delivers all-or-nothing for run
+(c).**
+
+##### P-16 verdict
+
+**P-16 is verified, not refuted — DD-11's mechanism holds.**
+
+- **(a) the first `@Transactional` call begins without throwing:** verified — a real save completed and
+  persisted, no dangerous exception was logged, and the quoted stack under run (a) shows a genuine
+  Spring-managed commit occurring mid-request on return from a proxied `@Transactional` call. Spring's own
+  begin/commit *log* sequence (as opposed to this stack-frame evidence) could not be captured — see the
+  "cause unknown" note above.
+- **(b)/(c), reworded per review — not "refuted, then verified" (an internal contradiction), but two
+  different shapes tested against the same failure:** **DD-11's shape (run c: one outer boundary,
+  same-instance calls) satisfies all-or-nothing; today's per-call-through-the-proxy shape (run b) does
+  not.** Run (b) alone cannot say *why* it does not (see the corrected verdict above); the "why" is
+  supplied by run (a)'s stack evidence (a `@Transactional` call commits through Spring's own machinery on
+  return, independent of the filter), which is consistent with, and supports, treating run (b)'s surviving
+  row as a per-call commit rather than an artifact of the filter's ordinary end-of-request commit.
+- **(c) the filter's end-of-request `commit()` does not throw afterwards:** verified — zero dangerous
+  exceptions logged in any of the three runs' windows or in the whole file. The app was not restarted
+  between runs (a), (b) and (c), so the SessionFactory shutdown log only exists once in this stretch,
+  right after run (c) (`marlo-dev.log:387190-387191`, before the clean-code restart) — it closed normally
+  there, with nothing to indicate otherwise for (a) or (b) either (no restart occurred after them to
+  produce a shutdown line either way).
+
+**Falsifier check:** "if (c) leaves the first activity's rows committed, DD-11 cannot deliver NF-004" —
+**did not occur.** Zero rows survived in run (c), re-verified against the whole log file. DD-11 is not
+sent to Pivot Protocol by this spike.
+
+**Disqualifier check:** the forced exception's log line fired and was captured in both (b) and (c) —
+`T02-FORCED-FAILURE mode=b` / `mode=c` both present. Neither run is disqualified for evidence.
+
+##### Findings for the Leader (spec-wording corrections and risks; not part of the P-16 conclusion above)
+
+These are corrections to spec text and risks the Leader should carry forward — none of them change the
+P-16 verdict above, and none required a new save to establish (they come from reading `struts.xml`,
+`UnhandledExceptionAction.java`, and `ActivityManagerImpl.java`, plus the log lines already captured).
+
+- **DD-8, `design.md` §7 (lines 177–181), the flow diagram (lines 32–33), and §11 (line 208)** describe
+  the failure path as "reaches `MARLOCustomPersistFilter`, which logs it and shows the error page." Runs
+  (b) and (c) both show this is inaccurate: `struts.xml:540-546`'s global exception mapping absorbs the
+  exception first, and `UnhandledExceptionAction` (`ERROR: "There was an unexpected exception"`,
+  `marlo-dev.log:386954` for run c) is what logs it and shows the error page — the filter's rollback
+  branch never runs on this path. On AICCRA, `UnhandledExceptionAction.execute()` also unconditionally
+  emails the exception (`isAiccra()` → `sendExceptionMessage()`, `UnhandledExceptionAction.java:58-59`).
+  This is a wording correction, not a Pivot: run (c) went through exactly this Struts-absorbs,
+  filter-commits-normally path and still rolled back everything.
+- **`tasks.md` T07's *Falsifier* (line 231)** — "calling `saveActivity` through the injected proxy
+  (`activityManager.`) inside `saveSectionActivities` must make (b) leave committed rows" — cannot fire
+  as written. `ActivityManagerImpl.saveActivity`/`deleteActivity` use the default `REQUIRED` propagation
+  (`ActivityManagerImpl.java:142,238`), and no `REQUIRES_NEW`/`NESTED` exists anywhere in `marlo-data`,
+  so a proxied call inside an already-open `saveSectionActivities` transaction simply joins it rather than
+  opening an independent one — it would not reproduce (b)'s per-call-commits-independently behavior. DD-11's
+  rationale ("never through the proxy") needs the same rewording.
+- **`tasks.md` T07's *Red run* (same area)** cites "first two activities committed, recorded in T02" —
+  T02 only ever recorded the **first** activity committing (9 activities submitted, loop stopped after
+  index 0 in both b and c). The "first two" figure does not match this record and should be corrected to
+  "first activity."
+
+##### Not settled by direct observation (Not Done / Assumptions, carried into the final report)
+
+- Spring's own transaction-lifecycle DEBUG log lines never appeared anywhere in `marlo-dev.log`, in any
+  of the three runs or in the wider historical log, despite the added loggers. **Cause unknown** — a
+  Log4j 2 API jar without `log4j-to-slf4j` is a plausible untested hypothesis; the `commons-logging`/
+  `jcl-over-slf4j` explanation from attempt 1 was reviewed and rejected as unlikely (`spring-jcl` needs
+  neither). Not investigated further in this rework, per the Leader's grep-only instruction.
+- `MARLOCustomPersistFilter`'s own rollback path (`LOG.error("...failed and its transaction is being
+  rolled back...")`) was never exercised in any of the three runs, because Struts' global
+  `<exception-mapping>` intercepts the propagating exception first (see Findings above). P-16(c) is
+  therefore evidenced for "no uuncaught `Throwable` reaches the filter, and the filter's ordinary commit
+  never throws" — not for "the filter's rollback branch itself is exception-safe," which remains untested.
+- Both forced-failure runs were only exercised once each; T02's scope asked for one run per mode, which
+  was delivered.
+
+##### Teardown confirmed
+
+- All 6 instrumented files reverted; two new files deleted; `git status --short` clean (verified).
+- Sentinel `<scratchpad>/t02-mode` deleted (verified absent).
+- App rebuilt and restarted on the clean tree: health check `HTTP 302`.
+- `marlo-web/src/main/resources/config/marlo-dev.properties`: `mysql.database=aiccradb_actsave`
+  (unchanged, per T01's teardown note this still needs restoring to `aiccradb2` whenever the whole
+  spec's throwaway environment is finally torn down — not done here, out of scope for T02).
+- `general_log`: left OFF (was OFF throughout; T02 did not need it and never enabled it).

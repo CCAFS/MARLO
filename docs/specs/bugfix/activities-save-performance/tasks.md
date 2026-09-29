@@ -62,7 +62,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T02 — Transaction-mechanics spike (settles P-16)
 
-- **Status:** pending · **Size:** S · **Depends on:** T01 · **Module:** none (runtime observation; temporary instrumentation reverted)
+- **Status:** [x] done (2026-09-29, PASS on attempt 3) · **Size:** S · **Depends on:** T01 · **Module:** none (runtime observation; temporary instrumentation reverted)
 - **Requirements covered:**
   - NF-004 / AC-10: the precondition that a boundary *can* be all-or-nothing.
   - requirements §7 row *Transaction wiring error on the success path*.
