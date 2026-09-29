@@ -29,8 +29,9 @@ POST {crp}/activities
              └─ walk each target phase ONCE (DD-3):
                    find copy by composed_id, bound + newest first (DD-1)
                    update or create copy; reconcile its links via DAO (no second walk)
-  exception → leaves saveSectionActivities (whole section rolled back, DD-11) → propagates to
-              MARLOCustomPersistFilter, which logs it and shows the error page (DD-8)
+  exception → leaves saveSectionActivities (whole section rolled back, DD-11) → propagates out of
+              the action → Struts global exception-mapping → UnhandledExceptionAction, which logs it
+              and sends the exception email (DD-8; corrected 2026-09-29 per T02)
 
 Deliverable page → DeliverableActivityManager.save/delete ── walk resolves each phase's copy by
                                                               composed_id before looking up links (DD-4)
@@ -176,10 +177,15 @@ every row it changes, naming this spec. Both tables have the column (P-11).
   not modified; the bug where it runs before binding is out of scope.
 - **Change (DD-11 + DD-8):** `save()` calls a single transactional manager method for all the section's
   deletes and saves. It stops catching and logging failures of that call, so a failure rolls back the
-  Spring-managed section transaction. The exception then reaches `MARLOCustomPersistFilter`, which logs
-  it and shows the error page (`MARLOCustomPersistFilter.java:136–147`). The filter's own rollback does
-  **not** protect the section, because each `@Transactional` manager call commits by itself (P-7,
-  refuted). The narrow parse-level catches in the manual binding stay where they are.
+  Spring-managed section transaction. The exception then leaves the action and is caught by the Struts
+  global `exception-mapping` (`struts.xml:540-546`), which routes it to `UnhandledExceptionAction`: that
+  action logs "There was an unexpected exception" and, on AICCRA (`isAiccra()`), sends the exception
+  email (`UnhandledExceptionAction.java:54-66`). The exception never reaches `MARLOCustomPersistFilter`
+  as an uncaught `Throwable`, so the filter's rollback branch (`:136–147`) does not take part and the
+  filter commits normally at the end of the request, with nothing left to commit from the section
+  (observed in T02 run (c)). The filter's rollback would not protect the section anyway, because each
+  `@Transactional` manager call commits by itself (P-7, refuted). *Corrected 2026-09-29 per T02; the
+  earlier text said the exception reached the filter.* The narrow parse-level catches in the manual binding stay where they are.
 - The project audit row (`projectManager.saveProject`, `ProjectActivitiesAction.java:789`) runs after the
   section transaction, in its own call, unchanged. If it fails, the section data is already committed,
   which is the same exposure the page has today. Recorded as OR-6.
@@ -205,7 +211,7 @@ Not applicable. There is no external system.
 
 - The existing `logger.info` calls in `prepare()` stay.
 - `saveActivity` logs one debug line per target phase with the result: updated, created or skipped.
-- A propagated failure is logged by `MARLOCustomPersistFilter` with the request description.
+- A propagated failure is logged by `UnhandledExceptionAction` ("There was an unexpected exception", without the request description) and, on AICCRA, emailed. *Corrected 2026-09-29 per T02.*
 - No new metric. The statement count is measured once, at T01 and T10.
 
 ## 12. Performance & Scalability
@@ -258,8 +264,8 @@ Not applicable. There is no external system.
 | **DD-5** | `deleteActivity` deactivates the current-phase row **and its own active links**. `deletActivityPhase` uses the fixed lookup and deactivates each future copy and that copy's active links | FN-007, FN-008 | Leaving the links active (the views filter them by `activity.isActive()`, but the rows would stay wrong) |
 | **DD-6** | The Reporting branch passes `resultActivity` (the saved entity, with `composed_id` set) into the walk instead of the raw `activity` parameter, the same as the Planning branch. Today the two branches only behave the same because `ActivityMySQLDAO.save` returns the same instance it was given (`activity == resultActivity`); DD-6 removes the dependence on that aliasing. Target phases are unchanged | FN-009 | Disabling the branch (behavior change, non-goal) |
 | **DD-7** | `prepare()` on POST loads only the project, the permission and what `save()` and the validator need. The GET-only loads (deliverable list, partner persons, titles, missing-activity list, deliverables per activity) are skipped | NF-003 | Lazy getters (touch the FTL contract) |
-| **DD-8** | Remove the catch-and-continue around the section persistence call in `save()`, so a failure leaves the DD-11 boundary as an exception and reaches the filter's error handling | NF-004 | Keeping the catch (the page would report "saved" after a rolled-back section) |
-| **DD-11** | One section-level manager method, `@Transactional(rollbackFor = Exception.class)`, that runs every delete and every save of the submitted section. Inside it, `deleteActivity` / `saveActivity` are **plain same-instance calls** (`this.…`), never calls through the injected `ActivityManager` proxy. So the section has exactly one Spring transaction boundary, and it does not depend on how REQUIRED propagation meets the filter's raw transaction. This reinstates proposal S6. **Conditional on P-16:** the mechanics are settled at runtime by T02 before any code is written; if T02 shows the outer boundary cannot be all-or-nothing, the Pivot Protocol applies | NF-004, AC-10 | Relying on `MARLOCustomPersistFilter` (refuted: each `@Transactional` call commits on its own, P-7); restoring `current_session_context_class=thread` and rewriting the filter (request-wide change, far outside this bug) |
+| **DD-8** | Remove the catch-and-continue around the section persistence call in `save()`, so a failure leaves the DD-11 boundary as an exception and reaches the Struts global exception-mapping (`UnhandledExceptionAction`: log + exception email) — *corrected 2026-09-29 per T02; it does not reach the filter's error handling* | NF-004 | Keeping the catch (the page would report "saved" after a rolled-back section) |
+| **DD-11** | One section-level manager method, `@Transactional(rollbackFor = Exception.class)`, that runs every delete and every save of the submitted section. Inside it, `deleteActivity` / `saveActivity` are **plain same-instance calls** (`this.…`), never calls through the injected `ActivityManager` proxy. So the section has exactly one Spring transaction boundary, and the all-or-nothing guarantee comes from that outer boundary alone, not from the propagation settings of the inner methods. (A proxied call would also join the outer transaction, since `saveActivity` / `deleteActivity` use REQUIRED propagation and marlo-data has no `REQUIRES_NEW` / `NESTED`; the same-instance form is kept so the guarantee does not depend on that. *Rationale corrected 2026-09-29 per T02.*) This reinstates proposal S6. **Conditional on P-16:** the mechanics are settled at runtime by T02 before any code is written; if T02 shows the outer boundary cannot be all-or-nothing, the Pivot Protocol applies | NF-004, AC-10 | Relying on `MARLOCustomPersistFilter` (refuted: each `@Transactional` call commits on its own, P-7); restoring `current_session_context_class=thread` and rewriting the filter (request-wide change, far outside this bug) |
 | **DD-9** | Separate DDL migration for two composite indexes and the cleanup's backup table, each guarded by an `information_schema` existence check | MIG-006, NF-002 | Folding the indexes into the cleanup migration (mixes DDL and DML, and a DDL failure would half-apply it) |
 | **DD-10** | DML cleanup with a computed scope, survivor = highest id, links re-pointed before copies are deactivated, a backup table of the changed ids, no deletes | MIG-001…MIG-005, MIG-007 | A Java-side repair action (not versioned, not repeatable per environment) |
 
@@ -302,7 +308,7 @@ shape through the cleanup).
 | P-2 | The section save reaches the lookup | live-path | `struts-projects.xml:948` → `ProjectActivitiesAction.save():746` → `saveActivitiesNewData()` → `activityManager.saveActivity` `:872` → `ActivityManagerImpl.saveActivity:239` → branch `PLANNING` `:251` (phase 429 `description='Planning'`) → `saveActvityPhase:274` → `:277` → `ActivityMySQLDAO:138` | `7a75da236a` | The fix misses the reported path (High) | — |
 | P-3 | Not fixed on any branch | existence | `git log --all --since=2025-01-01 -- ActivityMySQLDAO.java ActivityManagerImpl.java DeliverableActivityManagerImpl.java` → no change to `:126`/`:138` after `622916c3d0` (2025-08-08); `git grep "composed_id='\|composed_id=:"` over all refs → 0 hits | `7a75da236a` | Spec unnecessary (High) | — |
 | P-4 | Phases 2028–2030 of GU 45 have `description='Planing'`, so root checks for `PLANNING` fail there, while `saveActvityPhase` recursion follows `getNext()` regardless | data-env | `select id,name,year,description,next_phase from phases where global_unit_id=45` → 435–442 `Planing`; recursion `ActivityManagerImpl.java:305–307` (`if (phase.getNext() != null)`) | `7a75da236a` | DD-3's phase-coverage argument changes (Low) | — |
-| P-5 | The request already runs in one Hibernate transaction that is rolled back on any propagated Throwable | location | `MARLOCustomPersistFilter.java:115` `beginTransaction`, `:122` `commit`, `:136–147` rollback | `7a75da236a` | DD-8 must add its own transactional boundary (High) | — |
+| P-5 | The request already runs in one Hibernate transaction that is rolled back on any propagated Throwable. *T02 note 2026-09-29: on this path an action exception is absorbed by the Struts global exception-mapping first, so the filter's rollback branch is not reached (the filter commits); DD-11, not the filter, provides NF-004* | location | `MARLOCustomPersistFilter.java:115` `beginTransaction`, `:122` `commit`, `:136–147` rollback | `7a75da236a` | DD-8 must add its own transactional boundary (High) | — |
 | P-6 | End-to-end save latency today | data-env | `UNVERIFIED — confirm at source before relying on it` | — | NF-002 target and the budget change (Low) | T01 baseline run, three repetitions |
 | P-7 | ~~Spring `@Transactional` on the manager methods joins the filter's transaction~~ **Refuted:** each `@Transactional` manager call is committed by `HibernateTransactionManager` on return. The session is bound by `OpenSessionInViewFilter` (`web.xml:28-36`), while `MARLOCustomPersistFilter` begins its transaction through the raw Hibernate API (`MARLOCustomPersistFilter.java:115`), which Spring does not track; `HibernateTransactionManager` is wired with `@EnableTransactionManagement` (`MarloDatabaseConfiguration.java:44`). Found by both Judgment Day judges from the spring-orm 5.3.39 sources; not yet executed | other | `web.xml:28-36`; `MARLOCustomPersistFilter.java:115`; `MarloDatabaseConfiguration.java:44`; `WebAppInitializer.java:76` (filter registration) | `ceae5507a4` | Already acted on: DD-11. A runtime check still confirms it (T07 forced failure) (High) | — |
 | P-8 | Siblings sharing the replication state: `ActivityManagerImpl.deletActivityPhase:124/128` (same lookup); `DeliverableActivityManagerImpl.saveDeliverableActivityPhase:172-174,186` (source-id lookup + fallback); `DeliverableActivityManagerImpl.deleteDeliverableActivityPhase:81` (source-id lookup). Other entities' `composed_id` lookups are not concatenated this way | shared-state | `grep -rn 'composed_id\s*=\s*"\s*+' marlo-data/src/main/java` → only `ActivityMySQLDAO.java:126,138`; the `DeliverableActivityManagerImpl` lines read directly | `7a75da236a` | Scope misses a sibling (High) | — |

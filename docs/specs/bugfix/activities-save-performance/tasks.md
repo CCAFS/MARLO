@@ -228,8 +228,8 @@
     - (a) the success path shows no transaction exception, and its rows persist after the request;
     - (b) a forced failure on the 3rd activity leaves zero rows from that save.
   - A POST general-log excerpt shows none of the view-only queries (deliverable list, partner persons, titles).
-- **Falsifier:** calling `saveActivity` through the injected proxy (`activityManager.`) inside `saveSectionActivities` must make (b) leave committed rows. Run it once, observe it, revert it.
-- **Red run:** (b) on pre-change code leaves the first two activities committed, recorded in T02.
+- **Falsifier:** temporarily removing `@Transactional` from `saveSectionActivities` must make (b) leave committed rows. Run it once, observe it, revert it. *(Replaced 2026-09-29, user-approved: the earlier proxy-call falsifier could not fire, because `saveActivity` uses REQUIRED propagation and a proxied call joins the outer transaction; see execution.md §T02.)*
+- **Red run:** (b) on pre-change code leaves the first activity committed (its 14 future-phase copies), recorded in T02. *(Corrected 2026-09-29: T02's throw came after the first activity, so one, not two.)*
 - **Disqualifier:** (b) is not evidence unless the forced exception's log line appears.
 - **Consumers:** `ProjectActivitiesAction` only; `saveSectionActivities` is new.
 - **Review:** `full` — transaction semantics, xhigh effort.

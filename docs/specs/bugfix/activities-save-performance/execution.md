@@ -934,3 +934,22 @@ P-16 verdict above, and none required a new save to establish (they come from re
   (unchanged, per T01's teardown note this still needs restoring to `aiccradb2` whenever the whole
   spec's throwaway environment is finally torn down — not done here, out of scope for T02).
 - `general_log`: left OFF (was OFF throughout; T02 did not need it and never enabled it).
+
+## Execute-time spec edits — 2026-09-29 (user-approved at the T02 continue gate)
+
+These edits correct the facts behind approved text found by T02. None changes what an approved requirement means: NF-004, AC-10 and DD-11's decision stand. **They must be carried as named conformance checks into the next Reviewer brief that touches them (T07).**
+
+| File § | Edit | Reason |
+|---|---|---|
+| `design.md` §1 flow diagram, §7 "Change (DD-11 + DD-8)", §11 Observability, DD-8 row | A failure leaves the action and goes to the Struts global `exception-mapping` → `UnhandledExceptionAction` (log + AICCRA exception email). It does not reach `MARLOCustomPersistFilter`, which commits normally | T02 runs (b)/(c): the filter's rollback branch never logged, and there are zero transaction exceptions |
+| `design.md` DD-11 row (rationale) | The all-or-nothing guarantee comes from the outer boundary. A proxied call would also join it (REQUIRED, and there is no `REQUIRES_NEW` / `NESTED` in marlo-data). The same-instance form is kept so the guarantee does not depend on propagation settings | Reviewer T02 attempt 1 advisory, verified from code |
+| `design.md` §16 P-5 row | A note that the filter's rollback is not reached on this path | Same as above |
+| `tasks.md` T07 Falsifier | Replaced: temporarily removing `@Transactional` from `saveSectionActivities` must make (b) leave committed rows | **User decision:** the old proxy-call falsifier could not fire |
+| `tasks.md` T07 Red run | "first two activities" became "first activity (its 14 future-phase copies)" | T02 threw after the first activity |
+
+- **Closure sweep.**
+  - Forward: grep for "reaches the filter", "logged by `MARLOCustomPersistFilter`", "first two activities" and "through the injected proxy" across the spec folder. The only hit left is the corrected §7 text itself ("never reaches").
+  - Backward: references to DD-8 / DD-11 / §7 / P-5 in `requirements.md`, `proposal.md`, `tasks.md` and `judgment.md`.
+    - `requirements.md` §7 success-path row: still accurate.
+    - `tasks.md` T07 refs: still accurate.
+    - `judgment.md`: a historical review record, left unchanged.
