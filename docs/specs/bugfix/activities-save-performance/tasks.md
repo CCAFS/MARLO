@@ -36,7 +36,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T01 — Baseline and reproduction on the throwaway copy
 
-- **Status:** pending · **Size:** S · **Depends on:** — · **Module:** none (data + measurement)
+- **Status:** [x] done (2026-09-29, PASS on attempt 2) · **Size:** S · **Depends on:** — · **Module:** none (data + measurement)
 - **Requirements covered:**
   - AC-01, the red half: "the count of active `activities` rows per phase is identical…" and "BUT it must NOT insert any row".
   - AC-08: "GIVEN a recorded baseline of statements".
