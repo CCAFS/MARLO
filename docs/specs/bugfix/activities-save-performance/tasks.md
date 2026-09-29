@@ -158,7 +158,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T05 — Delete walk
 
-- **Status:** pending · **Size:** S · **Depends on:** T04 · **Module:** marlo-data (+ tests)
+- **Status:** [~] in progress (paused 2026-09-29; attempt 1 Reviewer FAIL, attempt 2 owed) · **Size:** S · **Depends on:** T04 · **Module:** marlo-data (+ tests)
 - **Requirements covered:**
   - FN-007, FN-008.
   - AC-05: "it and every future copy are inactive, along with their active links", "AND IT MUST NOT touch the copy in any earlier phase".

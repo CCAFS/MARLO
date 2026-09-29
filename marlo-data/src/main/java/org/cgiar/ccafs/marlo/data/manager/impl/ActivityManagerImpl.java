@@ -129,12 +129,15 @@ public class ActivityManagerImpl implements ActivityManager {
   public void deletActivityPhase(Phase next, long projecID, Activity activity) {
     Phase phase = phaseDAO.find(next.getId());
 
+    // Fixed lookup (DD-1): same composed_id/phase/project lookup the save walk uses.
     List<Activity> activities =
       this.getActivitiesByComposedIDPhaseIDProjectID(activity.getComposeID(), phase.getId(), projecID);
 
     if (activities != null) {
       for (Activity activityDB : activities) {
         activityDAO.deleteActivity(activityDB.getId());
+        // DD-5: the future copy's own active links are deactivated along with the copy itself.
+        this.deactivateActiveDeliverables(activityDB);
       }
     }
 
@@ -149,6 +152,9 @@ public class ActivityManagerImpl implements ActivityManager {
 
     Activity activity = this.getActivityById(activityId);
     activityDAO.deleteActivity(activityId);
+    // DD-5: the current phase's own active links are deactivated along with the row (previously only the row
+    // was deactivated; see the open TODO at ProjectActivitiesAction.java:145).
+    this.deactivateActiveDeliverables(activity);
 
     Phase currentPhase = phaseDAO.find(activity.getPhase().getId());
     if (currentPhase.getDescription().equals(APConstants.PLANNING) && activity.getPhase().getNext() != null) {
@@ -317,6 +323,25 @@ public class ActivityManagerImpl implements ActivityManager {
 
     if (phase.getNext() != null) {
       this.saveActvityPhase(phase.getNext(), projecID, activity);
+    }
+  }
+
+  /**
+   * Deactivates every active deliverable link of the given activity copy, through {@link DeliverableActivityDAO}
+   * only (DD-5). Used by {@link #deleteActivity(long)} for the current phase's own row and by
+   * {@link #deletActivityPhase(Phase, long, Activity)} for each future copy it deactivates.
+   *
+   * @param activity the activity copy whose active links are deactivated; a null activity or a null/empty link
+   *        collection is a no-op.
+   */
+  private void deactivateActiveDeliverables(Activity activity) {
+    if (activity == null || activity.getDeliverableActivities() == null) {
+      return;
+    }
+    for (DeliverableActivity deliverableActivity : activity.getDeliverableActivities()) {
+      if (deliverableActivity.isActive()) {
+        deliverableActivityDAO.deleteDeliverableActivity(deliverableActivity.getId());
+      }
     }
   }
 

@@ -1078,3 +1078,27 @@ These edits correct the facts behind approved text found by T02. None changes wh
 
 - **Requirements covered:** FN-001, FN-002, FN-003, FN-004 (the double-walk case, extension), FN-006, FN-008, FN-009, and NF-001 (links), at fake level. DB level is in T10, via the forward pointers above.
 - **Final verification:** re-run `VERIFIED`, and all three reviews `PASS`.
+
+### BUG-ACTIVITIES-SAVE-001-T05 — Delete walk (in progress, PAUSED by user 2026-09-29)
+
+#### Attempt 1 — 2026-09-29 — Reviewer pending
+
+- **Implementer:** `akili-implementer` (sonnet), effort high, skills `tdd` and `marlo-verify`.
+- **Files changed (uncommitted in the working tree):**
+  - `ActivityManagerImpl.java`: +25 lines. `deleteActivity` and `deletActivityPhase` now deactivate the row's own active links through a private `deactivateActiveDeliverables`.
+  - The new `ActivityManagerImplDeleteTest` (4 cases).
+  - Six extracted package-level fakes (`Fake*.java`).
+  - `ActivityManagerImplSaveTest`, edited to use the extracted fakes.
+- **Implementer result:**
+  - The red run on HEAD `2841dda085` failed on the links assertion ("expected:<0> but was:<2>").
+  - Falsifier 1 was observed red.
+  - **Falsifier 2 was run and stayed green.** A walk starting at `current` finds no active row, because the row is already deactivated and the lookup filters on `is_active`. The test was renamed to `currentRowIsDeactivatedExactlyOncePerDelete`.
+  - Suite 303/303, Checkstyle delta 0.
+- **Evidence re-run (Leader-inline):** `VERIFIED`. `mvn -q -pl marlo-web -am test` gave `Tests run: 303, Failures: 0`, with Delete 4/4 and Save 8/8.
+- **Reviewer (`akili-reviewer`, opus) — FAIL (finished during the pause; condensed, and the full report is to be relayed verbatim to attempt 2):**
+
+  > The production change conforms: FN-008 / AC-05 pass (the earlier phase is chained and untouched), Reporting parity holds, the new method is null-safe, the fake extraction preserves T04 behaviour, and the constitution rules are met. **Falsifier 2 verdict (iii): a mix of (i) and (ii).** The spec's "double deactivation" check can never fire, with any fixture, because the row is deactivated first and the lookup filters `is_active=1` (Hibernate flushes before the query). That is a tasks.md wording defect. The mutation is still a real difference, though: with an active same-`composed_id` sibling in the *current* phase (a pre-T09 duplicate), a walk starting at `current` deactivates the sibling and its links, which contradicts §6.2 "walks every later phase". It gates, because nothing that can fail backs the claim that the walk starts at `next`. **Remediation:** add a case with an active current-phase sibling (same `composed_id`, lower id, one active link), delete the edited row, and assert that the sibling and its link stay active; re-run falsifier 2 and observe it red; fix the `FakeActivityDAO.getDeleteCallCount` Javadoc; the Leader adds a dated correction note to the tasks.md T05 Falsifier.
+  > ADVISORY: remove the unused `Collections` import in the DeleteTest. When T07 combines deletes and saves in one request, check that `deactivateActiveDeliverables` never runs on a stale in-memory link collection. Deleting a source activity deactivates links left behind by the old DD-4 fallback in later phases, which is a forward write and acceptable.
+
+- **Leader adjudication (recorded during the pause, not acted on):** the issue is in scope, and attempt 2 is owed with effort bumped to xhigh. The tasks.md T05 Falsifier needs a dated correction note, an execute-time spec edit that restates the mechanism and does not change FN-007 / AC-05. Both are held until the user resumes.
+- **Resume point:** start T05 attempt 2 (the rework above, with the full Reviewer report relayed verbatim to the Implementer) and add the T05 Falsifier correction note. Then run the evidence re-run and the re-review, and close T05. The next tasks are T06 and T08. The local app is stopped, and `aiccradb_actsave` is still the dev DB.
