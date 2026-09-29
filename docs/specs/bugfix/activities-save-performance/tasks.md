@@ -86,7 +86,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T03 — Link reconciliation helper
 
-- **Status:** pending · **Size:** S · **Depends on:** — · **Module:** marlo-data (+ test in marlo-web)
+- **Status:** [x] done (2026-09-29, PASS on attempt 1) · **Size:** S · **Depends on:** — · **Module:** marlo-data (+ test in marlo-web)
 - **Requirements covered:**
   - FN-003, FN-004, FN-005.
   - AC-04: "D1's links keep their ids", "D2's links are inactive", "D3 has exactly one active link", "BUT it must NOT deactivate and re-insert D1".

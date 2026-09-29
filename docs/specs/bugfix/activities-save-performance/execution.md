@@ -953,3 +953,39 @@ These edits correct the facts behind approved text found by T02. None changes wh
     - `requirements.md` §7 success-path row: still accurate.
     - `tasks.md` T07 refs: still accurate.
     - `judgment.md`: a historical review record, left unchanged.
+
+### BUG-ACTIVITIES-SAVE-001-T03 — Link reconciliation helper — PASS
+
+#### Attempt 1 — 2026-09-29 — Reviewer `PASS`
+
+- **Implementer:** `akili-implementer` (sonnet), effort medium, skills `tdd` and `marlo-verify`. The skills are the task's own list, with no deviation.
+- **Files changed (new):**
+  - `marlo-data/src/main/java/org/cgiar/ccafs/marlo/data/manager/impl/DeliverableActivityLinkReconciler.java`: package-private, pure, GPL header.
+  - `marlo-web/src/test/java/org/cgiar/ccafs/marlo/data/manager/impl/DeliverableActivityLinkReconcilerTest.java`: JUnit 4, 8 cases.
+- **Helper contract:** `static Result reconcile(Collection<DeliverableActivity> existingActiveLinks, Collection<Long> desiredDeliverableIds)` → `getKeep()` / `getDeactivate()` (identity-based `Set<DeliverableActivity>`) and `getAdd()` (`Set<Long>`). The key is `link.getDeliverable().getId()`. A null or empty desired set deactivates everything.
+- **Implementer verification:**
+  - Initial red: a naive stub made 8/8 fail on behavioral assertions.
+  - Green: `Tests run: 8, Failures: 0`.
+  - **Falsifier executed:** `link.getDeliverable().getId()` → `link.getId()` at line 63 turned 5/8 red. `unchangedSetOnlyKeeps` failed with "no link should be deactivated when the desired set matches exactly expected:<[]> but was:<[DeliverableActivity@1f, DeliverableActivity@1f]>". It was reverted, and the file is byte-identical.
+  - `marlo-verify`: clean recompile BUILD SUCCESS (2417 marlo-data / 1046 marlo-web / 41 test files), Checkstyle `HEAD=0 working tree=0 delta=0`, hygiene ok.
+- **Evidence re-run (Leader-inline):** `VERIFIED`. `mvn -q -pl marlo-web -am test -Dtest=DeliverableActivityLinkReconcilerTest -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false` → `Tests run: 8, Failures: 0, Errors: 0, Skipped: 0`. `git status` shows only the two new files.
+- **runtime events:** none.
+- **Reviewer (`akili-reviewer`, opus) — PASS:**
+  - The 8 tests map one for one to T03's list.
+  - The null-id fixture honours the Disqualifier.
+  - The falsifier genuinely fires, and the size checks also catch a plain-`HashSet` mutation.
+  - The contract fits T04 (DB link ids are ignored by the key).
+  - Package-private access across the jar boundary works under Surefire.
+  - No conflict with the 2026-09-29 spec edits.
+- **ADVISORY (4R — recorded, not gating, and not new tasks):**
+  1. *Reliability:* `link.getDeliverable().getId()` throws an NPE on a link with a null `deliverable`, or on a null element. `DeliverableActivities.hbm.xml:20-22` does not declare `deliverable_id` not-null. Under DD-11, such a row would roll back that save. **Relevant to T04's inputs.**
+  2. *Reliability (AC-04):* which duplicate is kept depends on the input order, which is not documented or pinned. T04's DAO list order decides which link survives.
+  3. *Readability:* in the duplicate test, the "the deactivated link must be the other original" assertion is weaker than its label. The size and `disjoint` checks make the test correct anyway.
+  4. *Risk:* low. There are no callers until T04.
+- **Requirements covered:** FN-003, FN-004, FN-005 and AC-04, at helper level.
+- **Decisions made:**
+  - Helper name: `DeliverableActivityLinkReconciler`.
+  - Identity-based output sets, because `DeliverableActivity.equals()` is id-based.
+  - Size-plus-contains assertions instead of `assertEquals(singleton(x), set)`.
+  - The local app was stopped (Leader) before this task, so the build could not collide with Cargo's `target/`.
+- **Final verification:** re-run `VERIFIED`, Reviewer `PASS`.
