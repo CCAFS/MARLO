@@ -278,4 +278,45 @@ _Committed `96a01d467b` with the spec amendments (owner: "está bien")._
 **Running totals vs budget (design § 16; probes outside the tripwire):** tasks 4 / 8 · tripwire LOC ≈ 1,840 / ~2,200 (≈ 1,120 + T04 ≈ 720: main +235 / −15, tests +464 / −7) · probes ≈ 950 (separate line, unchanged) · review rounds 8 / 13 (T04: 3 verdicts). **84 % of the tripwire LOC at 4 of 8 tasks, 62 % of review rounds** — the remaining T05–T08 (≈ 150 FTL/JS/CSS/properties, S/M Java, ≈ 100 docs, tests) will likely cross ~2,200; raised to the owner at this gate.
 **Final verification:** PASS — compile, full suite, greps.
 
-_Next eligible: **T05** (depends on T04) and **T06** (depends on T01)._
+_Committed `133aac2e0a` (owner: "sí, haz el commit, sube a 2,700 y sigue con T05")._
+
+### CHG-PARTUNIT-001-T05 — Routes: `partnerRequestReviewer` and the two admin routes
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1 of 1) |
+| Date | 2026-11-27 |
+| Requirements covered | SEC-001 (coarse gate), SEC-003 (admin route reachable by administrators), SEC-005 (POST-only kept), UI-002 (admin accept route, decisions return to the admin screen), FN-002 |
+| Effort / models | Implementer `sonnet` at `xhigh`; parallel lens reviewers `opus`: reviewer 1 risk (route guards), reviewer 2 reliability + resilience + readability (config load) |
+| Skills | `marlo-verify`, `error-handling-patterns`, `tdd` (`marlo-commit` dropped, as in T01) |
+| spawns | implementer 26 calls, 159,064 tokens, ended partial (assumptions only); reviewer (risk) 29 calls, 86,142 tokens, ended complete; reviewer (reliability) 22 calls, 80,534 tokens, ended complete |
+
+**Attempt 1**
+
+- **Files changed:** new `marlo-web/src/main/java/.../interceptor/admin/PartnerRequestReviewerInterceptor.java` (GPL; `setSession` first; superadmin → invoke with no query; else `RoleManager.findAdministeredUnitIds(userId)` directly — BaseAction's helper is protected in another package; non-empty → invoke; empty / null / no user / query exception → `"403"`, exception logged with the bare user id; only the query inside the `try`; `@Inject` constructor like `ValidPhaseInterceptor`); `marlo-web/src/main/resources/struts-json.xml` (LF kept; `partnerRequestReviewer` declared inside the `json` package `<interceptors>`; swapped for `superAdminValidation` in `rejectPartnerRequest`, `editPartnerRequest`, `acceptOfficesRequest`, `rejectOfficesRequest`, same position; `globalUnitLogoUpload` keeps `superAdminValidation`); `struts-admin.xml` (LF kept; `{crp}/marloInstitutions` without `superAdminValidation`, `input` → `/WEB-INF/crp/views/admin/marloInstitutions.ftl`; new `{crp}/addPartner`, `method="addPartner"`, `i18nFile`, `requireUser`, `crpAdminStack`, `input` same view, `success` `redirectAction` `${crpSession}/marloInstitutions` + `edit=true`, `phaseID`); `PartnerRequestReviewGuardTest.java` (the two `superAdminValidation` pins rewritten as four block-scoped pins + the guard-chain test); new `marlo-web/src/test/.../interceptor/admin/PartnerRequestReviewerInterceptorTest.java` (6 cases, user id 7341 asserted).
+- **Implementer verification:** compile 2433 / 1066 / 152; full suite 1452 / 0 incl. `ValidPhaseStackCoverageTest`, `ErrorStatusLogStackCoverageTest`; Checkstyle delta 0 on the three `.java` (one line-length fix in the new test after the suite run; interceptor test re-run only); hygiene clean. **"config load: deferred to T08 step 1".**
+- **Falsifiers — red, restored, green** (`PartnerRequestReviewGuardTest` 50/50 before and after):
+  - (a) **simulated:** the entry renamed inside the json `<interceptors>` block (not literally moved to `struts.xml`) → `testPartnerRequestReviewerIsDeclaredInsideTheJsonPackage` red ("partnerRequestReviewer is declared inside the json package's interceptors"). Reviewer 1: an equivalent red for the static pin; neither form proves the config loads — T08 step 1 is the real gate (J-1). Recorded as a deviation.
+  - (b) `setSession` commented out → 3 of 6 interceptor tests red (`expected:<[success]> but was:<[403]>`; `expected:<[7341]> but was:<[]>`; `the query was attempted expected:<1> but was:<0>`).
+  - (c) `superAdminValidation` re-added to `{crp}/marloInstitutions` → `testReviewRoutesNoLongerRequireASuperAdmin` red ("the admin screen keeps no superAdminValidation").
+- **Not Done / Assumptions (Implementer, verbatim):** "No server start (per the brief), so the Struts configuration load is unproven until T08." / "The `{crp}/addPartner` route and the admin `input` result point at the existing admin FTL. T07 rewrites that view as a shell, and I edited no FTL." / "Struts instantiates the interceptor through its constructor with an `@Inject` `RoleManager`, the same way `ValidPhaseInterceptor` is declared in the same package. That, too, is only confirmed at T08." / "`testPartnerRequestReviewerIsDeclaredInsideTheJsonPackage` takes the first `<interceptors>` block after `<package name="json"`. That is correct for this file today." — **Leader:** assumptions only; the config-load hand-off is the task's own design.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** Compile exit 0, `Compiling 2433` / `1066` / `152`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1452, Failures: 0, Errors: 0, Skipped: 0`; `ErrorStatusLogStackCoverageTest` 4 / 0, `ValidPhaseStackCoverageTest` 3 / 0; `struts-admin.xml` and `struts-json.xml` CR count 0, HEAD 0.
+- **Reviewer 1 (risk): PASS.** "All six routes stay closed to non-administrators. The coarse gate sits in the right place and hands over the session first (P-36). It refuses with the `json` package's own `403` result (P-37) and fails closed. The admin routes keep the whole `crpAdminStack`, and the static pins check only the route's own `<action>` block or the `json` package's `<interceptors>` block." SEC-005 holds (`addPartner` POST check `PartnerRequestAction.java:186`, office decisions `:466`); DD-5 / DD-8 satisfied.
+- **Reviewer 2 (reliability + resilience + readability): PASS.** "The diff matches T05's scope, design § 4 and § 2, P-26, P-36, P-37 and J-21, I found nothing that would stop the Struts configuration from loading, and the falsifiers bite." **CONFIG-LOAD RISK:** "low, but not proven" — refs resolve within the json package, DTD allows the mix, Spring object factory (`struts.xml:9`), `RoleManagerImpl` `@Named`, redirect params match sibling routes `management` / `crpUsers`; `keepRedirectMessages` in `crpAdminStack` carries outcome messages over the redirect.
+- **ADVISORY (4R, recorded, not tasks):**
+  - R1 Risk — a type-conversion error (e.g. `/admin/{crp}/addPartner.do?requestID=abc`) makes `workflow` return `input`, so the admin view renders **without** `execute()`'s 403: a non-administrator who passes `accessibleAdmin` sees an empty review page instead of a 403. No data leaks (`prepare()` reads no request for a refused listing). Suggests T07's view check `isPartnerRequestReviewer()` before showing the list or the accept form, and T08 try one bad-parameter request — **raised to the owner at the T05 gate as a possible spec gap (SEC-003 "refused").**
+  - R1 / R2 Reliability — `/admin/{crp}/marloInstitutions.do?save=true` → `BaseAction.save()` returns `SUCCESS` with no `success` result → "No result defined"; pre-existing at HEAD, out of scope.
+  - R1 / R2 Reliability — `PartnerRequestReviewerInterceptorTest` binds an `ActionContext` and never clears it (`@After ActionContext.clear()`).
+  - R2 Readability — `jsonPackageInterceptors()` does not stop at the json package's `</package>`; the marloInstitutions pin does not assert `crpAdminStack` explicitly.
+- **runtime events:** none.
+
+**Forward pointers**
+- → **T08 step 1:** the Struts configuration load and the interceptor's construction (`@Inject RoleManager`) — the only proof (J-1).
+- → **T07 / T08** (pending the owner's answer at the T05 gate): the `input`-result path that renders the admin view without the 403.
+
+**Decisions made:** falsifier (a) simulated by a rename (deviation above). No spec edit.
+**Issues encountered:** none.
+**Running totals vs budget (design § 16; probes outside; LOC tripwire ~2,700):** tasks 5 / 8 · tripwire LOC ≈ 2,190 / ~2,700 (T05 ≈ 350: interceptor + XML +85 / −19, new interceptor and test 244) · probes ≈ 950 (unchanged) · review rounds 10 / 13 (T05: 2 parallel verdicts). **Review rounds: 3 left for T06, T07, T08** — one each if all pass first time; flagged to the owner.
+**Final verification:** PASS — compile, full suite, coverage tests, line endings.
+
+_Next eligible: **T06** (depends on T01) and **T07** (depends on T04, T05)._

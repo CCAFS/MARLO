@@ -1380,10 +1380,10 @@ public class PartnerRequestReviewGuardTest {
     return xml.substring(start, end);
   }
 
-  private static void assertGuardBeforeStack(String file, String actionName) throws IOException {
+  private static void assertGuardBeforeStack(String file, String actionName, String guardName) throws IOException {
     String block = actionBlock(file, actionName);
-    int guard = block.indexOf("<interceptor-ref name=\"superAdminValidation\"");
-    assertTrue(actionName + " lists superAdminValidation inside its own action", guard >= 0);
+    int guard = block.indexOf("<interceptor-ref name=\"" + guardName + "\"");
+    assertTrue(actionName + " lists " + guardName + " inside its own action", guard >= 0);
     int stack = -1;
     for (String ref : GUARDED_STACK_REFS) {
       int at = block.indexOf("<interceptor-ref name=\"" + ref + "\"");
@@ -1392,17 +1392,68 @@ public class PartnerRequestReviewGuardTest {
       }
     }
     assertTrue(actionName + " lists a stack after the guard", stack >= 0);
-    assertTrue(actionName + ": superAdminValidation must come before the stack (guard " + guard + ", stack " + stack
+    assertTrue(actionName + ": " + guardName + " must come before the stack (guard " + guard + ", stack " + stack
       + ")", guard < stack);
   }
 
+  /** The {@code <interceptors>} block of the {@code json} package: the only place its routes can resolve a name. */
+  private static String jsonPackageInterceptors() throws IOException {
+    String xml = new String(Files.readAllBytes(resource("struts-json.xml")), StandardCharsets.UTF_8);
+    int packageStart = xml.indexOf("<package name=\"json\"");
+    assertTrue("the json package is declared", packageStart >= 0);
+    int start = xml.indexOf("<interceptors>", packageStart);
+    int end = xml.indexOf("</interceptors>", start);
+    assertTrue("the json package declares its own interceptors", start > packageStart && end > start);
+    return xml.substring(start, end);
+  }
+
   @Test
-  public void testReviewRoutesRunTheSuperAdminGuardBeforeTheStack() throws Exception {
-    assertGuardBeforeStack("struts-json.xml", "rejectPartnerRequest");
-    assertGuardBeforeStack("struts-json.xml", "editPartnerRequest");
-    assertGuardBeforeStack("struts-json.xml", "acceptOfficesRequest");
-    assertGuardBeforeStack("struts-json.xml", "rejectOfficesRequest");
-    assertGuardBeforeStack("struts-admin.xml", "{crp}/marloInstitutions");
+  public void testReviewRoutesRunThePartnerRequestReviewerBeforeTheStack() throws Exception {
+    assertGuardBeforeStack("struts-json.xml", "rejectPartnerRequest", "partnerRequestReviewer");
+    assertGuardBeforeStack("struts-json.xml", "editPartnerRequest", "partnerRequestReviewer");
+    assertGuardBeforeStack("struts-json.xml", "acceptOfficesRequest", "partnerRequestReviewer");
+    assertGuardBeforeStack("struts-json.xml", "rejectOfficesRequest", "partnerRequestReviewer");
+  }
+
+  @Test
+  public void testPartnerRequestReviewerIsDeclaredInsideTheJsonPackage() throws Exception {
+    String declarations = jsonPackageInterceptors();
+    int at = declarations.indexOf("<interceptor name=\"partnerRequestReviewer\"");
+    assertTrue("partnerRequestReviewer is declared inside the json package's interceptors", at >= 0);
+    assertTrue("it names the interceptor class", declarations.indexOf(
+      "org.cgiar.ccafs.marlo.interceptor.admin.PartnerRequestReviewerInterceptor", at) > at);
+  }
+
+  @Test
+  public void testReviewRoutesNoLongerRequireASuperAdmin() throws Exception {
+    for (String name : new String[] {"rejectPartnerRequest", "editPartnerRequest", "acceptOfficesRequest",
+      "rejectOfficesRequest"}) {
+      assertFalse(name + " keeps no superAdminValidation",
+        actionBlock("struts-json.xml", name).contains("superAdminValidation"));
+    }
+    assertFalse("the admin screen keeps no superAdminValidation",
+      actionBlock("struts-admin.xml", "{crp}/marloInstitutions").contains("superAdminValidation"));
+    assertFalse("the admin accept route has no superAdminValidation",
+      actionBlock("struts-admin.xml", "{crp}/addPartner").contains("superAdminValidation"));
+  }
+
+  @Test
+  public void testAdminRoutesUseTheAdminStackAndReturnToTheAdminScreen() throws Exception {
+    String shell = "/WEB-INF/crp/views/admin/marloInstitutions.ftl";
+    String screen = actionBlock("struts-admin.xml", "{crp}/marloInstitutions");
+    assertGuardBeforeStack("struts-admin.xml", "{crp}/marloInstitutions", "requireUser");
+    assertTrue("the screen's input result is the admin shell", screen.contains("name=\"input\">" + shell));
+    assertFalse("the screen no longer redirects to the superadmin namespace", screen.contains("/superadmin"));
+
+    String accept = actionBlock("struts-admin.xml", "{crp}/addPartner");
+    assertTrue("addPartner runs the addPartner method", accept.contains("method=\"addPartner\""));
+    assertGuardBeforeStack("struts-admin.xml", "{crp}/addPartner", "requireUser");
+    assertTrue("addPartner uses crpAdminStack", accept.contains("<interceptor-ref name=\"crpAdminStack\""));
+    assertTrue("addPartner input is the admin shell", accept.contains("name=\"input\">" + shell));
+    assertTrue("success returns to the admin screen",
+      accept.contains("<param name=\"actionName\">${crpSession}/marloInstitutions</param>"));
+    assertTrue("success keeps edit", accept.contains("<param name=\"edit\">true</param>"));
+    assertTrue("success keeps the phase", accept.contains("<param name=\"phaseID\">${phaseID}</param>"));
   }
 
   @Test
@@ -1411,7 +1462,7 @@ public class PartnerRequestReviewGuardTest {
     for (String name : names) {
       String block = actionBlock("struts-json.xml", name);
       int previous = -1;
-      for (String ref : new String[] {"logErrorStatus", "requireUser", "validPhase", "superAdminValidation",
+      for (String ref : new String[] {"logErrorStatus", "requireUser", "validPhase", "partnerRequestReviewer",
         "defaultStack", "SecurityControl"}) {
         int at = block.indexOf("<interceptor-ref name=\"" + ref + "\"");
         assertTrue(name + " lists " + ref + " after the previous one", at > previous);

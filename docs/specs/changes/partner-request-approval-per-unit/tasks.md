@@ -190,7 +190,7 @@
 
 ### CHG-PARTUNIT-001-T05 — Routes: `partnerRequestReviewer` and the two admin routes
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T04 · **Module:** marlo-web
+- **Status:** [x] · **Size:** S · **Depends on:** T04 · **Module:** marlo-web
 - **Requirements:** SEC-001 (coarse gate; 403 for users who administer nothing); SEC-003 (admin route reachable by administrators); SEC-005 (POST-only kept); UI-002 (decisions return to the admin screen; admin accept route); FN-002.
 - **Design refs:** § 2 (`struts-json.xml`, `struts-admin.xml`, interceptor), § 4, § 9, DD-5, DD-8, P-9, P-26, P-30, P-36, P-37, J-1, J-21, RA2-4.
 - **Scope:**
