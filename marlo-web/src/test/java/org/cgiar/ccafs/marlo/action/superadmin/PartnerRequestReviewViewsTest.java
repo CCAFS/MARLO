@@ -1,0 +1,136 @@
+/*****************************************************************
+ * This file is part of Managing Agricultural Research for Learning &
+ * Outcomes Platform (MARLO).
+ * MARLO is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * at your option) any later version.
+ * MARLO is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * You should have received a copy of the GNU General Public License
+ * along with MARLO. If not, see <http://www.gnu.org/licenses/>.
+ *****************************************************************/
+
+package org.cgiar.ccafs.marlo.action.superadmin;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * CHG-PARTUNIT-001-T07 (RM-001, UI-001, UI-002, UI-003, SEC-003): static pins of the review templates. They prove the
+ * wiring of the templates (one shared body, two shells, the admin menu condition), not what the browser renders; the
+ * rendered behaviour is checked by hand in T08. The expected strings are literals of this test, never read from the
+ * files under test.
+ */
+public class PartnerRequestReviewViewsTest {
+
+  private static final Path WEB_INF = Paths.get("src/main/webapp/WEB-INF");
+  private static final Path BODY = WEB_INF.resolve("global/views/partnerRequests/reviewBody.ftl");
+  private static final Path SUPERADMIN_SHELL = WEB_INF.resolve("global/views/superadmin/marloInstitutions.ftl");
+  private static final Path ADMIN_SHELL = WEB_INF.resolve("crp/views/admin/marloInstitutions.ftl");
+  private static final Path MACRO = WEB_INF.resolve("global/macros/institutionRequestMacro.ftl");
+  private static final Path ADMIN_MENU = WEB_INF.resolve("crp/views/admin/menu-admin.ftl");
+  private static final String INCLUDE_BODY =
+    "[#include \"/WEB-INF/global/views/partnerRequests/reviewBody.ftl\" /]";
+  private static final String REVIEWER_CONDITION = "[#if action.isPartnerRequestReviewer()]";
+
+  private static int count(String text, String part) {
+    int found = 0;
+    int from = text.indexOf(part);
+    while (from >= 0) {
+      found++;
+      from = text.indexOf(part, from + part.length());
+    }
+    return found;
+  }
+
+  private static String read(Path file) throws IOException {
+    return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+  }
+
+  @Test
+  public void acceptFormPostsToTheReviewBaseOfTheShellNotToTheSuperadmin() throws IOException {
+    String macro = read(MACRO);
+    assertEquals(1, count(macro, "action=\"${prqReviewBase}/addPartner\""));
+    assertFalse("the accept form must not keep the literal superadmin route", macro.contains("superadmin/addPartner"));
+  }
+
+  @Test
+  public void adminMenuEntryNeedsTheSuperadminConditionAndTheReviewerCheck() throws IOException {
+    List<String> entries = new ArrayList<String>();
+    for (String line : read(ADMIN_MENU).split("\n")) {
+      if (line.contains("'slug': 'institutions'") && !line.trim().startsWith("<#--")) {
+        entries.add(line);
+      }
+    }
+    assertEquals("one live institutions entry", 1, entries.size());
+    String entry = entries.get(0);
+    assertTrue(entry, entry.contains("action.isPartnerRequestReviewer()"));
+    assertTrue(entry, entry.contains("!action.hasSpecificities('partner_requests_to_clarisa')"));
+    assertTrue(entry, entry.contains("action.hasSpecificities('institutions')"));
+  }
+
+  @Test
+  public void adminShellIncludesTheBodyOnlyForAReviewer() throws IOException {
+    String shell = read(ADMIN_SHELL);
+    assertEquals("the admin shell includes the body once", 1, count(shell, INCLUDE_BODY));
+    int condition = shell.indexOf(REVIEWER_CONDITION);
+    int include = shell.indexOf(INCLUDE_BODY);
+    int otherwise = shell.indexOf("[#else]", condition);
+    assertTrue("the reviewer condition exists", condition >= 0);
+    assertTrue("the include sits inside the reviewer condition", condition < include && include < otherwise);
+    assertTrue("a non reviewer gets the notice", shell.indexOf("marloRequestInstitution.ui.outcome.notAuthorized",
+      otherwise) > otherwise);
+    assertEquals(1, count(shell, "[#assign prqReviewBase = \"admin/${crpSession}\" /]"));
+  }
+
+  @Test
+  public void bodyHoldsTheSinglePageAndPassesTheReviewBaseToBothLists() throws IOException {
+    String body = read(BODY);
+    assertEquals(1, count(body, "id=\"prqPage\""));
+    assertEquals(2, count(body, "prqReviewBase=prqReviewBase"));
+    assertTrue(body.contains("data-prq-unit-select"));
+  }
+
+  @Test
+  public void bodyDoesNotUseAnExtraHtmlEscape() throws IOException {
+    assertFalse("auto-escaping already applies; the built-in is a parse error there", read(BODY).contains("?html"));
+  }
+
+  @Test
+  public void cardsAndOfficeRowsCarryTheirUnit() throws IOException {
+    String macro = read(MACRO);
+    assertEquals(2, count(macro, "data-prq-unit=\"${unitOf("));
+    assertTrue(macro.contains("[@unitChip unit=unitOf(partner) /]"));
+    assertTrue(macro.contains("groupUnits?seq_contains("));
+  }
+
+  @Test
+  public void bothShellsIncludeTheSharedBodyAndTheOldAdminViewNoLongerDuplicatesIt() throws IOException {
+    String superadmin = read(SUPERADMIN_SHELL);
+    String admin = read(ADMIN_SHELL);
+    assertEquals(1, count(superadmin, INCLUDE_BODY));
+    assertEquals(1, count(superadmin, "[#assign prqReviewBase = \"superadmin\" /]"));
+    assertEquals(1, count(superadmin, "[#assign prqUnitFilter = true /]"));
+    assertFalse("the unit filter is the superadmin's", admin.contains("prqUnitFilter"));
+    for (String shell : Arrays.asList(superadmin, admin)) {
+      assertFalse(shell.contains("partnersList"));
+      assertFalse(shell.contains("officesRequest"));
+      assertFalse(shell.contains("id=\"prqPage\""));
+    }
+  }
+}

@@ -368,4 +368,47 @@ _Committed `c43f4b2c35` (owner: "sí, haz el commit, aplica tu recomendación y 
 **Running totals vs budget (design § 16; probes outside; LOC tripwire ~2,700):** tasks 6 / 8 · tripwire LOC ≈ 2,480 / ~2,700 (T06 ≈ 290: +253 / −37) · probes ≈ 950 · review rounds 11 / 13. Forecast for T07 + T08 ≈ 330 (≈ 230 views / properties / pins + ≈ 100 docs) → **≈ 2,810, likely crossing ~2,700 in T08**; 2 review rounds left for 2 tasks. If either tripwire fires, the run stops at that gate for the owner (the standing instruction pre-approves routine gates only).
 **Final verification:** PASS — compile, full suite, i18n gate.
 
-_Next eligible: **T07** (depends on T04, T05 — both `[x]`)._
+_Committed `df95efe15d` — auto-approved (pre-approved mode). The T05 and T06 gate amendments ship in it._
+
+### CHG-PARTUNIT-001-T07 — Views: shared body, shells, menu, chips, filter
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1 of 1) |
+| Date | 2026-11-27 |
+| Requirements covered | UI-001 (wiring), UI-002, UI-003 (wiring), UI-004 (text), RM-001, FN-004 (filter); SEC-003 on the `input` path (T05-gate amendment). Visual behaviour: T08 HITL (D8 gap, recorded) |
+| Effort / models | Implementer `sonnet` at `medium`; Reviewer `opus` at `high`, lens checklist |
+| Skills | `impeccable-bridge`, `marlo-verify` (`marlo-commit` dropped, as in T01) |
+| Approval | pre-approved mode (owner away) |
+| spawns | implementer 41 calls, 189,486 tokens, ended partial (assumptions only); reviewer 34 calls, 109,099 tokens, ended complete |
+
+**Attempt 1**
+
+- **Design route:** `platform web; page mode existing (.prq redesign of CHG-PARTREQ-001); lead existing design; ENV: skill source vendored (4.11.0, at ~/.claude/skills/impeccable, UPSTREAM.md present, hashes not verified); engine ready (PATH /usr/local/bin/impeccable, engine 0.1.18); no consent prompt needed, no download, no detector run (no URL; that is T08).`
+- **Files changed (all LF):** new `WEB-INF/global/views/partnerRequests/reviewBody.ftl` (115 lines: ≈ 100 moved from the superadmin shell, ≈ 15 new); `WEB-INF/global/views/superadmin/marloInstitutions.ftl` (shell: superadmin menu, `prqReviewBase = "superadmin"`, `prqUnitFilter`); `WEB-INF/crp/views/admin/marloInstitutions.ftl` (59-line old view → 49-line admin shell; `reviewBody` only inside `[#if action.isPartnerRequestReviewer()]`, else the existing `ui.outcome.notAuthorized` text); `WEB-INF/global/macros/institutionRequestMacro.ftl` (`prqReviewBase` parameter, default "superadmin"; accept form → `${prqReviewBase}/addPartner`; `unitOf` + `unitChip`; `data-prq-unit` on cards and office rows); `WEB-INF/crp/views/admin/menu-admin.ftl` (`:29` live in the rendered branch: superadmin entry clause ∧ not CLARISA ∧ `action.isPartnerRequestReviewer()`); `global/js/superadmin/marloInstitutions.js` (+74: unit select from `data-prq-unit`, rebuilt after decisions, hides other units' cards / office rows / empty groups, office batches send only visible checked rows, `unit=` hash ignored without the select, search skips hidden rows); `global/css/superadmin/marloInstitutions.css` (+5); `global.properties` (`ui.outcome.duplicate` "This request was not accepted: {0} (institution ID {1}) already exists in the same country. The request stays pending.", `ui.filter.unit`, `ui.filter.unit.all`; `mail.newPartner` → "Review the request in the Institutions list:"); cache-bust `?20261127` in both shells; new test `PartnerRequestReviewViewsTest.java` (GPL, 7 pins).
+- **Implementer verification:** compile 2433 / 1066 / 153; full suite 1465 / 0 (revive template pins incl.); Checkstyle 0 on the new test; hygiene clean; i18n no FIX; cache-bust OK.
+- **Falsifiers — red, restored, green** (pin test alone, baseline 7 / 0): (a) `${message?html}` → `bodyDoesNotUseAnExtraHtmlEscape` red; (b) reviewer check dropped from the menu → `adminMenuEntryNeedsTheSuperadminConditionAndTheReviewerCheck` red; (c) literal `superadmin/addPartner` → `acceptFormPostsToTheReviewBaseOfTheShellNotToTheSuperadmin` red (`expected:<1> but was:<0>`); amendment guard → `[#if true]` → `adminShellIncludesTheBodyOnlyForAReviewer` red ("the reviewer condition exists"). First (a) attempt did not apply (replace string no longer matched) — caught by grep count 0, redone with `sed`.
+- **Render probe hand-off:** no FreeMarker test harness exists in marlo-web → **T08 step 2** renders `reviewBody` with an action error containing `<b>` and confirms `&lt;b&gt;`; also confirms the page parses and that the admin shell shows the notice for a non-reviewer through the `input` result.
+- **Not Done / Assumptions (Implementer, verbatim):** "The visual and interactive behaviour (select, hiding of rows and groups, chips) is proven only at the T08 HITL check. The pins prove wiring only, which is the recorded gap." / "I did not add a separate chip-label key. The chip's accessible label reuses the existing `marloRequestInstitution.ui.unit`." / "The chip shows on both shells. It is redundant on the admin screen but harmless." / "The `menu-admin.ftl` entry was enabled only in the rendered AICCRA branch (`:29`), as P-29 says. The non-AICCRA branch is unchanged." / "The unit value is the unit acronym, falling back to its name. A request with no unit gets no chip and no `data-prq-unit`." — assumptions only. **Correction (Reviewer):** a request with no unit gets an **empty** `data-prq-unit=""`, not none; behaviour the same.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** `?html` in `reviewBody.ftl` → 0; `action="superadmin/addPartner"` in the macro → 0; `data-prq-unit` → 2; both shells include `marloInstitutions.js?20261127` / `.css?20261127`; `menu-admin.ftl:29` condition ends `&& action.isPartnerRequestReviewer()`; admin shell `:36` `[#if action.isPartnerRequestReviewer()]`; added `.properties` lines: 0 apostrophes, only `{n}` placeholders. Compile exit 0, `Compiling 2433` / `1066` / `153`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1465, Failures: 0, Errors: 0, Skipped: 0`; `PartnerRequestReviewViewsTest` 7 / 0.
+- **Reviewer verdict: PASS.** "The T07 diff matches `tasks.md` T07 (as amended on 2026-11-27) and `design.md` § 5, including both execute-time amendments and the new `newPartner` wording. I found no spec violation. The visual check is recorded as a gap for T08, as the Disqualifier requires." Menu clause copied character for character from `menu-superadmin.ftl:21/34`; `canReviewPartnerRequestsHere` fails closed; one body (RM-001); `{0}` / `{1}` once each; no `?html` anywhere in the body, macro or popups; FN-007 holds. SEC-004 view: no-unit requests are hidden while a unit is chosen and return under "All units" — acceptable.
+- **ADVISORY (4R, recorded, not tasks):** office-group unit chips and the `requestedCount` badge are not recomputed after a decision / under a unit filter (`marloInstitutions.js:900-902`); no "No unit" filter option; the admin menu now runs one `findAdministeredUnitIds` per admin page for non-superadmins in MARLO mode (note for T08); the menu pin treats only `<#--` as a comment marker and does not assert the `[#else]` branch; the chip on the admin shell is redundant.
+- **runtime events:** none.
+
+**Decisions made:** none; no spec edit.
+**Issues encountered:** none.
+**Running totals vs budget (design § 16; probes outside; LOC tripwire ~2,700):** tasks 7 / 8 · **tripwire LOC ≈ 2,860 / ~2,700 — EXCEEDED by ≈ 160 (≈ 6 %)** (T07 ≈ 380 insertions: tracked +129 / −144, new files 251 — `reviewBody.ftl` 115 of which ≈ 100 moved, view-pin test 136) · probes ≈ 950 (separate line) · review rounds 12 / 13.
+
+## Budget tripwire: after T07 (2026-11-27)
+
+| Measure | Budget (raised twice by the owner) | Actual | Delta |
+|---|---|---|---|
+| LOC (main + tests + docs; probes outside) | ~2,700 | ≈ 2,860 insertions (≈ 2,560 net of deletions) | **+≈ 160 (+6 %)** before T08 |
+| Review rounds | 13 | 12 | 1 left for T08 |
+| Tasks | 8 | 7 done | T08 left |
+
+- **Cause (measured `git diff --numstat 35c1faa4c2` + untracked T07 files):** tests ≈ 1,620 insertions against ≈ 640 planned for tests **and** probes together (T04 alone +464; T07 +136); main Java ≈ 876 against ≈ 560 (+56 %: the scope plumbing in `BaseAction` and three actions, the interceptor, the alert helpers); views / properties / XML ≈ 270 against ≈ 150 (≈ 100 of it moved FTL counted as insertions). The § 16 estimate under-sized tests most. T08 will add ≈ 100 docs lines plus its evidence.
+- **Action: the run stops here, before T08.** "No mandate widens pre-approval: an owner brief that says "never stop" or "treat every gate as approved" pre-approves routine gates only. The exceptions in `/akili-propose` Step 1 *Approval Mode* (HALT, Pivot, budget tripwire, `FATAL_FAIL`, `PRODUCT_BUG`, destructive actions) still stop, and the stop message quotes this sentence." The owner's standing instruction ("sigue … hasta finalizar") is that kind of brief. **Not auto-approved.**
+- **Owner decision needed:** accept the overrun (or raise the LOC budget to ≈ 3,100 and review rounds to ≈ 15 for T08 + a possible rework) and resume with T08 (live proof on `partunit_probe` + the three docs), or stop the spec here.
+
+_Next eligible (after the owner's answer): **T08** (depends on T01–T07)._

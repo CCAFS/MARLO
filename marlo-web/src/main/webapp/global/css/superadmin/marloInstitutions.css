@@ -97,6 +97,8 @@
 .prq-seg__btn.is-on { background: var(--marlo-surface); color: var(--marlo-ink); font-weight: 600; box-shadow: var(--marlo-shadow-card); }
 .prq-seg__count { font-size: 12px; font-weight: 500; color: var(--marlo-text-muted); }
 .prq-toolbar__clear { height: 32px; padding: 0 12px; font-size: 13px; }
+.prq-unitFilter { flex: 0 1 200px; min-width: 140px; }
+.prq-unitFilter .prq-select { height: 36px; }
 
 .prq-empty--filtered .prq-btn { margin-top: 8px; }
 
@@ -229,6 +231,7 @@
 .prq-badge--pending { border-color: var(--marlo-warning-border); background: var(--marlo-warning-bg); color: var(--marlo-warning-text); }
 .prq-badge--edited { border-color: var(--marlo-brand-tint-border); background: var(--marlo-brand-tint); color: var(--marlo-brand-dark); }
 .prq-badge--count { border-color: var(--marlo-neutral-border); background: var(--marlo-neutral-bg); color: var(--marlo-text); }
+.prq-badge--unit { border-color: var(--marlo-border-strong); background: var(--marlo-surface); color: var(--marlo-ink); }
 
 /************* READ-ONLY ROWS ***************/
 
@@ -490,6 +493,8 @@ html.prq-dialogOpen body { overflow: hidden; }
   .prq-seg { display: flex; }
   .prq-seg__btn { flex: 1 1 0; height: 32px; padding: 0 8px; }
   .prq-toolbar__clear { align-self: flex-start; }
+  .prq-unitFilter { flex: none; min-width: 0; }
+  .prq-unitFilter .prq-select { height: 40px; }
   .prq-ro__row { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .prq-diff__row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .prq-diff__field { padding-top: 0; }

@@ -241,7 +241,7 @@
 
 ### CHG-PARTUNIT-001-T07 — Views: shared body, shells, menu, chips, filter
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T04, T05 · **Module:** marlo-web (webapp)
+- **Status:** [x] · **Size:** M · **Depends on:** T04, T05 · **Module:** marlo-web (webapp)
 - **Requirements:** UI-001 and its AC (shown to administrators in MARLO mode; BUT hidden in CLARISA mode; AND IT MUST NOT show to non-administrators); UI-002 (same screen; stays on admin); UI-003 (unit on partner cards and office groups; filter offers only units present); UI-004 (message rendered); RM-001 and its AC; FN-004 (superadmin filter).
 - **Design refs:** § 5, § 2 webapp rows, DD-8, P-11, P-12, P-22, P-29, P-31, P-35 (MARLO's `APFreemarkerManager` only calls `super`, so the Struts policy holds — judgment RA2-3), J-9, J-19, RA2-2 (the § 1 table's "escaped notes" means the inherited auto-escaping, nothing added).
 - **Scope:**
