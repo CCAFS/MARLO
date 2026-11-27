@@ -58,7 +58,7 @@
 
 ### CHG-PARTUNIT-001-T01 — "Administers": the two queries and `ReviewerScope`
 
-- **Status:** [ ] · **Size:** M · **Depends on:** — · **Module:** marlo-data (+ one marlo-web test double)
+- **Status:** [x] · **Size:** M · **Depends on:** — · **Module:** marlo-data (+ one marlo-web test double)
 - **Requirements:** SEC-001 (the definition: active user, active membership, `crp_admin_active`, `CRP-Admin` role or a role granted `crp:{0}:admin:*`); SEC-004 (`permits(null)` only for `any`); FN-009 (administrators of a unit, non-blank email, distinct); NF-001.
 - **Design refs:** § 2 marlo-data, § 7.1, § 7.2 (fail closed), DD-1, P-5, P-6, P-7, P-8, P-21, P-28, P-30.
 - **Scope:**

@@ -1,0 +1,13 @@
+database: partunit_probe  (SQL read from marlo-data/src/main/java/org/cgiar/ccafs/marlo/data/dao/mysql/RoleMySQLDAO.java)
+MATCH    baseline: CRP-Admin of 45, all conditions hold                 ids=[45]   expected_45=True  listed=True  expected_listed=True  rows=1
+MATCH    user inactive                                                  ids=[]     expected_45=False listed=False expected_listed=False rows=0
+MATCH    membership inactive                                            ids=[]     expected_45=False listed=False expected_listed=False rows=0
+MATCH    membership absent                                              ids=[]     expected_45=False listed=False expected_listed=False rows=0
+MATCH    admin area off (crp_admin_active=false)                        ids=[]     expected_45=False listed=False expected_listed=False rows=0
+MATCH    crp_admin_active row inactive                                  ids=[]     expected_45=False listed=False expected_listed=False rows=0
+MATCH    CRP-Admin role of ANOTHER unit (47), member of 45 only         ids=[]     expected_45=False listed=False expected_listed=False rows=0
+MISMATCH DM role of 45 (holds 422 only, not 421)                        ids=[45]   expected_45=False listed=True  expected_listed=False rows=1
+MISMATCH role holding 421 under another acronym (PROBE-T01)             ids=[]     expected_45=True  listed=False expected_listed=True  rows=0
+MATCH    blank email: administers, but not listed                       ids=[45]   expected_45=True  listed=False expected_listed=False rows=0
+MATCH    two memberships and two roles: listed once                     ids=[45]   expected_45=True  listed=True  expected_listed=True  rows=1
+mismatches: 2
