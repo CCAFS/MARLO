@@ -31,6 +31,7 @@ import org.cgiar.ccafs.marlo.data.model.Parameter;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.data.model.User;
 import org.cgiar.ccafs.marlo.utils.EmailSendDoubles;
 import org.cgiar.ccafs.marlo.utils.EmailSendDoubles.EnvelopeConfig;
@@ -794,8 +795,8 @@ public class PartnerRequestReviewGuardTest {
     assertEquals("success", edit.execute());
 
     assertEquals(Arrays.asList("editPartnerRequest"), this.manager.calls);
-    assertEquals(Arrays.<Object>asList(20L, "New Name", "NN", "https://new.test", 7L, "KE", "Fixed the name"),
-      Arrays.asList(this.manager.arguments.get(0)));
+    assertEquals(Arrays.<Object>asList(20L, "New Name", "NN", "https://new.test", 7L, "KE", "Fixed the name",
+      ReviewerScope.any()), Arrays.asList(this.manager.arguments.get(0)));
     assertTrue(edit.isSuccess());
     assertEquals("done", edit.getOutcome());
   }

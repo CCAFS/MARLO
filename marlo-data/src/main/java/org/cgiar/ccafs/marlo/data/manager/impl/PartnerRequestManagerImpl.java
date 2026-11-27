@@ -21,6 +21,7 @@ import org.cgiar.ccafs.marlo.data.dao.InstitutionTypeDAO;
 import org.cgiar.ccafs.marlo.data.dao.LocElementDAO;
 import org.cgiar.ccafs.marlo.data.dao.PartnerRequestDAO;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
+import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Institution;
 import org.cgiar.ccafs.marlo.data.model.InstitutionLocation;
 import org.cgiar.ccafs.marlo.data.model.InstitutionType;
@@ -28,6 +29,7 @@ import org.cgiar.ccafs.marlo.data.model.LocElement;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.util.ArrayList;
@@ -71,12 +73,13 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
 
   @Override
   @Transactional
-  public List<PartnerRequestOutcome> acceptOfficeRequests(List<Long> requestIds, long institutionId) {
+  public List<PartnerRequestOutcome> acceptOfficeRequests(List<Long> requestIds, long institutionId,
+    ReviewerScope scope) {
     List<PartnerRequestOutcome> outcomes = new ArrayList<>();
     // Ascending id order: two overlapping batches take their locks in the same order, so they cannot deadlock.
     for (Long requestId : ascending(requestIds)) {
       PartnerRequest request = this.partnerRequestDAO.findForUpdate(requestId);
-      PartnerRequestOutcome refusal = this.refuseOffice(requestId, request, institutionId);
+      PartnerRequestOutcome refusal = this.refuseOffice(requestId, request, institutionId, scope);
       if (refusal != null) {
         outcomes.add(refusal);
         continue;
@@ -107,13 +110,13 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
 
   @Override
   @Transactional
-  public PartnerRequestOutcome acceptPartnerRequest(long requestId, User approver) {
+  public PartnerRequestOutcome acceptPartnerRequest(long requestId, User approver, ReviewerScope scope) {
     if (approver == null || approver.getId() == null) {
       // institutions.created_by is NOT NULL: without an approver the insert below would fail half way through.
       throw new IllegalArgumentException("Partner request " + requestId + " cannot be accepted without an approver.");
     }
     PartnerRequest copy = this.partnerRequestDAO.findForUpdate(requestId);
-    PartnerRequestOutcome refusal = this.refusePartner(requestId, copy);
+    PartnerRequestOutcome refusal = this.refusePartner(requestId, copy, scope);
     if (refusal != null) {
       return refusal;
     }
@@ -168,9 +171,9 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
   @Override
   @Transactional
   public PartnerRequestOutcome editPartnerRequest(long requestId, String name, String acronym, String webPage,
-    Long institutionTypeId, String countryIso, String justification) {
+    Long institutionTypeId, String countryIso, String justification, ReviewerScope scope) {
     PartnerRequest copy = this.partnerRequestDAO.findForUpdate(requestId);
-    PartnerRequestOutcome refusal = this.refusePartner(requestId, copy);
+    PartnerRequestOutcome refusal = this.refusePartner(requestId, copy, scope);
     if (refusal != null) {
       return refusal;
     }
@@ -218,6 +221,11 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
   }
 
   @Override
+  public List<PartnerRequest> findPendingForReview(ReviewerScope scope) {
+    return this.partnerRequestDAO.findPendingForReview(scope);
+  }
+
+  @Override
   public PartnerRequest getPartnerRequestById(long partnerRequestID) {
 
     return partnerRequestDAO.find(partnerRequestID);
@@ -246,11 +254,16 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
 
   /**
    * Why a partner request (a copy) cannot be decided, or null when it can. The order is fixed: a row that does not
-   * exist, then a row of the wrong kind, then a row somebody already decided.
+   * exist, then a row of a unit the scope does not permit, then a row of the wrong kind, then a row somebody already
+   * decided (DD-3: a foreign row yields nothing beyond "not yours").
    */
-  private PartnerRequestOutcome refusePartner(long requestId, PartnerRequest request) {
+  private PartnerRequestOutcome refusePartner(long requestId, PartnerRequest request, ReviewerScope scope) {
     if (request == null) {
       return new PartnerRequestOutcome(requestId, Status.NOT_FOUND, null, null);
+    }
+    PartnerRequestOutcome unitRefusal = refuseUnit(requestId, request, scope);
+    if (unitRefusal != null) {
+      return unitRefusal;
     }
     // A copy has a parent and is not an office row; the original and the office rows are not decided here.
     if (request.getPartnerRequest() == null || request.isOffice()) {
@@ -262,10 +275,27 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
     return null;
   }
 
+  /**
+   * The refusal for a request whose unit the scope does not permit, or null when it does. The outcome carries no
+   * request and no institution (SEC-002), only the unit id for the log. A null scope permits nothing.
+   */
+  private static PartnerRequestOutcome refuseUnit(long requestId, PartnerRequest request, ReviewerScope scope) {
+    if (scope != null && scope.permits(request.getCrp())) {
+      return null;
+    }
+    GlobalUnit unit = request.getCrp();
+    return PartnerRequestOutcome.notAuthorized(requestId, unit == null ? null : unit.getId());
+  }
+
   /** Same as {@link #refusePartner}, for an office row of the given institution that names a country. */
-  private PartnerRequestOutcome refuseOffice(long requestId, PartnerRequest request, long institutionId) {
+  private PartnerRequestOutcome refuseOffice(long requestId, PartnerRequest request, long institutionId,
+    ReviewerScope scope) {
     if (request == null) {
       return new PartnerRequestOutcome(requestId, Status.NOT_FOUND, null, null);
+    }
+    PartnerRequestOutcome unitRefusal = refuseUnit(requestId, request, scope);
+    if (unitRefusal != null) {
+      return unitRefusal;
     }
     boolean ofInstitution = request.isOffice() && request.getInstitution() != null
       && request.getInstitution().getId() != null && request.getInstitution().getId().longValue() == institutionId
@@ -282,11 +312,11 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
   @Override
   @Transactional
   public List<PartnerRequestOutcome> rejectOfficeRequests(List<Long> requestIds, long institutionId,
-    String justification, User user) {
+    String justification, User user, ReviewerScope scope) {
     List<PartnerRequestOutcome> outcomes = new ArrayList<>();
     for (Long requestId : ascending(requestIds)) {
       PartnerRequest request = this.partnerRequestDAO.findForUpdate(requestId);
-      PartnerRequestOutcome refusal = this.refuseOffice(requestId, request, institutionId);
+      PartnerRequestOutcome refusal = this.refuseOffice(requestId, request, institutionId, scope);
       if (refusal != null) {
         outcomes.add(refusal);
         continue;
@@ -300,9 +330,10 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
 
   @Override
   @Transactional
-  public PartnerRequestOutcome rejectPartnerRequest(long requestId, String justification, User user) {
+  public PartnerRequestOutcome rejectPartnerRequest(long requestId, String justification, User user,
+    ReviewerScope scope) {
     PartnerRequest copy = this.partnerRequestDAO.findForUpdate(requestId);
-    PartnerRequestOutcome refusal = this.refusePartner(requestId, copy);
+    PartnerRequestOutcome refusal = this.refusePartner(requestId, copy, scope);
     if (refusal != null) {
       return refusal;
     }

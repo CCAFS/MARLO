@@ -23,6 +23,7 @@ import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.data.model.User;
 import org.cgiar.ccafs.marlo.utils.APConfig;
 import org.cgiar.ccafs.marlo.utils.PartnerRequestEmails;
@@ -105,7 +106,7 @@ public class RejectPartnerRequestAction extends BaseAction {
     PartnerRequestOutcome result;
     try {
       result = this.partnerRequestManager.rejectPartnerRequest(Long.parseLong(this.requestID), this.justification,
-        this.getCurrentUser());
+        this.getCurrentUser(), ReviewerScope.any()); // TEMP-T02
       if (result == null || result.getStatus() == null) {
         throw new IllegalStateException("The manager returned no outcome");
       }

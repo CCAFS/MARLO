@@ -16,3 +16,19 @@ and T08 reuse it. Never run a probe against `partroute_local` or a source databa
 | `t01-falsifier-c-permission-422.out` | Falsifier (c): the DAO binds `crp:{0}:admin:canAcess` (422) instead of `Permission.CRP_ADMIN_EDIT_PRIVILEGES` (421) → the `DM` role is listed and the role holding 421 under another acronym is not. The fixture grants 421 from `Permission.java`, never from the DAO's binding |
 
 Falsifier (d) (`permits(null)` true for `units(...)`) is the unit test `ReviewerScopeTest`, not a probe.
+
+## T02 -- `PartnerRequestMySQLDAO.findPendingForReview`
+
+Unlike T01 this probe runs the **real DAO** (compiled `marlo-data/target/classes`, a real Hibernate session built from
+`hibernate.cfg.xml`, the JDBC credentials read at run time from `marlo-dev.properties` and never printed), so a mutation
+of the DAO is a mutation of the probe once `marlo-data` is recompiled (`mvn -o -pl marlo-data compile`). A statement
+inspector counts the SQL each call issues, which is how "an empty scope runs no query" is observed.
+
+| File | What it is |
+|---|---|
+| `t02-pending-probe.py` | Orchestrator. Baseline run, then 8 marked fixture rows (`request_source = 'PROBE-T02'`: copy of unit 45, of unit 47, without a unit, office of 45, office of 47, inactive copy, a row without parent, an office without institution), then one run per scope; each must equal baseline + the fixture rows written by hand in the script. Deletes exactly the ids it created, children first. Refuses unless `SELECT DATABASE()` is `partunit_probe`. Run: `PROBE_MYSQL='<mysql client command with a defaults file>' PROBE_CP="$(cat <marlo-data dependency classpath file>)" python3 -I t02-pending-probe.py` (the classpath file comes from `mvn -o -q -pl marlo-data dependency:build-classpath -Dmdep.outputFile=<file>`) |
+| `T02DaoProbe.java` | The Java side: prints `SCOPE <name> ids=... statements=N` for `any`, `{45}`, `{47}`, `{45,47}`, `{}` and `null` (read-only, rolled back) |
+| `t02-green-baseline.out`, `t02-green-after-restore.out` | All cases `MATCH` on the shipped DAO (before and after the falsifiers) |
+| `t02-falsifier-d-empty-scope-lists-everything.out` | Falsifier (d): the empty-scope branch runs the "any" query instead of returning an empty list -> the `empty` scope lists every fixture row and issues 1 statement |
+| `t02-falsifier-e-drop-is-active.out` | Extra: `pr.is_active = 1` removed from the row filter -> inactive rows are listed (the baseline in that file is itself polluted, which is the point) |
+

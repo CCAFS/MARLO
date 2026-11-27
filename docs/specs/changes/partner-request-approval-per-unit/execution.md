@@ -74,4 +74,70 @@
 **Running totals vs budget (design § 16):** tasks 1 / 8 · LOC ≈ 510 (115 tracked-file insertions + 395 new-file lines, probes included) / ~1,450 · review rounds 1 / 13 — within budget.
 **Final verification:** PASS — compile, full suite, probe, grep.
 
-_Next eligible: **T02** (depends on T01) and **T06** (depends on T01 only; independent files from T02 — see the Leader note at the T02 gate)._
+_Committed `eec8ca98a5` (owner: "sí, haz el commit y sigue con T02"). Owner chose serial execution: T02 next, T06 later._
+
+### CHG-PARTUNIT-001-T02 — Manager: scope after the lock, listing by scope
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 2 of 2) |
+| Date | 2026-11-27 |
+| Requirements covered | SEC-001 (manager authority, nothing written), SEC-002 (outcome carries no request), SEC-004, FN-008 (per-id office batches), FN-001 / FN-004 (listing by scope, DAO side), NF-002 (refusal order, lock) |
+| Effort / models | Implementer `sonnet` at `xhigh` both attempts — **effort ceiling: held xhigh** on the rework (T2 ceiling; no Reviewer model distinct from the T3 pick exists on this host, so no escalation); Reviewer `opus` at `high`, lens checklist, both attempts |
+| Skills | attempt 1: `marlo-verify`, `error-handling-patterns`, `tdd` (`marlo-commit` dropped, same reason as T01); attempt 2: `marlo-verify` only (header fix) |
+| spawns | implementer 63 calls, 238,593 tokens, ended partial (assumptions only); reviewer 24 calls, 121,038 tokens, ended complete (FAIL); implementer 10 calls, 92,463 tokens, ended partial (assumptions only); reviewer 5 calls, 49,969 tokens, ended complete (PASS) |
+
+**Attempt 1 — Reviewer FAIL**
+
+- **Files changed:** marlo-data `model/PartnerRequestOutcome.java` (`NOT_AUTHORIZED`, `DUPLICATE`, neither notifiable; `notAuthorized(requestId, unitId)` factory; getter-only `getRequestUnitId()`), `model/ReviewerScope.java` (`isAny()`, `getUnitIds()` returning the unmodifiable copy), `dao/PartnerRequestDAO.java`, `dao/mysql/PartnerRequestMySQLDAO.java` (`findPendingForReview`), `manager/PartnerRequestManager.java`, `manager/impl/PartnerRequestManagerImpl.java` (five decision methods take `ReviewerScope`; order NOT_FOUND → NOT_AUTHORIZED → WRONG_KIND → ALREADY_HANDLED after `findForUpdate`; null scope → NOT_AUTHORIZED; office ids checked one by one; `findPendingForReview` pass-through); marlo-web `action/superadmin/PartnerRequestAction.java`, `action/json/superadmin/EditPartnerRequestAction.java`, `RejectPartnerRequestAction.java` (temporary `ReviewerScope.any()`, marked `// TEMP-T02`); tests `PartnerRequestManagerGuardTest.java` (15 updated + 11 new), `PartnerRequestReviewGuardTest.java` (one exact-argument assertion now expects `any()`), `ReviewerScopeTest.java` (+1); probes `T02DaoProbe.java`, `t02-pending-probe.py`, `t02-green-baseline.out`, `t02-green-after-restore.out`, `t02-falsifier-d-empty-scope-lists-everything.out`, `t02-falsifier-e-drop-is-active.out`, `README.md` extended. CRLF kept where present.
+- **DAO approach:** native SELECT constants `FIND_PENDING_ANY_SQL` / `FIND_PENDING_OF_UNITS_SQL` (`addEntity(PartnerRequest.class)`, `IN (:unitIds)` bound), filters = `PartnerRequestAction.java:251-255` at HEAD (active; partner copy = not office with a parent; office = office with an institution; `acepted` not checked, as before). Empty scope → empty list, no query; null → `IllegalArgumentException`. `T02DaoProbe.java` runs **the real DAO through a real Hibernate session** on `partunit_probe` and counts the SQL statements; the probe deletes only the ids it created.
+- **Implementer verification:** compile gate (classes wiped) exit 0 — 2432 / 1065 / 150 (one earlier run failed copying a jar into `target/classes`, attributed to the IDE language server; rerun clean); `mvn -o -pl marlo-web -am test` 1412, 0 failures (+12); `PartnerRequestManagerGuardTest` 26, `PartnerRequestReviewGuardTest` 29, `ReviewerScopeTest` 8; Checkstyle on the 12 changed module `.java` files delta 0; hygiene ok.
+- **Falsifiers — red, restored (`diff` clean), green:**
+  - (a) scope check moved after the pending check → `theUnitIsCheckedBeforeTheKindAndBeforeThePendingState` `expected:<NOT_AUTHORIZED> but was:<ALREADY_HANDLED>`.
+  - (b) request attached to the `NOT_AUTHORIZED` outcome → 9 tests red, e.g. `the refusal must not hand the request back expected null, but was:<...PartnerRequest@6622fc65>`.
+  - (c) null unit permitted → 2 red: `expected:<NOT_AUTHORIZED> but was:<DONE>`, `expected:<NOT_AUTHORIZED> but was:<WRONG_KIND>`.
+  - (d) empty scope runs the any query → `MISMATCH empty … got [5142, 5143, 5144, 5145, 5146]`, `SQL statements issued: 1 (expected 0)`.
+  - extra (e) drop `is_active` → 3 `MISMATCH` lines.
+- **Not Done / Assumptions (Implementer, verbatim):**
+  - "I wrote the new tests and the implementation together. The code could not compile without the new types, so there was no red-before-green run. The reds above come from mutation after the fact."
+  - "The manager tests that reach the DAO double use `findPendingForReview` only for the pass-through case. No existing decision test reaches a new DAO call, so the `answering` proxy needed nothing beyond that."
+  - "The three `statusName` copies in the actions do not know the two new statuses yet. That is T04."
+  - "`partner_requests.is_office` is nullable in the database, although the mapping says not-null. A row with NULL there is excluded by the new query. The old HQL path would have mapped it differently. This is out of scope."
+  - "The probe's baseline set is empty for every scope on `partunit_probe` (no real active partner or office rows), so "baseline plus fixture rows" is effectively fixture-only. Falsifier (e) exercises the filters against real inactive rows."
+  - **Leader adjudication:** assumptions only, no blocker, no owed item. `is_office` NULL checked inline: `partroute_local`, `aiccradb`, `aiccradb4` each hold 5079 rows, **0** with `is_office` NULL — no carry-over impact (FN-011).
+- **Evidence re-run (Leader-inline): `VERIFIED`.** Compile gate exit 0, `Compiling 2432` / `1065` / `150`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1412, Failures: 0, Errors: 0, Skipped: 0`; `PartnerRequestManagerGuardTest` 26 / 0; `ReviewerScopeTest` 8 / 0; probe (`PROBE_CP` from `dependency:build-classpath`) → 5 scopes `MATCH`, statements 1/1/1/1/0/0, null throws, `fixture rows created: 8, left behind: 0`, `mismatches: 0`.
+- **Reviewer verdict: FAIL** (verbatim issue):
+  1. **Discovered Issue:** `docs/specs/changes/partner-request-approval-per-unit/probes/T02DaoProbe.java` is a new Java file, and it starts straight with `import java.io.FileInputStream;`. It has no GPL header. The Implementer's Checkstyle run covered only the 12 changed module files, so this file was never checked.
+     * **Violated Rule:** `CLAUDE.md` Hard rule 6 ("GPL header on every new Java file"). `AGENTS.md` line 37 ("Use the GPL header for new Java files"). `requirements.md` §8 ("License header: any new Java file carries the GPL header"). `tasks.md` §3 Common Done criteria ("GPL header on new Java files").
+     * **Remediation Suggestion:** Put the standard MARLO GPL block (the same one as in `ReviewerScope.java:1-14`) at the top of `T02DaoProbe.java`. Nothing else needs to change. Re-run the probe once to confirm it still compiles with `javac`.
+  - Summary: "The T02 code meets the spec. The refusal order is right in all five decision methods, a refused row is never changed or saved, SEC-002, SEC-004 and FN-008 hold, the DAO filters match the old in-memory filters exactly, and the falsifier evidence is real."
+  - **Leader adjudication:** in scope (Hard rule 6 names every new Java file; T02's Common Done criteria repeat it). Attempt consumed.
+- **runtime events:** none.
+
+**Attempt 2 — Reviewer PASS**
+
+- **Files changed:** `probes/T02DaoProbe.java` only (the 14-line GPL block + one blank line before the imports; LF kept).
+- **Implementer verification:** header `diff` against `ReviewerScope.java:1-14` empty; every new `.java` in the diff starts with the block; probe recompiled with javac and ran — all `MATCH`, `left behind: 0`, `mismatches: 0`.
+- **Not Done / Assumptions (verbatim):** "`EditPartnerRequestAction.java` is the thirteenth listed file and starts with `package`, not the GPL block. It already had no header at HEAD, and it is modified here, not new. Hard rule 6 covers new files only, so I left it alone." / "I did not re-run Checkstyle or the compile gate; the only change this attempt was the probe's header." — assumptions only.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** `HEADER_SAME`; probe re-run → `fixture rows created: 8, left behind: 0`, `mismatches: 0`. Module code unchanged since attempt 1's VERIFIED compile and suite run.
+- **Reviewer verdict: PASS.** "The attempt-1 FAIL is fixed. `T02DaoProbe.java` now opens with a GPL block that matches `ReviewerScope.java:1-14` line for line, and the rest of the attempt still conforms to T02." Only two new files in the patch; refusal order (DD-3), SEC-002, null scope, per-id office batches, DAO listing and the parameter binding re-confirmed.
+- **runtime events:** one — the attempt-2 Implementer deleted the Leader's scratchpad MySQL defaults file (same path) when cleaning up its own; recreated under a Leader-only name. No effect on the tree or the DBs.
+
+**ADVISORY (4R, recorded, not tasks):**
+- Attempt 1 — Risk / Reliability: a native `createSQLQuery` with no synchronized query space makes Hibernate auto-flush the whole session before it runs; T04 calls the listing from `prepare()`. Suggest `.addSynchronizedEntityClass(PartnerRequest.class)` or HQL.
+- Attempt 1 — Risk: the public 4-argument `PartnerRequestOutcome` constructor still lets code build `NOT_AUTHORIZED` with a request attached; SEC-002 depends on convention.
+- Attempt 1 — Readability: the probe shebang `#!/usr/bin/env python3 -I` does not split on macOS.
+- Attempt 1 — Reliability: no probe fixture pins "an active row with `acepted` set is still listed".
+- Attempt 2 — Reliability: `PartnerRequestManagerImpl.findPendingForReview` has no `@Transactional(readOnly = true)`; it relies on an open session, like the manager's other reads.
+- Attempt 2 — Readability: the package-private SQL constants could carry a "visible for tests" note.
+
+**Forward pointers**
+- → **T04 brief (owed, from the task's Done-when):** remove the temporary `ReviewerScope.any()` call sites, each marked `// TEMP-T02`: `PartnerRequestAction.java:152` (accept offices), `:180` (accept partner), `:318` (reject offices); `EditPartnerRequestAction.java:84`; `RejectPartnerRequestAction.java:109`; and rewrite the `PartnerRequestReviewGuardTest` exact-argument assertion (~`:797`) that pins `any()`.
+- → **T04 brief** (`[advisory-grade]`): the auto-flush advisory above — the listing now runs as a native query from `prepare()`.
+
+**Decisions made:** none; no spec edit.
+**Issues encountered:** one compile run failed copying a jar into `target/classes` (IDE language server suspected); clean on rerun. Scratchpad defaults-file collision (see runtime events).
+**Running totals vs budget (design § 16):** tasks 2 / 8 · LOC ≈ 1,240 (T01 ≈ 510; T02 ≈ 730: main +179 / −32, tests +274, probes and README ≈ 275) / ~1,450 · review rounds 3 / 13. **Within budget, but LOC is at ~85 % after 2 of 8 tasks** — tests and probes run heavier than the § 16 split (≈ 640 for the whole spec). Main Java ≈ 285 of ≈ 560. The tripwire is expected to fire during T03 or T04; flagged to the owner at this gate.
+**Final verification:** PASS — compile, full suite, manager suite, DAO probe.
+
+_Next eligible: **T03** (depends on T02) and **T06** (depends on T01)._

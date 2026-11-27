@@ -62,6 +62,20 @@ public final class ReviewerScope {
   }
 
   /**
+   * @return the ids of the permitted units, unmodifiable; empty for {@link #any()}, which is not bound to units.
+   */
+  public Set<Long> getUnitIds() {
+    return this.unitIds;
+  }
+
+  /**
+   * @return true when this scope permits every request, including one without a unit.
+   */
+  public boolean isAny() {
+    return this.all;
+  }
+
+  /**
    * @return true when this scope permits no request at all.
    */
   public boolean isEmpty() {

@@ -31,6 +31,7 @@ import org.cgiar.ccafs.marlo.data.model.LocElement;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.data.model.User;
 import org.cgiar.ccafs.marlo.utils.APConfig;
 import org.cgiar.ccafs.marlo.utils.PartnerRequestEmails;
@@ -147,8 +148,8 @@ public class PartnerRequestAction extends BaseAction {
         return SUCCESS;
       }
       long institutionId = this.countryOfficePOJO.getInstitution().getId();
-      List<PartnerRequestOutcome> results =
-        this.partnerRequestManager.acceptOfficeRequests(this.parseRequestIds(), institutionId);
+      List<PartnerRequestOutcome> results = this.partnerRequestManager.acceptOfficeRequests(this.parseRequestIds(),
+        institutionId, ReviewerScope.any()); // TEMP-T02
       this.recordOutcomes("addCountryOffices", institutionId, results);
       this.sendOfficeEmails("addCountryOffices", results, true);
     } catch (Exception e) {
@@ -175,7 +176,8 @@ public class PartnerRequestAction extends BaseAction {
     }
     PartnerRequestOutcome result;
     try {
-      result = this.partnerRequestManager.acceptPartnerRequest(this.requestID, this.getCurrentUser());
+      result = this.partnerRequestManager.acceptPartnerRequest(this.requestID, this.getCurrentUser(),
+        ReviewerScope.any()); // TEMP-T02
       if (result == null || result.getStatus() == null) {
         throw new IllegalStateException("The manager returned no outcome");
       }
@@ -313,7 +315,7 @@ public class PartnerRequestAction extends BaseAction {
       }
       long institutionId = this.countryOfficePOJO.getInstitution().getId();
       List<PartnerRequestOutcome> results = this.partnerRequestManager.rejectOfficeRequests(this.parseRequestIds(),
-        institutionId, this.justification, this.getCurrentUser());
+        institutionId, this.justification, this.getCurrentUser(), ReviewerScope.any()); // TEMP-T02
       this.recordOutcomes("rejectCountryOffices", institutionId, results);
       if (this.sendNotification) {
         this.sendOfficeEmails("rejectCountryOffices", results, false);

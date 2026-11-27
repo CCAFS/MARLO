@@ -89,7 +89,7 @@
 
 ### CHG-PARTUNIT-001-T02 — Manager: scope after the lock, listing by scope
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01 · **Module:** marlo-data (+ manager test in marlo-web)
+- **Status:** [x] · **Size:** M · **Depends on:** T01 · **Module:** marlo-data (+ manager test in marlo-web)
 - **Requirements:** SEC-001 and AC "cross-unit refusal" (nothing written); SEC-002 (the outcome carries no request); SEC-004 and its AC; FN-008 and its AC (mixed batch); FN-001 / FN-004 listing part; NF-002 (refusal order, lock).
 - **Design refs:** § 2, § 7.2, § 7.4 (DAO part), DD-3, J-16, P-4, P-13.
 - **Scope:**

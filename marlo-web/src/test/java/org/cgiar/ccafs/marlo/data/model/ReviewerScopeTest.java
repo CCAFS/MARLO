@@ -14,12 +14,14 @@
  *****************************************************************/
 package org.cgiar.ccafs.marlo.data.model;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -86,6 +88,15 @@ public class ReviewerScopeTest {
     ids.remove(45L);
     assertTrue(scope.permits(unit(45L)));
     assertFalse(scope.permits(unit(47L)));
+  }
+
+  @Test
+  public void theDaoReadsTheScopeThroughIsAnyAndGetUnitIds() {
+    assertTrue(ReviewerScope.any().isAny());
+    assertTrue(ReviewerScope.any().getUnitIds().isEmpty());
+    ReviewerScope scope = ReviewerScope.units(new HashSet<>(Arrays.asList(45L, 47L, null)));
+    assertFalse(scope.isAny());
+    assertEquals(new HashSet<>(Arrays.asList(45L, 47L)), scope.getUnitIds());
   }
 
 }

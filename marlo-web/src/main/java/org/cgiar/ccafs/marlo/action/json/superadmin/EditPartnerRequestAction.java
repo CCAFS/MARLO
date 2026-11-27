@@ -7,6 +7,7 @@ import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.utils.APConfig;
 
 import java.util.Map;
@@ -79,7 +80,8 @@ public class EditPartnerRequestAction extends BaseAction {
     try {
       Long typeID = StringUtils.isBlank(this.type) ? null : Long.valueOf(this.type.trim());
       PartnerRequestOutcome result = this.partnerRequestManager.editPartnerRequest(Long.parseLong(this.requestID),
-        this.name, this.acronym, this.webPage, typeID, this.country, this.modificationJustification);
+        this.name, this.acronym, this.webPage, typeID, this.country, this.modificationJustification,
+        ReviewerScope.any()); // TEMP-T02
       if (result == null || result.getStatus() == null) {
         throw new IllegalStateException("The manager returned no outcome");
       }

@@ -19,6 +19,7 @@ import org.cgiar.ccafs.marlo.data.dao.InstitutionLocationDAO;
 import org.cgiar.ccafs.marlo.data.dao.InstitutionTypeDAO;
 import org.cgiar.ccafs.marlo.data.dao.LocElementDAO;
 import org.cgiar.ccafs.marlo.data.dao.PartnerRequestDAO;
+import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Institution;
 import org.cgiar.ccafs.marlo.data.model.InstitutionLocation;
 import org.cgiar.ccafs.marlo.data.model.InstitutionType;
@@ -26,14 +27,17 @@ import org.cgiar.ccafs.marlo.data.model.LocElement;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.junit.Before;
@@ -60,6 +64,7 @@ public class PartnerRequestManagerGuardTest {
   private static final long OFFICE_INSTITUTION_ID = 500L;
   private static final long OTHER_INSTITUTION_ID = 501L;
   private static final User APPROVER = user(88L);
+  private static final ReviewerScope ANY = ReviewerScope.any();
 
   private Map<Long, PartnerRequest> table;
   private List<Long> locks;
@@ -68,6 +73,8 @@ public class PartnerRequestManagerGuardTest {
   private List<InstitutionLocation> savedLocations;
   private List<String> lookups;
   private Map<String, InstitutionLocation> existingLocations;
+  private List<ReviewerScope> listedScopes;
+  private List<PartnerRequest> listedRows;
   private PartnerRequestManagerImpl manager;
 
   private PartnerRequest original;
@@ -129,6 +136,20 @@ public class PartnerRequestManagerGuardTest {
     return country;
   }
 
+  private static GlobalUnit unit(long id) {
+    GlobalUnit unit = new GlobalUnit();
+    unit.setId(id);
+    return unit;
+  }
+
+  private static ReviewerScope units(long... ids) {
+    Set<Long> unitIds = new HashSet<>();
+    for (long id : ids) {
+      unitIds.add(id);
+    }
+    return ReviewerScope.units(unitIds);
+  }
+
   private static User user(long id) {
     User user = new User();
     user.setId(id);
@@ -150,6 +171,8 @@ public class PartnerRequestManagerGuardTest {
     this.savedLocations = new ArrayList<>();
     this.lookups = new ArrayList<>();
     this.existingLocations = new HashMap<>();
+    this.listedScopes = new ArrayList<>();
+    this.listedRows = new ArrayList<>();
 
     this.kenya = country(110L, "KE");
     this.ghana = country(111L, "GH");
@@ -178,6 +201,10 @@ public class PartnerRequestManagerGuardTest {
     requestDao.put("findForUpdate", args -> {
       this.locks.add((Long) args[0]);
       return this.table.get(args[0]);
+    });
+    requestDao.put("findPendingForReview", args -> {
+      this.listedScopes.add((ReviewerScope) args[0]);
+      return this.listedRows;
     });
     requestDao.put("save", args -> {
       this.savedRequests.add((PartnerRequest) args[0]);
@@ -220,7 +247,7 @@ public class PartnerRequestManagerGuardTest {
 
   @Test
   public void acceptBuildsTheInstitutionFromTheCopyAndClosesBothRows() {
-    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER);
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
 
     assertEquals(Status.DONE, outcome.getStatus());
     assertEquals(1, this.savedInstitutions.size());
@@ -256,12 +283,12 @@ public class PartnerRequestManagerGuardTest {
     this.completeCopy(33L).setActive(false);
     PartnerRequest office = officeRequest(34L, this.officeInstitution, this.kenya);
 
-    assertEquals(Status.NOT_FOUND, this.manager.acceptPartnerRequest(99L, APPROVER).getStatus());
-    assertEquals(Status.WRONG_KIND, this.manager.acceptPartnerRequest(ORIGINAL_ID, APPROVER).getStatus());
-    assertEquals(Status.WRONG_KIND, this.manager.acceptPartnerRequest(34L, APPROVER).getStatus());
-    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(31L, APPROVER).getStatus());
-    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(32L, APPROVER).getStatus());
-    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(33L, APPROVER).getStatus());
+    assertEquals(Status.NOT_FOUND, this.manager.acceptPartnerRequest(99L, APPROVER, ANY).getStatus());
+    assertEquals(Status.WRONG_KIND, this.manager.acceptPartnerRequest(ORIGINAL_ID, APPROVER, ANY).getStatus());
+    assertEquals(Status.WRONG_KIND, this.manager.acceptPartnerRequest(34L, APPROVER, ANY).getStatus());
+    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(31L, APPROVER, ANY).getStatus());
+    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(32L, APPROVER, ANY).getStatus());
+    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(33L, APPROVER, ANY).getStatus());
 
     assertNothingWritten();
     assertTrue("the original row was changed", this.original.isActive());
@@ -272,8 +299,8 @@ public class PartnerRequestManagerGuardTest {
 
   @Test
   public void acceptTwiceCreatesOneInstitution() {
-    PartnerRequestOutcome first = this.manager.acceptPartnerRequest(COPY_ID, APPROVER);
-    PartnerRequestOutcome replay = this.manager.acceptPartnerRequest(COPY_ID, APPROVER);
+    PartnerRequestOutcome first = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+    PartnerRequestOutcome replay = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
 
     assertEquals(Status.DONE, first.getStatus());
     assertEquals(Status.ALREADY_HANDLED, replay.getStatus());
@@ -285,7 +312,7 @@ public class PartnerRequestManagerGuardTest {
   public void acceptWithoutATypeFailsBeforeWritingAnything() {
     this.copy.setInstitutionType(null);
     try {
-      this.manager.acceptPartnerRequest(COPY_ID, APPROVER);
+      this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
       fail("an IllegalStateException was expected");
     } catch (IllegalStateException expected) {
       assertNothingWritten();
@@ -299,7 +326,7 @@ public class PartnerRequestManagerGuardTest {
     // institutions.created_by is NOT NULL: an accept that cannot name its creator must not start writing
     for (User approver : Arrays.asList(null, new User())) {
       try {
-        this.manager.acceptPartnerRequest(COPY_ID, approver);
+        this.manager.acceptPartnerRequest(COPY_ID, approver, ANY);
         fail("an IllegalArgumentException was expected");
       } catch (IllegalArgumentException expected) {
         assertNothingWritten();
@@ -317,7 +344,7 @@ public class PartnerRequestManagerGuardTest {
     User rejecter = user(77L);
 
     PartnerRequestOutcome outcome =
-      this.manager.rejectPartnerRequest(COPY_ID, "Duplicate of an existing partner", rejecter);
+      this.manager.rejectPartnerRequest(COPY_ID, "Duplicate of an existing partner", rejecter, ANY);
 
     assertEquals(Status.DONE, outcome.getStatus());
     assertSame(this.copy, outcome.getRequest());
@@ -339,10 +366,10 @@ public class PartnerRequestManagerGuardTest {
     this.table.put(31L, decided);
     PartnerRequest office = officeRequest(34L, this.officeInstitution, this.kenya);
 
-    assertEquals(Status.NOT_FOUND, this.manager.rejectPartnerRequest(99L, "no", user(1L)).getStatus());
-    assertEquals(Status.WRONG_KIND, this.manager.rejectPartnerRequest(ORIGINAL_ID, "no", user(1L)).getStatus());
-    assertEquals(Status.WRONG_KIND, this.manager.rejectPartnerRequest(34L, "no", user(1L)).getStatus());
-    assertEquals(Status.ALREADY_HANDLED, this.manager.rejectPartnerRequest(31L, "no", user(1L)).getStatus());
+    assertEquals(Status.NOT_FOUND, this.manager.rejectPartnerRequest(99L, "no", user(1L), ANY).getStatus());
+    assertEquals(Status.WRONG_KIND, this.manager.rejectPartnerRequest(ORIGINAL_ID, "no", user(1L), ANY).getStatus());
+    assertEquals(Status.WRONG_KIND, this.manager.rejectPartnerRequest(34L, "no", user(1L), ANY).getStatus());
+    assertEquals(Status.ALREADY_HANDLED, this.manager.rejectPartnerRequest(31L, "no", user(1L), ANY).getStatus());
 
     assertNothingWritten();
     assertTrue(this.original.isActive());
@@ -356,7 +383,7 @@ public class PartnerRequestManagerGuardTest {
   @Test
   public void editChangesTheCopyAndLeavesTheOriginalAlone() {
     PartnerRequestOutcome outcome = this.manager.editPartnerRequest(COPY_ID, "Renamed", "RNM",
-      "http://renamed.example", 8L, "GH", "Typo in the name");
+      "http://renamed.example", 8L, "GH", "Typo in the name", ANY);
 
     assertEquals(Status.DONE, outcome.getStatus());
     assertEquals("Renamed", this.copy.getPartnerName());
@@ -383,12 +410,14 @@ public class PartnerRequestManagerGuardTest {
     this.table.put(31L, decided);
     PartnerRequest office = officeRequest(34L, this.officeInstitution, this.kenya);
 
-    assertEquals(Status.NOT_FOUND, this.manager.editPartnerRequest(99L, "X", "X", "X", null, null, "x").getStatus());
+    assertEquals(Status.NOT_FOUND,
+      this.manager.editPartnerRequest(99L, "X", "X", "X", null, null, "x", ANY).getStatus());
     assertEquals(Status.WRONG_KIND,
-      this.manager.editPartnerRequest(ORIGINAL_ID, "X", "X", "X", null, null, "x").getStatus());
-    assertEquals(Status.WRONG_KIND, this.manager.editPartnerRequest(34L, "X", "X", "X", null, null, "x").getStatus());
+      this.manager.editPartnerRequest(ORIGINAL_ID, "X", "X", "X", null, null, "x", ANY).getStatus());
+    assertEquals(Status.WRONG_KIND,
+      this.manager.editPartnerRequest(34L, "X", "X", "X", null, null, "x", ANY).getStatus());
     assertEquals(Status.ALREADY_HANDLED,
-      this.manager.editPartnerRequest(31L, "X", "X", "X", null, null, "x").getStatus());
+      this.manager.editPartnerRequest(31L, "X", "X", "X", null, null, "x", ANY).getStatus());
 
     assertNothingWritten();
     assertEquals("Decided Name", decided.getPartnerName());
@@ -399,7 +428,7 @@ public class PartnerRequestManagerGuardTest {
 
   @Test
   public void editWithNothingGivenWritesNothing() {
-    PartnerRequestOutcome outcome = this.manager.editPartnerRequest(COPY_ID, null, "", null, null, null, "");
+    PartnerRequestOutcome outcome = this.manager.editPartnerRequest(COPY_ID, null, "", null, null, null, "", ANY);
 
     assertEquals(Status.DONE, outcome.getStatus());
     assertNothingWritten();
@@ -415,13 +444,13 @@ public class PartnerRequestManagerGuardTest {
     officeRequest(9L, this.officeInstitution, this.kenya);
     officeRequest(3L, this.officeInstitution, this.ghana);
 
-    this.manager.acceptOfficeRequests(Arrays.asList(9L, 3L), OFFICE_INSTITUTION_ID);
+    this.manager.acceptOfficeRequests(Arrays.asList(9L, 3L), OFFICE_INSTITUTION_ID, ANY);
     assertEquals(Arrays.asList(3L, 9L), this.locks);
 
     this.locks.clear();
     officeRequest(9L, this.officeInstitution, this.kenya);
     officeRequest(3L, this.officeInstitution, this.ghana);
-    this.manager.rejectOfficeRequests(Arrays.asList(9L, 3L, 9L), OFFICE_INSTITUTION_ID, "Not needed", user(1L));
+    this.manager.rejectOfficeRequests(Arrays.asList(9L, 3L, 9L), OFFICE_INSTITUTION_ID, "Not needed", user(1L), ANY);
     assertEquals("a repeated id is decided once", Arrays.asList(3L, 9L), this.locks);
   }
 
@@ -434,7 +463,7 @@ public class PartnerRequestManagerGuardTest {
     this.existingLocations.put("111@500", present);
 
     List<PartnerRequestOutcome> outcomes =
-      this.manager.acceptOfficeRequests(Arrays.asList(9L, 3L), OFFICE_INSTITUTION_ID);
+      this.manager.acceptOfficeRequests(Arrays.asList(9L, 3L), OFFICE_INSTITUTION_ID, ANY);
 
     assertEquals(2, outcomes.size());
     assertEquals(3L, outcomes.get(0).getRequestId());
@@ -471,7 +500,7 @@ public class PartnerRequestManagerGuardTest {
     PartnerRequest noCountry = officeRequest(6L, this.officeInstitution, null);
     List<Long> ids = Arrays.asList(COPY_ID, 99L, 6L, 5L, 4L, 3L);
 
-    List<PartnerRequestOutcome> accepted = this.manager.acceptOfficeRequests(ids, OFFICE_INSTITUTION_ID);
+    List<PartnerRequestOutcome> accepted = this.manager.acceptOfficeRequests(ids, OFFICE_INSTITUTION_ID, ANY);
 
     assertEquals(Arrays.asList(3L, 4L, 5L, 6L, COPY_ID, 99L), this.locks);
     assertEquals(Status.DONE, accepted.get(0).getStatus());
@@ -496,7 +525,7 @@ public class PartnerRequestManagerGuardTest {
     PartnerRequest pendingAgain = officeRequest(7L, this.officeInstitution, this.kenya);
     List<PartnerRequestOutcome> rejected =
       this.manager.rejectOfficeRequests(Arrays.asList(7L, 4L, 5L, 99L, COPY_ID), OFFICE_INSTITUTION_ID, "Not needed",
-        user(1L));
+        user(1L), ANY);
     assertEquals(Status.WRONG_KIND, rejected.get(0).getStatus());
     assertEquals(4L, rejected.get(0).getRequestId());
     assertEquals(Status.ALREADY_HANDLED, rejected.get(1).getStatus());
@@ -517,7 +546,7 @@ public class PartnerRequestManagerGuardTest {
     User rejecter = user(77L);
 
     List<PartnerRequestOutcome> outcomes = this.manager.rejectOfficeRequests(Arrays.asList(3L, 9L),
-      OFFICE_INSTITUTION_ID, "Country not served", rejecter);
+      OFFICE_INSTITUTION_ID, "Country not served", rejecter, ANY);
 
     assertEquals(Status.DONE, outcomes.get(0).getStatus());
     assertEquals(Status.DONE, outcomes.get(1).getStatus());
@@ -529,6 +558,209 @@ public class PartnerRequestManagerGuardTest {
       assertFalse(request.isActive());
     }
     assertTrue(this.savedLocations.isEmpty());
+  }
+
+  // ---- scope: the unit of the request (CHG-PARTUNIT-001 SEC-001, SEC-002, SEC-004, FN-008, DD-3) ----
+
+  /** The reviewer administers unit 45 only; the requests below belong to unit 47, or to no unit. */
+  private PartnerRequest foreignCopy(long id) {
+    PartnerRequest foreign = this.completeCopy(id);
+    foreign.setCrp(unit(47L));
+    return foreign;
+  }
+
+  private PartnerRequest foreignOffice(long id) {
+    PartnerRequest foreign = this.officeRequest(id, this.officeInstitution, this.kenya);
+    foreign.setCrp(unit(47L));
+    return foreign;
+  }
+
+  private void assertRefusedAsForeign(PartnerRequestOutcome outcome, long requestId, Long unitId) {
+    assertEquals(Status.NOT_AUTHORIZED, outcome.getStatus());
+    assertEquals(requestId, outcome.getRequestId());
+    assertNull("the refusal must not hand the request back", outcome.getRequest());
+    assertNull("the refusal must not hand an institution back", outcome.getInstitution());
+    assertEquals(unitId, outcome.getRequestUnitId());
+    assertFalse("the requester is not notified of a refusal", outcome.isNotifiable());
+    assertNothingWritten();
+  }
+
+  @Test
+  public void acceptRefusesARequestOfAnotherUnit() {
+    PartnerRequest foreign = this.foreignCopy(51L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(51L, APPROVER, units(45L));
+
+    this.assertRefusedAsForeign(outcome, 51L, 47L);
+    assertTrue(foreign.isActive());
+    assertNull(foreign.getAcepted());
+    assertTrue("the original of a foreign request was changed", this.original.isActive());
+    assertEquals(Arrays.asList(51L), this.locks);
+  }
+
+  @Test
+  public void rejectRefusesARequestOfAnotherUnit() {
+    PartnerRequest foreign = this.foreignCopy(51L);
+
+    PartnerRequestOutcome outcome = this.manager.rejectPartnerRequest(51L, "no", user(1L), units(45L));
+
+    this.assertRefusedAsForeign(outcome, 51L, 47L);
+    assertTrue(foreign.isActive());
+    assertNull(foreign.getAcepted());
+    assertNull(foreign.getRejectJustification());
+    assertNull(foreign.getRejectedBy());
+  }
+
+  @Test
+  public void editRefusesARequestOfAnotherUnit() {
+    PartnerRequest foreign = this.foreignCopy(51L);
+
+    PartnerRequestOutcome outcome =
+      this.manager.editPartnerRequest(51L, "Renamed", "RNM", "http://renamed.example", 8L, "GH", "why", units(45L));
+
+    this.assertRefusedAsForeign(outcome, 51L, 47L);
+    assertEquals("Decided Name 51", foreign.getPartnerName());
+    assertNull(foreign.getModified());
+    assertNull(foreign.getModificationJustification());
+  }
+
+  @Test
+  public void officeAcceptRefusesARequestOfAnotherUnit() {
+    PartnerRequest foreign = this.foreignOffice(52L);
+
+    List<PartnerRequestOutcome> outcomes =
+      this.manager.acceptOfficeRequests(Arrays.asList(52L), OFFICE_INSTITUTION_ID, units(45L));
+
+    assertEquals(1, outcomes.size());
+    this.assertRefusedAsForeign(outcomes.get(0), 52L, 47L);
+    assertTrue(foreign.isActive());
+    assertNull(foreign.getAcepted());
+    assertTrue("no location is looked up for a refused row", this.lookups.isEmpty());
+  }
+
+  @Test
+  public void officeRejectRefusesARequestOfAnotherUnit() {
+    PartnerRequest foreign = this.foreignOffice(52L);
+
+    List<PartnerRequestOutcome> outcomes =
+      this.manager.rejectOfficeRequests(Arrays.asList(52L), OFFICE_INSTITUTION_ID, "no", user(1L), units(45L));
+
+    assertEquals(1, outcomes.size());
+    this.assertRefusedAsForeign(outcomes.get(0), 52L, 47L);
+    assertTrue(foreign.isActive());
+    assertNull(foreign.getRejectJustification());
+  }
+
+  @Test
+  public void aRequestOfAPermittedUnitIsDecided() {
+    this.completeCopy(53L).setCrp(unit(45L));
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(53L, APPROVER, units(45L, 46L));
+
+    assertEquals(Status.DONE, outcome.getStatus());
+    assertNull(outcome.getRequestUnitId());
+    assertEquals(1, this.savedInstitutions.size());
+  }
+
+  @Test
+  public void aRequestWithoutAUnitIsRefusedToAUnitScopeAndDecidedUnderAnyScope() {
+    this.completeCopy(54L);
+    this.completeCopy(55L);
+    PartnerRequest office = this.officeRequest(56L, this.officeInstitution, this.kenya);
+
+    this.assertRefusedAsForeign(this.manager.acceptPartnerRequest(54L, APPROVER, units(45L)), 54L, null);
+    this.assertRefusedAsForeign(this.manager.rejectPartnerRequest(54L, "no", user(1L), units(45L)), 54L, null);
+    this.assertRefusedAsForeign(
+      this.manager.editPartnerRequest(54L, "X", "X", "X", null, null, "x", units(45L)), 54L, null);
+    this.assertRefusedAsForeign(
+      this.manager.acceptOfficeRequests(Arrays.asList(56L), OFFICE_INSTITUTION_ID, units(45L)).get(0), 56L, null);
+    assertTrue(office.isActive());
+
+    assertEquals(Status.DONE, this.manager.acceptPartnerRequest(55L, APPROVER, ANY).getStatus());
+    assertEquals(Status.DONE,
+      this.manager.rejectOfficeRequests(Arrays.asList(56L), OFFICE_INSTITUTION_ID, "no", user(1L), ANY).get(0)
+        .getStatus());
+  }
+
+  @Test
+  public void anEmptyOrMissingScopePermitsNothing() {
+    this.completeCopy(57L).setCrp(unit(45L));
+
+    this.assertRefusedAsForeign(this.manager.acceptPartnerRequest(57L, APPROVER, units()), 57L, 45L);
+    this.assertRefusedAsForeign(this.manager.rejectPartnerRequest(57L, "no", user(1L), null), 57L, 45L);
+    assertEquals(Status.NOT_FOUND, this.manager.rejectPartnerRequest(99L, "no", user(1L), units()).getStatus());
+  }
+
+  @Test
+  public void theUnitIsCheckedBeforeTheKindAndBeforeThePendingState() {
+    PartnerRequest handled = this.foreignCopy(51L);
+    handled.setAcepted(Boolean.TRUE);
+    handled.setActive(false);
+    this.foreignOffice(52L);
+
+    // a missing id is NOT_FOUND whatever the scope
+    assertEquals(Status.NOT_FOUND, this.manager.acceptPartnerRequest(99L, APPROVER, units(45L)).getStatus());
+    // already handled and of another unit: the unit wins
+    this.assertRefusedAsForeign(this.manager.acceptPartnerRequest(51L, APPROVER, units(45L)), 51L, 47L);
+    // not a partner copy and of another unit: the unit wins over WRONG_KIND
+    this.assertRefusedAsForeign(this.manager.rejectPartnerRequest(52L, "no", user(1L), units(45L)), 52L, 47L);
+    this.assertRefusedAsForeign(this.manager.rejectPartnerRequest(ORIGINAL_ID, "no", user(1L), units()), ORIGINAL_ID,
+      null);
+    // the same rows under a scope that permits them show their real state
+    handled.setCrp(unit(45L));
+    assertEquals(Status.ALREADY_HANDLED, this.manager.acceptPartnerRequest(51L, APPROVER, units(45L)).getStatus());
+    assertEquals(Status.WRONG_KIND, this.manager.acceptPartnerRequest(52L, APPROVER, ANY).getStatus());
+  }
+
+  @Test
+  public void aMixedOfficeBatchAppliesTheRowsOfTheUnitAndRefusesTheOthers() {
+    PartnerRequest own = this.officeRequest(3L, this.officeInstitution, this.kenya);
+    own.setCrp(unit(45L));
+    PartnerRequest foreign = this.officeRequest(9L, this.officeInstitution, this.ghana);
+    foreign.setCrp(unit(47L));
+
+    List<PartnerRequestOutcome> outcomes =
+      this.manager.acceptOfficeRequests(Arrays.asList(9L, 3L), OFFICE_INSTITUTION_ID, units(45L));
+
+    assertEquals(2, outcomes.size());
+    assertEquals(3L, outcomes.get(0).getRequestId());
+    assertEquals(Status.DONE, outcomes.get(0).getStatus());
+    assertEquals(9L, outcomes.get(1).getRequestId());
+    assertEquals(Status.NOT_AUTHORIZED, outcomes.get(1).getStatus());
+    assertNull(outcomes.get(1).getRequest());
+    assertEquals(Long.valueOf(47L), outcomes.get(1).getRequestUnitId());
+    assertEquals("only the row of the unit was saved", Arrays.asList(own), this.savedRequests);
+    assertEquals(1, this.savedLocations.size());
+    assertSame(this.kenya, this.savedLocations.get(0).getLocElement());
+    assertTrue(foreign.isActive());
+    assertNull(foreign.getAcepted());
+
+    this.savedRequests.clear();
+    this.savedLocations.clear();
+    PartnerRequest ownAgain = this.officeRequest(4L, this.officeInstitution, this.kenya);
+    ownAgain.setCrp(unit(45L));
+    List<PartnerRequestOutcome> rejected =
+      this.manager.rejectOfficeRequests(Arrays.asList(9L, 4L), OFFICE_INSTITUTION_ID, "no", user(1L), units(45L));
+    assertEquals(Status.DONE, rejected.get(0).getStatus());
+    assertEquals(4L, rejected.get(0).getRequestId());
+    assertEquals(Status.NOT_AUTHORIZED, rejected.get(1).getStatus());
+    assertEquals(Arrays.asList(ownAgain), this.savedRequests);
+    assertNull(foreign.getRejectJustification());
+  }
+
+  // ---- listing (FN-001, FN-004) ----
+
+  @Test
+  public void listingForReviewPassesTheScopeToTheDaoAndReturnsItsRows() {
+    PartnerRequest listed = this.completeCopy(59L);
+    this.listedRows.add(listed);
+    ReviewerScope scope = units(45L);
+
+    List<PartnerRequest> rows = this.manager.findPendingForReview(scope);
+
+    assertEquals(Arrays.asList(listed), rows);
+    assertEquals(1, this.listedScopes.size());
+    assertSame(scope, this.listedScopes.get(0));
   }
 
   // ---- create ----
