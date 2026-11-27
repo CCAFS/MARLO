@@ -134,7 +134,7 @@ All three `statusName` copies gain both values (P-13); their `default → failed
 
 ## 5. Frontend Composition
 
-- **One body, two shells (RM-001, UI-002).** `reviewBody.ftl` holds today's `#prqPage` block. Each shell sets `prqReviewBase` (`superadmin` or `admin/${crpSession}`) and `prqUnitFilter` (superadmin only) before including it.
+- **One body, two shells (RM-001, UI-002).** `reviewBody.ftl` holds today's `#prqPage` block. Each shell sets `prqReviewBase` (`superadmin` or `admin/${crpSession}`) and `prqUnitFilter` (superadmin only) before including it. *Added at execution (T05 gate, owner-approved 2026-11-27):* the admin shell includes the body only when `action.isPartnerRequestReviewer()` and otherwise shows a "not authorized" notice, because the `input` result (a type-conversion error) renders the view without `execute()`'s 403 (SEC-003).
 - **Accept form** posts to `${prqReviewBase}/addPartner`. JSON decisions keep `baseURL + '/<route>.do'` (P-11).
 - **Unit chips (UI-003).** A partner card header shows its unit acronym. An office group (keyed by institution, may hold rows of several units) shows one chip per distinct unit of its rows; each office row also carries its unit in its details (P-22) and `data-prq-unit`.
 - **Unit filter (UI-003, superadmin only).** A select built by the JS from the distinct `data-prq-unit` values present, so it offers only units with pending requests. Choosing a unit hides partner cards and office **rows** of other units; an office group with no visible row is hidden; the group's batch actions send only the ids of visible, checked rows. Combines with the existing search and kind filter.

@@ -28,6 +28,7 @@ import org.cgiar.ccafs.marlo.data.manager.PowbSynthesisManager;
 import org.cgiar.ccafs.marlo.data.manager.ProjectExpectedStudyManager;
 import org.cgiar.ccafs.marlo.data.manager.ProjectManager;
 import org.cgiar.ccafs.marlo.data.manager.ReportSynthesisManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.ActivityPartner;
 import org.cgiar.ccafs.marlo.data.model.CapacityDevelopment;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
@@ -116,6 +117,7 @@ public class PartnersSaveAction extends BaseAction {
   private ICapacityDevelopmentService capacityDevelopmentManager;
   private PowbSynthesisManager powbSynthesisManager;
   private ReportSynthesisManager reportSynthesisManager;
+  private RoleManager roleManager;
   // GlobalUnit Manager
   private GlobalUnitManager crpManager;
   private final SendMailS sendMail;
@@ -150,7 +152,7 @@ public class PartnersSaveAction extends BaseAction {
     PartnerRequestManager partnerRequestManager, FundingSourceManager fundingSourceManager,
     GlobalUnitManager crpManager, SendMailS sendMail, ProjectExpectedStudyManager projectExpectedStudyManager,
     ICapacityDevelopmentService capacityDevelopmentManager, PowbSynthesisManager powbSynthesisManager,
-    ReportSynthesisManager reportSynthesisManager) {
+    ReportSynthesisManager reportSynthesisManager, RoleManager roleManager) {
     super(config);
     this.locationManager = locationManager;
     this.institutionManager = institutionManager;
@@ -164,6 +166,7 @@ public class PartnersSaveAction extends BaseAction {
     this.capacityDevelopmentManager = capacityDevelopmentManager;
     this.powbSynthesisManager = powbSynthesisManager;
     this.reportSynthesisManager = reportSynthesisManager;
+    this.roleManager = roleManager;
   }
 
   public void addCapDevMessage(StringBuilder message, PartnerRequest partnerRequest,
@@ -653,8 +656,10 @@ public class PartnersSaveAction extends BaseAction {
   }
 
   /**
-   * Tells the support mailbox that a partner was requested, with the link to review it. The Global Unit is the one
-   * the page was opened in, as the database holds it, and its switch decides whether anything is sent.
+   * Tells the administrators of the unit that a partner was requested, with the link to review it, and copies the
+   * support mailbox. When the unit has no administrator to write to, the support mailbox alone receives it. The Global
+   * Unit is the one the page was opened in, as the database holds it, and its switch decides whether anything is
+   * sent.
    */
   private void sendNewPartnerAlert(String name, String acronym, String type, String country, String website,
     String source) {
@@ -666,11 +671,20 @@ public class PartnersSaveAction extends BaseAction {
       String requesterName =
         requester == null ? null : StringUtils.trim(requester.getFirstName() + " " + requester.getLastName());
       String requesterEmail = requester == null ? null : requester.getEmail();
-      String reviewUrl = this.getBaseUrl() + "/superadmin/marloInstitutions.do";
+      String reviewUrl = PartnerRequestEmails.reviewUrl(this.getBaseUrl(), loggedCrp);
       Email email = PartnerRequestEmails.newPartner(loggedCrp, this.getBaseUrlCdn(), requesterName, requesterEmail,
         name, acronym, type, country, website, source, reviewUrl);
-      sendMail.send(config.getEmailNotification(), null, config.getEmailNotification(), email.getSubject(),
-        email.getBody(), null, null, null, true);
+      String administrators = PartnerRequestEmails.administratorEmails(
+        loggedCrp.getId() == null ? null : roleManager.findUnitAdministrators(loggedCrp.getId()));
+      if (administrators.isEmpty()) {
+        LOG.info("The Global Unit {} has no administrator to alert; the new partner alert goes to the support mailbox",
+          loggedCrp.getId());
+        sendMail.send(config.getEmailNotification(), null, null, email.getSubject(), email.getBody(), null, null,
+          null, true);
+      } else {
+        sendMail.send(administrators, config.getEmailNotification(), null, email.getSubject(), email.getBody(), null,
+          null, null, true);
+      }
     } catch (Exception e) {
       LOG.error("Could not send the new partner alert of the Global Unit {}",
         loggedCrp == null ? null : loggedCrp.getId(), e);

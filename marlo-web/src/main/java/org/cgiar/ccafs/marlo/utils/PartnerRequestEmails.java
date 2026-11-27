@@ -17,8 +17,13 @@ package org.cgiar.ccafs.marlo.utils;
 import org.cgiar.ccafs.marlo.config.APConstants;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
+import org.cgiar.ccafs.marlo.data.model.User;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import com.opensymphony.xwork2.TextProvider;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 
 /**
@@ -123,17 +128,38 @@ public final class PartnerRequestEmails {
       .allMatch(c -> c.getValue() == null || c.getValue().equalsIgnoreCase("true"));
   }
 
-  /** The email to the support mailbox for a new country-office request. */
+  /**
+   * The addresses of the administrators that can be written to, comma separated in the form {@code SendMailS} parses;
+   * a user without an email is skipped. Empty when there is none.
+   */
+  public static String administratorEmails(List<User> administrators) {
+    List<String> emails = new ArrayList<String>();
+    if (administrators != null) {
+      for (User administrator : administrators) {
+        if (administrator != null && StringUtils.isNotBlank(administrator.getEmail())) {
+          emails.add(administrator.getEmail().trim());
+        }
+      }
+    }
+    return String.join(", ", emails);
+  }
+
+  /** The link to the review screen of the unit, as the alerts show it. */
+  public static String reviewUrl(String baseUrl, GlobalUnit unit) {
+    return baseUrl + "/admin/" + StringUtils.defaultString(acronym(unit)) + "/marloInstitutions.do";
+  }
+
+  /** The email to the administrators of the unit for a new country-office request. */
   public static Email newOffice(GlobalUnit unit, String assetsUrl, String requesterName, String requesterEmail,
-    String institution, String countries, String countriesIso, String sourceProject) {
+    String institution, String countries, String countriesIso, String sourceProject, String reviewUrl) {
     TextProvider texts = unitTexts(unit);
     return build(texts, assetsUrl, "marloRequestInstitution.office.email.subject",
       new String[] {acronym(unit), countriesIso, institution}, texts.getText(SUPPORT_NAME_KEY),
       "marloRequestInstitution.mail.newOffice", requesterName, requesterEmail, institution, countries,
-      sourceProject);
+      sourceProject, reviewUrl);
   }
 
-  /** The email to the support mailbox for a new partner request. */
+  /** The email to the administrators of the unit for a new partner request. */
   public static Email newPartner(GlobalUnit unit, String assetsUrl, String requesterName, String requesterEmail,
     String name, String acronym, String type, String country, String website, String source, String reviewUrl) {
     TextProvider texts = unitTexts(unit);

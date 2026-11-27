@@ -20,6 +20,7 @@ import org.cgiar.ccafs.marlo.data.manager.InstitutionTypeManager;
 import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
 import org.cgiar.ccafs.marlo.data.manager.ProjectManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.ActivityPartner;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
@@ -46,7 +47,9 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 import ch.qos.logback.classic.Level;
@@ -61,6 +64,7 @@ import org.slf4j.LoggerFactory;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -73,6 +77,8 @@ public class PartnersSaveActionRequestTest {
 
   private static final String NOTIFY = "notify@unit.test";
   private static final String REQUESTER_EMAIL = "ana@unit.test";
+  private static final String ADMIN_EMAIL = "admin@unit.test";
+  private static final String SECOND_ADMIN_EMAIL = "second@unit.test";
   private static final String PARTNER = "Acme Seeds Ltd";
   private static final String PROJECT_TITLE = "Climate smart villages";
 
@@ -87,7 +93,7 @@ public class PartnersSaveActionRequestTest {
     transient int clarisaCalls;
 
     DrivenAction(PartnerRequestManager manager, RecordingSendMail mail, InstitutionType type, LocElement country,
-      String customFile) {
+      String customFile, RoleManager roleManager) {
       super(new EnvelopeConfig("pmu@unit.test", NOTIFY, "https://marlo.test"),
         EmailSendDoubles.answering(LocElementManager.class, "getLocElementById", args -> country),
         EmailSendDoubles.answering(InstitutionTypeManager.class, "getInstitutionTypeById", args -> type), null,
@@ -95,7 +101,7 @@ public class PartnersSaveActionRequestTest {
           Project project = new Project();
           project.setProjectInfo(projectInfo(PROJECT_TITLE));
           return project;
-        }), manager, null, null, mail, null, null, null, null);
+        }), manager, null, null, mail, null, null, null, null, roleManager);
       this.load("global");
       if (customFile != null) {
         this.load("custom/" + customFile);
@@ -156,6 +162,9 @@ public class PartnersSaveActionRequestTest {
   private final List<PartnerRequest> created = new ArrayList<>();
   private final List<PartnerRequest> originals = new ArrayList<>();
   private RecordingSendMail mail;
+  /** The administrators the role manager double answers, by the unit id it receives. */
+  private final Map<Long, List<User>> administrators = new HashMap<>();
+  private final List<Long> administratorLookups = new ArrayList<>();
   private Logger actionLogger;
   private Level originalLevel;
   private ListAppender<ILoggingEvent> logged;
@@ -164,6 +173,12 @@ public class PartnersSaveActionRequestTest {
     ProjectInfo info = new ProjectInfo();
     info.setTitle(title);
     return info;
+  }
+
+  private static User admin(String email) {
+    User user = new User();
+    user.setEmail(email);
+    return user;
   }
 
   private static GlobalUnit unit(boolean notificationsOn) {
@@ -186,6 +201,9 @@ public class PartnersSaveActionRequestTest {
   @Before
   public void setUp() {
     this.mail = new RecordingSendMail();
+    this.administrators.clear();
+    this.administratorLookups.clear();
+    this.administrators.put(1L, Arrays.asList(admin(ADMIN_EMAIL)));
     this.actionLogger = (Logger) LoggerFactory.getLogger(PartnersSaveAction.class);
     this.originalLevel = this.actionLogger.getLevel();
     this.actionLogger.setLevel(Level.TRACE);
@@ -222,7 +240,12 @@ public class PartnersSaveActionRequestTest {
     LocElement country = new LocElement();
     country.setId(30L);
     country.setName("Kenya");
-    DrivenAction action = new DrivenAction(manager, this.mail, type, country, customFile);
+    RoleManager roles = EmailSendDoubles.answering(RoleManager.class, "findUnitAdministrators", args -> {
+      this.administratorLookups.add((Long) args[0]);
+      List<User> found = this.administrators.get(args[0]);
+      return found == null ? Collections.<User>emptyList() : found;
+    });
+    DrivenAction action = new DrivenAction(manager, this.mail, type, country, customFile, roles);
     Institution partner = new Institution();
     partner.setName(PARTNER);
     partner.setAcronym("ACME");
@@ -268,13 +291,60 @@ public class PartnersSaveActionRequestTest {
     assertFalse(action.isRequestFailed());
     assertEquals(1, this.mail.sent.size());
     Sent sent = this.mail.sent.get(0);
-    assertEquals(NOTIFY, sent.to);
-    assertEquals(NOTIFY, sent.bcc);
+    assertEquals("the administrator of the unit is written to", ADMIN_EMAIL, sent.to);
+    assertEquals("the support mailbox is copied", NOTIFY, sent.cc);
+    assertNull("nobody is in blind copy", sent.bcc);
+    assertEquals("the administrators of the request's unit were asked for", Collections.singletonList(1L),
+      this.administratorLookups);
     assertEquals("[MARLO - AICCRA] Partner verification - " + PARTNER, sent.subject);
     assertTrue(sent.body, sent.body.contains(REQUESTER_EMAIL));
     assertTrue(sent.body, sent.body.contains("Research institute"));
-    assertTrue(sent.body, sent.body.contains("https://marlo.test/superadmin/marloInstitutions.do"));
+    assertTrue(sent.body, sent.body.contains("https://marlo.test/admin/AICCRA/marloInstitutions.do"));
     assertTrue(sent.html);
+  }
+
+  @Test
+  public void testSeveralAdministratorsAreSeparatedByCommaAndSpace() throws Exception {
+    this.administrators.put(1L, Arrays.asList(admin(ADMIN_EMAIL), admin(null), admin(" "),
+      admin(SECOND_ADMIN_EMAIL)));
+
+    assertEquals("success", this.action(unit(true), false).save());
+
+    assertEquals(1, this.mail.sent.size());
+    assertEquals(ADMIN_EMAIL + ", " + SECOND_ADMIN_EMAIL, this.mail.sent.get(0).to);
+    assertEquals(NOTIFY, this.mail.sent.get(0).cc);
+  }
+
+  @Test
+  public void testAUnitWithoutAdministratorsAlertsSupportAloneAndLogsTheUnitOnly() throws Exception {
+    this.administrators.clear();
+
+    assertEquals("success", this.action(unit(true), false).save());
+
+    assertEquals(1, this.mail.sent.size());
+    Sent sent = this.mail.sent.get(0);
+    assertEquals(NOTIFY, sent.to);
+    assertNull(sent.cc);
+    assertNull(sent.bcc);
+    assertTrue(sent.body, sent.body.contains("https://marlo.test/admin/AICCRA/marloInstitutions.do"));
+    List<String> infos = new ArrayList<>();
+    for (ILoggingEvent event : this.logged.list) {
+      if (event.getLevel() == Level.INFO) {
+        infos.add(event.getFormattedMessage());
+      }
+    }
+    assertEquals(Collections.singletonList(
+      "The Global Unit 1 has no administrator to alert; the new partner alert goes to the support mailbox"), infos);
+  }
+
+  @Test
+  public void testAdministratorsWithoutEmailCountAsNone() throws Exception {
+    this.administrators.put(1L, Arrays.asList(admin(null)));
+
+    assertEquals("success", this.action(unit(true), false).save());
+
+    assertEquals(NOTIFY, this.mail.sent.get(0).to);
+    assertNull(this.mail.sent.get(0).cc);
   }
 
   /** The request page opened from project 77: the source names the unit's word and letter, whatever the unit. */
@@ -340,6 +410,7 @@ public class PartnersSaveActionRequestTest {
     assertEquals("the request is stored", 1, this.created.size());
     assertTrue(action.isMessageSent());
     assertTrue("the unit's notification switch is off", this.mail.sent.isEmpty());
+    assertTrue("nobody is looked up when nothing is sent", this.administratorLookups.isEmpty());
   }
 
   @Test

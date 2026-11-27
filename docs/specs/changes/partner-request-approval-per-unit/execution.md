@@ -7,7 +7,7 @@
 | Spec ID | CHG-PARTUNIT-001 |
 | Spec path | `docs/specs/changes/partner-request-approval-per-unit/` |
 | Branch | `revive-local-partner-request-approval` (pushed at `a25f444e2d`) |
-| Approval Mode | gated (from `proposal.md`) |
+| Approval Mode | gated (from `proposal.md`) → **pre-approved for routine gates from T06 on** (owner, 2026-11-27, at the T06 spawn: "sigue de aquí en adelante tú solo con este desarrollo aplicando el paso recomendado … haz los commits sin push y sigue adelante hasta finalizar este desarrollo en la rama actual. Recuerda al final hacer pruebas, también directamente en MARLO"; owner away ~6 h). Commits local only, no push. Exceptions still stop (HALT, Pivot, budget tripwire, `FATAL_FAIL`, destructive actions): "No mandate widens pre-approval: an owner brief that says "never stop" or "treat every gate as approved" pre-approves routine gates only." T08's HITL screenshot confirmation stays the owner's |
 | Budget (design § 16) | 8 tasks · ~~~1,450~~ ~~~2,200~~ **~2,700 LOC** (probes outside) · 13 review rounds — tripwire. **Raised again to ~2,700 at the T04 gate** (owner, 2026-11-27: "sube a 2,700"), with ≈ 1,840 spent at 4 of 8 tasks and ≈ 700 forecast for T05–T08. LOC raised by the owner on 2026-11-27, during T03 ("sube el presupuesto a 2,200 LOC"), after the T02 gate showed ~1,240 LOC (~85 %) spent at 2 of 8 tasks, mostly tests and probes. **At the T03 gate the owner accepted the Leader's recommendation ("está bien"): probe files under `probes/` are counted and reported on their own line, outside the tripwire;** the ~2,200 covers main code, tests and docs |
 | Agent wrappers | `.claude/agents/akili-implementer.md` (sonnet), `akili-reviewer.md` (opus, `Read, Grep, Glob`) |
 | Persona state | **Drift accepted by the owner — see § 1.1** |
@@ -312,11 +312,60 @@ _Committed `133aac2e0a` (owner: "sí, haz el commit, sube a 2,700 y sigue con T0
 
 **Forward pointers**
 - → **T08 step 1:** the Struts configuration load and the interceptor's construction (`@Inject RoleManager`) — the only proof (J-1).
-- → **T07 / T08** (pending the owner's answer at the T05 gate): the `input`-result path that renders the admin view without the 403.
+- → **T07 / T08**: the `input`-result path that renders the admin view without the 403 — **owner approved the Leader's recommendation at the T05 gate ("aplica tu recomendación")**; spec amended (below).
+
+**Execute-time spec amendment (T05 gate, owner-approved 2026-11-27):**
+- `tasks.md` T07 Scope (shells): the admin shell includes `reviewBody` only when `action.isPartnerRequestReviewer()`, else an i18n "not authorized" notice; T07 `global.properties` line: the notice reuses an existing text or adds one key; T07 Tests: a static pin that `reviewBody` is included only inside that condition.
+- `tasks.md` T08 step 5: the same non-reviewer requesting `/admin/<unit>/addPartner.do?requestID=abc` sees no list, no accept form, the notice.
+- `design.md` § 5 "One body, two shells": the guard and its reason.
+- No approved requirement's meaning changed — it closes SEC-003's "refused" on the `input` path. **Closure sweep:** forward — the amendment introduces no superseded value; backward `grep -n "admin shell\|admin view\|SEC-003" tasks.md design.md` → T05 Scope, design § 2 / § 4 / § 7.4 / § 9 / DD-8 describe routes and the action-level refusal, all still true (the shell guard adds a layer); `git diff tasks.md design.md` removed lines: only the two amended lines (T07 shells, T08 step 5), each replaced by the same text plus the addition.
+- **Carried to the T07 Reviewer brief:** conformance to `design.md` § 5 and `tasks.md` T07 as amended 2026-11-27.
 
 **Decisions made:** falsifier (a) simulated by a rename (deviation above). No spec edit.
 **Issues encountered:** none.
 **Running totals vs budget (design § 16; probes outside; LOC tripwire ~2,700):** tasks 5 / 8 · tripwire LOC ≈ 2,190 / ~2,700 (T05 ≈ 350: interceptor + XML +85 / −19, new interceptor and test 244) · probes ≈ 950 (unchanged) · review rounds 10 / 13 (T05: 2 parallel verdicts). **Review rounds: 3 left for T06, T07, T08** — one each if all pass first time; flagged to the owner.
 **Final verification:** PASS — compile, full suite, coverage tests, line endings.
 
-_Next eligible: **T06** (depends on T01) and **T07** (depends on T04, T05)._
+_Committed `c43f4b2c35` (owner: "sí, haz el commit, aplica tu recomendación y sigue con T06"). The T05-gate amendment (above) ships in the T06 commit._
+
+### CHG-PARTUNIT-001-T06 — Alerts: recipients, links, per-unit texts
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1 of 1) |
+| Date | 2026-11-27 |
+| Requirements covered | FN-009 (To administrators, CC support, admin link; fallback to support; switch respected), FN-010 (decision emails unchanged), NF-003 |
+| Effort / models | Implementer `sonnet` at `medium`; Reviewer `opus` at `high`, lens checklist (override (b): shared contract — the alert envelope) |
+| Skills | `marlo-verify`, `tdd` (`marlo-commit` dropped, as in T01) |
+| Approval | first task under the owner's **pre-approved** standing instruction (§ 1) |
+| spawns | implementer 29 calls, 155,337 tokens, ended partial (assumptions only); reviewer 21 calls, 81,446 tokens, ended complete |
+
+**Attempt 1**
+
+- **Files changed:** `marlo-web/src/main/java/.../utils/PartnerRequestEmails.java` (LF; `newOffice` + review URL as last parameter; new helpers `administratorEmails(List<User>)` — blank / null skipped, joined `", "` — and `reviewUrl(baseUrl, unit)` → `<baseUrl>/admin/<acronym>/marloInstitutions.do`), `.../action/projects/PartnersSaveAction.java` (LF), `.../action/json/project/RequestCountryOfficeAction.java` (CRLF kept) — both take `RoleManager` last, call `findUnitAdministrators(loggedCrp.getId())` after the `isEnabled` early return; with administrators `send(admins, support, null, …)`, otherwise `send(support, null, null, …)` + one INFO with the unit id only; `global.properties:2574`, `custom/aicrra.properties:2232`, `custom/aiccra3.properties:2233` (ASCII, LF) — each `…mail.newOffice` ends with `<p style="margin:0 0 16px 0;">Review the request in the Institutions list: <a href="{5}">{5}</a></p>`; tests `PartnersSaveActionRequestTest` (`:271-276` rewritten + several-admins, none, null-email, switch-off cases), `PartnersSaveActionClarisaModeTest` (constructor), `RequestCountryOfficeActionAlertTest` (three cases × global / `aicrra` / `aiccra3`, "Requested from cluster: C77" kept), `PartnerRequestEmailsTest` (signature + link). The RoleManager double answers only for unit id 1 and records the ids received.
+- **Implementer verification:** compile 2433 / 1066 / 152; full suite 1458 / 0 (decision-email tests untouched, green); Checkstyle `--baseline` on the 9 `.java`: no violations; hygiene no FIX (two LOG-NULL REVIEW lines safe — `isEnabled(loggedCrp)` is false for a null unit); i18n gate no FIX.
+- **Falsifiers — red, restored, green:** (a) custom files without the link → 3 failures (`PartnerRequestEmailsTest.testNewOfficeNamesTheRequestingProjectOrClusterFromTheUnitTexts`, `RequestCountryOfficeActionAlertTest.testAUnitWithoutAdministratorsAlertsSupportAlone`, `…testTheAdministratorsAreWrittenToAndSupportIsCopiedWithTheReviewLink`); (b) partner To kept NOTIFY → 2 failures (`PartnersSaveActionRequestTest.testSeveralAdministratorsAreSeparatedByCommaAndSpace`, `…testAiccraUnitSavesTheOriginalAndTheEditableCopyAndAlertsSupport`); (c) `","` separator → 2 failures (`…testSeveralAdministratorsAreSeparatedByCommaAndSpace`, `RequestCountryOfficeActionAlertTest.testTheAdministratorsAreWrittenToAndSupportIsCopiedWithTheReviewLink`). Test names recorded, not assertion text.
+- **Advisory-grade answer:** `findUnitAdministrators` doubled in every test — first live proof stays with T08 step 8.
+- **Not Done / Assumptions (Implementer, verbatim):**
+  - "The `…mail.newPartner` text still reads "Review the request in Superadmin, Institutions", but its link now points to `/admin/<acronym>/…`. The task did not list that text, so I left it. It is worth a follow-up or an owner decision."
+  - "I appended the `RoleManager` parameter as the last argument of both constructors, since the task did not fix its position."
+  - "A `CustomParameter` with no id equals any other id-less row, so a second row in a `HashSet` is silently dropped. My switch-off fixture hit this on its first run, so I gave that row `id = 2`."
+  - "I put the shared recipient and URL logic in `PartnerRequestEmails`, not inline in each action. Each action still owns its lookup, the fallback and the INFO line."
+  - **Leader adjudication:** no blocker, no owed item within T06's listed scope; the `newPartner` wording is a spec gap (below).
+- **Evidence re-run (Leader-inline): `VERIFIED`.** i18n: 0 single apostrophes in added lines; placeholders `{0}`–`{4}` ×3, `{5}` ×6, nothing else; the three `.properties` CR 0 / HEAD 0. Compile exit 0, `Compiling 2433` / `1066` / `152`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1458, Failures: 0, Errors: 0, Skipped: 0`.
+- **Reviewer verdict: PASS.** "T06 matches design.md § 7.5 for both alerts: To, CC, BCC, the fallback, the single INFO, the admin link and all three `newOffice` texts. FN-010 decision emails are untouched, and the tests pass the disqualifier." P-20: the single-address CC cannot match `SendMailS`'s `replaceAll(", " + toEmail, "")`. **NEWPARTNER-TEXT VIEW:** "not a FN-009 or UI-002 failure for T06; it is a spec gap … the text is now misleading for real: it tells a unit administrator to go to "Superadmin, Institutions", a menu they cannot open, right next to a link to `/admin/...`" — recommends a one-line amendment to `global.properties:2573` (no per-unit override, P-27), before T08's live email checks.
+- **ADVISORY (4R, recorded, not tasks):**
+  - Resilience — `SendMailS.java:360` compiles the To list as a regex (J-10): an administrator address with `{`, `(` or `[` would throw `PatternSyntaxException`, logged by the action's catch, and the whole alert (support copy included) is lost. `SendMailS` out of scope; recorded beside R-5.
+  - Reliability — `administratorEmails` does not de-duplicate; support as an administrator's address gets it in To and CC (cosmetic).
+  - Readability — the 8-line recipient branch is duplicated in both actions; a helper returning the To / CC pair would keep them in step.
+  - Risk — several administrators in To see each other's addresses; accepted by Q-3 / DD-7.
+- **runtime events:** none.
+
+**Execute-time spec amendment (T06 gate — Leader recommendation applied under the owner's standing instruction "aplicando el paso recomendado"):** `tasks.md` T07 `global.properties` line gains the `…mail.newPartner` wording change ("Review the request in Superadmin, Institutions:" → "Review the request in the Institutions list:"), since the link now opens the admin screen. No approved requirement's meaning changed (FN-009 already requires the admin link; the text now agrees with it). **Closure sweep:** forward `grep -rn "Superadmin, Institutions" docs/specs/changes/partner-request-approval-per-unit marlo-web/src/main/resources` → `global.properties:2573` (the T07 target) and the amended T07 line only; backward `grep -n "newPartner" design.md requirements.md` → design P-27 ("the partner alert text is not overridden") still true, § 7.5 unaffected. **Carried to the T07 Reviewer brief.**
+
+**Decisions made:** the amendment above. No other spec edit.
+**Issues encountered:** none.
+**Running totals vs budget (design § 16; probes outside; LOC tripwire ~2,700):** tasks 6 / 8 · tripwire LOC ≈ 2,480 / ~2,700 (T06 ≈ 290: +253 / −37) · probes ≈ 950 · review rounds 11 / 13. Forecast for T07 + T08 ≈ 330 (≈ 230 views / properties / pins + ≈ 100 docs) → **≈ 2,810, likely crossing ~2,700 in T08**; 2 review rounds left for 2 tasks. If either tripwire fires, the run stops at that gate for the owner (the standing instruction pre-approves routine gates only).
+**Final verification:** PASS — compile, full suite, i18n gate.
+
+_Next eligible: **T07** (depends on T04, T05 — both `[x]`)._

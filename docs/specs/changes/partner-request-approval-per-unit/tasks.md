@@ -216,7 +216,7 @@
 
 ### CHG-PARTUNIT-001-T06 — Alerts: recipients, links, per-unit texts
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01 · **Module:** marlo-web
+- **Status:** [x] · **Size:** M · **Depends on:** T01 · **Module:** marlo-web
 - **Requirements:** FN-009 and its AC (To administrators, CC support, link; no administrator → support alone; BUT notifications off → nothing); FN-010 and its AC (decision emails unchanged); NF-003.
 - **Design refs:** § 7.5, DD-7, P-20, P-24, P-25, P-27, J-2, J-10, J-17, R-4, R-5.
 - **Scope:**
@@ -246,15 +246,15 @@
 - **Design refs:** § 5, § 2 webapp rows, DD-8, P-11, P-12, P-22, P-29, P-31, P-35 (MARLO's `APFreemarkerManager` only calls `super`, so the Struts policy holds — judgment RA2-3), J-9, J-19, RA2-2 (the § 1 table's "escaped notes" means the inherited auto-escaping, nothing added).
 - **Scope:**
   - `global/views/partnerRequests/reviewBody.ftl` (new): today's `#prqPage` block moved from `superadmin/marloInstitutions.ftl`; notes keep `${message}`; **no `?html`** (P-35).
-  - Shells: `superadmin/marloInstitutions.ftl` (superadmin menu, `prqReviewBase = "superadmin"`, `prqUnitFilter = true`); `crp/views/admin/marloInstitutions.ftl` replaced (main menu, admin menu, `prqReviewBase = "admin/${crpSession}"`).
+  - Shells: `superadmin/marloInstitutions.ftl` (superadmin menu, `prqReviewBase = "superadmin"`, `prqUnitFilter = true`); `crp/views/admin/marloInstitutions.ftl` replaced (main menu, admin menu, `prqReviewBase = "admin/${crpSession}"`). *Added at execution (owner-approved 2026-11-27, T05 gate):* the admin shell includes `reviewBody` only when `action.isPartnerRequestReviewer()`; otherwise it renders an i18n "not authorized" notice and no list or accept form — so a request that reaches the view through the `input` result (e.g. a type-conversion error, which skips `execute()`'s 403) still shows a non-reviewer nothing (SEC-003 "refused").
   - `institutionRequestMacro.ftl`: accept form → `${prqReviewBase}/addPartner`; unit chip on partner cards and one chip per distinct unit on office groups; `data-prq-unit` on cards and office rows.
   - `menu-admin.ftl`: entry re-enabled in the rendered branch (`:29`) with the superadmin entry's condition (P-31) ∧ `action.isPartnerRequestReviewer()`.
   - `marloInstitutions.js`: unit select built from `data-prq-unit`; hides cards and office rows; hides empty office groups; office batches send only visible checked ids.
   - `marloInstitutions.css`: chip and select.
-  - `global.properties`: `…ui.outcome.duplicate`, filter label, chip label (apostrophes doubled).
+  - `global.properties`: `…ui.outcome.duplicate`, filter label, chip label (apostrophes doubled); the "not authorized" notice reuses an existing text if one fits, else one new key (added at the T05 gate); `…mail.newPartner` (`global.properties:2573`, no per-unit override, P-27): "Review the request in Superadmin, Institutions:" → "Review the request in the Institutions list:", the wording `newOffice` got in T06, since its link now opens the admin screen (added at the T06 gate, Leader recommendation under the owner's standing "apply the recommended step").
   - Both shells: bump `?<date>` on the JS and CSS includes.
   - `Design route:` per `impeccable-bridge` → `design-routing.md` *Design route line*: `platform web; page mode existing (`.prq` redesign of CHG-PARTREQ-001); lead existing design; ENV per impeccable-bridge Step 0` — the Implementer completes the ENV field from the bridge's probe.
-- **Tests:** static pins (Java, like the revive spec's template pins): the accept form uses `prqReviewBase`; `menu-admin.ftl` entry condition contains `isPartnerRequestReviewer` and `partner_requests_to_clarisa`; `reviewBody.ftl` contains no `?html`; both shells include `reviewBody.ftl`; the old admin view no longer duplicates the body. **Render probe (RB2-2):** a template render of `reviewBody` with an action error containing `<b>` shows `&lt;b&gt;` — run in T08 step 2 on the live stack if no FreeMarker test harness exists, quoted in `execution.md`.
+- **Tests:** static pins (Java, like the revive spec's template pins): the admin shell includes `reviewBody` only inside an `isPartnerRequestReviewer()` condition (added at the T05 gate); the accept form uses `prqReviewBase`; `menu-admin.ftl` entry condition contains `isPartnerRequestReviewer` and `partner_requests_to_clarisa`; `reviewBody.ftl` contains no `?html`; both shells include `reviewBody.ftl`; the old admin view no longer duplicates the body. **Render probe (RB2-2):** a template render of `reviewBody` with an action error containing `<b>` shows `&lt;b&gt;` — run in T08 step 2 on the live stack if no FreeMarker test harness exists, quoted in `execution.md`.
 - **Verification:** static pins; i18n gate; cache-bust grep; the HITL pause in T08 (D8 has no automated gate).
 - **Falsifier:**
   - (a) Use `${message?html}` → the "no `?html`" pin red (and the page fails to parse in T08).
@@ -279,7 +279,7 @@
   2. Render probe (RB2-2): a duplicate refusal with an institution named `A <b>B</b>` shows the markup as text.
   3. As the `CRP-Admin` of 45, MARLO mode: menu entry visible; list shows only 45; accept, reject, edit, accept offices, reject offices; each stays on the admin screen.
   4. Crafted POST for a 47 request as the admin of 45 → `notAuthorized`, nothing written (SQL before / after).
-  5. A user holding only `DM` (422) in 45 → no menu entry; the admin URL → 403; reads no request.
+  5. A user holding only `DM` (422) in 45 → no menu entry; the admin URL → 403; reads no request. *Added at execution (owner-approved 2026-11-27, T05 gate):* the same user requesting `/admin/<unit>/addPartner.do?requestID=abc` (a type-conversion error that renders the `input` view) → no review list, no accept form, the "not authorized" notice.
   6. Superadmin: global list with chips and the unit filter, including a mixed office group; decides a 47 request.
   7. Duplicate: accept a request whose name and country match an existing active institution → refused with the message.
   8. Alerts: submit a partner and an office request as a user of 45 → the mail log shows To = admin, CC = support, link to the admin route, for the AICCRA custom texts.

@@ -23,6 +23,7 @@ import org.cgiar.ccafs.marlo.data.manager.InstitutionManager;
 import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
 import org.cgiar.ccafs.marlo.data.manager.ProjectManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.Project;
@@ -75,6 +76,7 @@ public class RequestCountryOfficeAction extends BaseAction {
   private ProjectManager projectManager;
   private LocElementManager locElementManager;
   private PartnerRequestManager partnerRequestManager;
+  private RoleManager roleManager;
   // GlobalUnit Manager
   private GlobalUnitManager crpManager;
 
@@ -83,7 +85,7 @@ public class RequestCountryOfficeAction extends BaseAction {
   @Inject
   public RequestCountryOfficeAction(APConfig config, InstitutionManager institutionManager,
     LocElementManager locElementManager, ProjectManager projectManager, PartnerRequestManager partnerRequestManager,
-    GlobalUnitManager crpManager, SendMailS sendMail) {
+    GlobalUnitManager crpManager, SendMailS sendMail, RoleManager roleManager) {
     super(config);
     this.institutionManager = institutionManager;
     this.locElementManager = locElementManager;
@@ -91,6 +93,7 @@ public class RequestCountryOfficeAction extends BaseAction {
     this.partnerRequestManager = partnerRequestManager;
     this.crpManager = crpManager;
     this.sendMail = sendMail;
+    this.roleManager = roleManager;
   }
 
 
@@ -187,9 +190,10 @@ public class RequestCountryOfficeAction extends BaseAction {
   }
 
   /**
-   * Tells the support mailbox that country offices were requested. The Global Unit is the one of the session, as the
-   * database holds it, and its switch decides whether anything is sent. A failure is logged and never reaches the
-   * requester: the requests are already saved.
+   * Tells the administrators of the unit that country offices were requested, with the link to review them, and copies
+   * the support mailbox. When the unit has no administrator to write to, the support mailbox alone receives it. The
+   * Global Unit is the one of the session, as the database holds it, and its switch decides whether anything is sent.
+   * A failure is logged and never reaches the requester: the requests are already saved.
    */
   private void sendNewOfficeAlert(String institutionName, String countriesName, String countriesIso) {
     try {
@@ -201,9 +205,19 @@ public class RequestCountryOfficeAction extends BaseAction {
         requester == null ? null : StringUtils.trim(requester.getFirstName() + " " + requester.getLastName());
       String requesterEmail = requester == null ? null : requester.getEmail();
       Email email = PartnerRequestEmails.newOffice(loggedCrp, this.getBaseUrlCdn(), requesterName, requesterEmail,
-        institutionName, countriesName, countriesIso, String.valueOf(projectID));
-      sendMail.send(config.getEmailNotification(), null, config.getEmailNotification(), email.getSubject(),
-        email.getBody(), null, null, null, true);
+        institutionName, countriesName, countriesIso, String.valueOf(projectID),
+        PartnerRequestEmails.reviewUrl(this.getBaseUrl(), loggedCrp));
+      String administrators = PartnerRequestEmails.administratorEmails(
+        loggedCrp.getId() == null ? null : roleManager.findUnitAdministrators(loggedCrp.getId()));
+      if (administrators.isEmpty()) {
+        LOG.info("The Global Unit {} has no administrator to alert; the new office alert goes to the support mailbox",
+          loggedCrp.getId());
+        sendMail.send(config.getEmailNotification(), null, null, email.getSubject(), email.getBody(), null, null,
+          null, true);
+      } else {
+        sendMail.send(administrators, config.getEmailNotification(), null, email.getSubject(), email.getBody(), null,
+          null, null, true);
+      }
     } catch (Exception e) {
       LOG.error("Could not send the new office alert of the project {}", projectID, e);
     }
