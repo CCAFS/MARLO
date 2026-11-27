@@ -8,7 +8,7 @@
 | Spec path | `docs/specs/changes/partner-request-approval-per-unit/` |
 | Branch | `revive-local-partner-request-approval` (pushed at `a25f444e2d`) |
 | Approval Mode | gated (from `proposal.md`) |
-| Budget (design § 16) | 8 tasks · ~~~1,450~~ **~2,200 LOC** · 13 review rounds — tripwire. LOC raised by the owner on 2026-11-27, during T03 ("sube el presupuesto a 2,200 LOC"), after the T02 gate showed ~1,240 LOC (~85 %) spent at 2 of 8 tasks, mostly tests and probes. **At the T03 gate the owner accepted the Leader's recommendation ("está bien"): probe files under `probes/` are counted and reported on their own line, outside the tripwire;** the ~2,200 covers main code, tests and docs |
+| Budget (design § 16) | 8 tasks · ~~~1,450~~ ~~~2,200~~ **~2,700 LOC** (probes outside) · 13 review rounds — tripwire. **Raised again to ~2,700 at the T04 gate** (owner, 2026-11-27: "sube a 2,700"), with ≈ 1,840 spent at 4 of 8 tasks and ≈ 700 forecast for T05–T08. LOC raised by the owner on 2026-11-27, during T03 ("sube el presupuesto a 2,200 LOC"), after the T02 gate showed ~1,240 LOC (~85 %) spent at 2 of 8 tasks, mostly tests and probes. **At the T03 gate the owner accepted the Leader's recommendation ("está bien"): probe files under `probes/` are counted and reported on their own line, outside the tripwire;** the ~2,200 covers main code, tests and docs |
 | Agent wrappers | `.claude/agents/akili-implementer.md` (sonnet), `akili-reviewer.md` (opus, `Read, Grep, Glob`) |
 | Persona state | **Drift accepted by the owner — see § 1.1** |
 | Started | 2026-11-27 (T01) |
@@ -207,4 +207,75 @@ _Committed `3c4b98abc4` (owner: "sí, haz el commit y sigue con T03"). Budget LO
 **Running totals vs budget (design § 16, LOC raised to ~2,200):** tasks 3 / 8 · LOC ≈ 2,070 (T01 ≈ 510; T02 ≈ 730; T03 ≈ 826: main +133, tests +240, probes and README ≈ 453) / ~2,200 · review rounds 5 / 13 (T03: two parallel lens verdicts counted). **94 % of the raised LOC at 3 of 8 tasks.** Probes alone ≈ 950 LOC so far (not in the § 16 split); main Java ≈ 420 of ≈ 560. **The tripwire will fire inside T04 (size L)** — raised to the owner at this gate before T04 starts. **Owner decision at the gate: probes counted apart → tripwire LOC ≈ 1,120 / ~2,200 (main ≈ 420, tests ≈ 600, docs ≈ 100); probes ≈ 950 (separate line).**
 **Final verification:** PASS — compile, full suite, manager suite, two-session probe.
 
-_Next eligible: **T04** (depends on T02, T03) and **T06** (depends on T01)._
+_Committed `96a01d467b` with the spec amendments (owner: "está bien")._
+
+### CHG-PARTUNIT-001-T04 — Actions: scope, listing refusal, outcomes, log lines
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 2 of 2) |
+| Date | 2026-11-27 |
+| Requirements covered | SEC-001 (both ACs), SEC-002, SEC-003 + AC FN-001, OPS-001, OPS-002, FN-002, FN-003, FN-005, FN-006 / UI-004 (message args; text key in T07), FN-008, SEC-005 (unchanged), FN-004 |
+| Effort / models | Implementer `sonnet` at `xhigh` both attempts — **effort ceiling: held xhigh** on the rework (no distinct Reviewer model on this host); **parallel lens reviewers** (authorization surface): reviewer 1 `opus` risk (authorization / IDOR / leak), reviewer 2 `opus` reliability + resilience + readability; attempt 2 re-reviewed by the FAILing lens |
+| Skills | attempt 1: `marlo-verify`, `error-handling-patterns`, `tdd`; attempt 2: `marlo-verify`, `tdd` (`marlo-commit` dropped, as in T01) |
+| spawns | implementer 42 calls, 232,392 tokens, ended partial (assumptions only); reviewer (risk) 19 calls, 100,755 tokens, ended complete (PASS); reviewer (reliability) 26 calls, 127,115 tokens, ended complete (FAIL); implementer 19 calls, 117,594 tokens, ended partial (assumptions only); reviewer (reliability, re-review) 10 calls, 61,504 tokens, ended complete (PASS) |
+
+**Attempt 1 — reviewer 1 PASS, reviewer 2 FAIL**
+
+- **Files changed:** `marlo-web/src/main/java/.../action/BaseAction.java` (+65: `buildReviewerScope(RoleManager)`, `administeredUnitIds(RoleManager)`, `isPartnerRequestReviewer()` memoized in a `private transient Boolean`), `.../action/superadmin/PartnerRequestAction.java` (CRLF kept; +111 −9), `.../action/json/superadmin/RejectPartnerRequestAction.java` (CRLF kept; +29 −3), `.../EditPartnerRequestAction.java` (+30 −3), `marlo-web/src/test/.../action/superadmin/PartnerRequestReviewGuardTest.java` (29 existing updated + 18 new).
+- **What was built:** the three actions take `RoleManager` as a new last constructor parameter; a private `scope` field starts empty (fail closed) and is built in `prepare()` (before `params`, `defaultStack`): superadmin → `any()`, else `units(findAdministeredUnitIds(user id))`, null user or failed query → empty, logged. All five manager calls pass `this.scope`; all `TEMP-T02` sites removed. Listing: `prepare()` calls `findPendingForReview(listingScope)` instead of three `findAll()`; `protected String invokedNamespace()` (action-mapping namespace, null-safe): `/superadmin` → `any()`; `/admin` → `units({getCurrentGlobalUnit()})`, a non-administrator → no partner request read and `execute()` = `NOT_AUTHORIZED` (`"403"`); otherwise `units({})`. `statusName` +`notAuthorized` / `duplicate` in all three (`default → failed` kept). Logs: `NOT_AUTHORIZED` → one WARN (action, user id, request id, request unit id) replacing the generic WARN at every entry point; `DUPLICATE` → one INFO `Partner request {} was not accepted: it duplicates institution {}` replacing it. Duplicate message: `getText(key, new String[] {name, String.valueOf(id)})`, no email.
+- **Implementer verification:** compile 2433 / 1065 / 151; `PartnerRequestReviewGuardTest` 47; full suite 1443 / 0; Checkstyle delta 0 (HEAD 9, tree 9, all `BaseAction.java`); hygiene clean. Greps: `getCrpID()` in `PartnerRequestAction.java` only in javadoc `:327`; `ReviewerScope.any()` under `action/` only at `BaseAction.java:724` and `PartnerRequestAction.java:334` (superadmin branches); no `TEMP-T02`.
+- **Falsifiers — red, restored (`cmp`), green:**
+  - (a) scope from the session unit → 3 failures, incl. `testAdministratorOf45InASessionOfUnit47IsRefusedForARequestOf47: expected:<[notAuthorized]> but was:<[done]>`, `testAdministratorOf47InASessionOfUnit45IsAllowedBecauseTheScopeComesFromTheDatabase: expected:<[done]> but was:<[notAuthorized]>`.
+  - (b) listing unit from `getCrpID()` → 3 failures, incl. `testACrpIdRequestParameterDoesNotChangeTheListingScope: expected:<[findPendingForReview]> but was:<[]>`.
+  - (c) generic WARN kept as well → `a refusal writes exactly one log event: [[WARN] addPartner refused: user 9 may not decide request 31 of unit 47, [WARN] Partner request 31 was not accepted: NOT_AUTHORIZED] expected:<1> but was:<2>` (mutated in `addPartner` only; the one-event assertion runs on all five entry points).
+  - (d) id as `%,d` → `expected:<[World Vision International, 4623]> but was:<[World Vision International, 4,623]>`.
+  - (e) `findPendingForReview` before the check → 6 failures, incl. `no request is read for a refused listing`.
+- **Advisory-grade findings (Implementer):** (1) nothing dirty before `findPendingForReview` by reading (auto-flush not exercised, no DB); (2) `findAdministeredUnitIds` not run through a real session — still first proven live in T08; (3) **amended R-6 confirmed:** a deadlock loser cannot become a 500 — `addPartner` `catch (Exception e)` → `failed` + `…ui.outcome.failed`; office methods → `recordFailure()`; JSON actions → `OUTCOME_FAILED`; the commit happens inside the manager proxy, inside the try; existing "…ThatThrows…" tests cover the path.
+- **Not Done / Assumptions (Implementer, verbatim):**
+  - "The `marloRequestInstitution.ui.outcome.duplicate` key is not added (T07 per tasks.md, and no `.properties` file is touched). Until then, production `getText` would return the key name. The tests assert the `{name, id}` arguments instead, which is why the test double records `getText(key, String[])` arguments."
+  - "`/admin` for a superadmin lists `units({session unit})`, as design § 7.4 says, not `any()`."
+  - "The failed-role-query test makes the double throw by setting `administered = null`. It only checks that the scope is empty."
+  - "The two `superAdminValidation` pins in the static route tests are untouched (T05)."
+  - "The `UI-004` "name" is the existing institution's `getName()`, not the composed name."
+  - **Leader adjudication:** assumptions only, no blocker, no owed item. The duplicate key is T07's by `tasks.md`; reviewer 2 concurs ("correctly left to T07 … T04–T07 should not merge to `staging`/`dev` separately") — recorded as a PR-sequencing note below.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** Greps as reported (`getCrpID()` only `:327` javadoc; `any()` only `BaseAction.java:724`, `PartnerRequestAction.java:334`; `TEMP-T02` count 0). Compile (classes + `generated-sources/annotations` wiped) exit 0, `Compiling 2433` / `1065` / `151`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1443, Failures: 0, Errors: 0, Skipped: 0`.
+- **Reviewer 1 (risk): PASS.** "No input can widen the scope. All five decision entry points pass the scope built from the database. A refused `/admin` listing reads no partner request. Refusals publish no request data, and the log lines match `design.md` § 7.2, § 12 and DD-9. The amended R-6 path ends in `failed`, not a 500." (`scope` / `listingRefused` private, no accessors; `ReviewerScope` immutable; `prepare` before `params`; `getCurrentGlobalUnit()` reads only the session; namespace from the URL mapping; every `/superadmin` route on `superAdminStack`; disqualifiers satisfied.)
+- **Reviewer 2 (reliability + resilience + readability): FAIL** (verbatim issue):
+  1. **Discovered Issue:** `assertNothingPublished` looks for `"Acme Seeds Ltd"`, `"Secret"`, `"U47"`, `"Kenya"` and `"ana@unit.test"` in the published properties. In all five D1 tests the fixture comes from `administratorOf45()` → `managerRefusesUnit47()`, and the only refusal it returns is `PartnerRequestOutcome.notAuthorized(31L, 47L)`. That outcome carries no request and no institution, and session unit 45 has the acronym `U45`, so none of those strings can reach the action. The assertion would pass even if an action echoed the request's data on a refusal. The unit id `47` is also not on the forbidden list, although SEC-002 names "unit". This is the case `.agents/reviewer.md` §3 describes ("evidence from a harness that structurally cannot evaluate the property does not cover the requirement") and the case lesson KZ…directory-abstraction-2 warns about. The Implementer did not record it as a gap.
+     * **Violated Rule:** `tasks.md` § CHG-PARTUNIT-001-T04, Tests D9 ("the JSON published properties (`success`, `outcome`, `outcomes.*`) hold no name, acronym, requester or unit"); `requirements.md` SEC-002 and the AC "SEC-001 / SEC-002 / OPS-001 — Cross-unit refusal" ("carries no name, acronym, requester or unit of the request").
+     * **Remediation Suggestion:** Make the refusal fixture carry the secrets. Build it with the public constructor, `new PartnerRequestOutcome(31L, Status.NOT_AUTHORIZED, copy, institution)`, where `copy` is of unit 47 (acronym `U47`), with partner name "Acme Seeds Ltd", requester "Secret" / `ana@unit.test` and country Kenya. Add `"47"` to the forbidden strings. Then confirm the five D1 tests still pass and that the check goes red when one action is mutated to publish `result.getRequest().getPartnerName()`.
+  - Summary: "The production code matches T04 … One test problem blocks the pass." Reviewer 1 raised the same point as an ADVISORY.
+  - **Leader adjudication:** in scope (D9 is a test the task names; a check that cannot go red does not cover SEC-002). Attempt consumed.
+- **runtime events:** none.
+
+**Attempt 2 — Reviewer PASS**
+
+- **Files changed:** `PartnerRequestReviewGuardTest.java` only (production blobs byte-identical to attempt 1 — reviewer checked the blob hashes).
+- **Change:** `managerRefusesUnit47()` builds the refusal with the public constructor, carrying a unit-47 copy (`U47`, "Acme Seeds Ltd", requester "Secret" / `ana@unit.test`, Kenya) and the institution; `requestUnitId` set to 47 by test-only reflection (the public constructor leaves it null; the log assertion needs "unit 47"); forbidden list adds `"47"` and `"Acme Institute"`; inspects only `outcome`, `success`, `outcomes` and the `addPartner` action errors (request id 31 cannot collide); all five D1 entry points use it.
+- **Implementer verification:** targeted `Tests run: 47, Failures: 0`; mutation (scratch copies of `PartnerRequestAction` / `RejectPartnerRequestAction` publishing `getRequest().getPartnerName()` / `getCreatedBy().getFirstName()` on `NOT_AUTHORIZED`) → `Tests run: 47, Failures: 2`, incl. the D9 assertion itself: `the answer must not carry 'Acme Seeds Ltd': notAuthorizedfalse{31=notAuthorizedAcme Seeds Ltd}`; restored (`cmp` identical), green; full suite 1443 / 0; Checkstyle delta 0; LF unchanged.
+- **Not Done / Assumptions (verbatim):** "Most D1 tests also have an equality assertion on the same property that fails first under a leak. `assertNothingPublished` is a backstop, and `testRefusedRejectOffices...` is the case where it alone catches the leak." — assumption only.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** Compile exit 0, `Compiling 2433` / `1065` / `151`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1443, Failures: 0, Errors: 0, Skipped: 0`.
+- **Reviewer verdict: PASS.** "The attempt-1 FAIL is fixed. The D9 check can now fail, it runs on all five D1 entry points, and it now covers the unit." The reflection does not breach KZ…directory-abstraction-2: 47 is none of the action's inputs (request id 31, session and scope 45), so the log assertion separates the right mapping from session unit, scope or null.
+- **runtime events:** none.
+
+**ADVISORY (4R, recorded, not tasks):**
+- R1 Risk — `listingScope()` returns `any()` for `/superadmin` on the namespace alone (conforms to § 7.4; the guard is `superAdminStack`); defence in depth: `any()` only when `this.scope.isAny()`.
+- R1/R2 Reliability — `testFailedRoleQueryLeavesAnEmptyScope` does not assert the "logged" half of § 7.2 (the BaseAction ERROR); causes the failure indirectly.
+- R1 Readability — until T07 adds `…ui.outcome.duplicate`, production shows the raw key; T07 must include `{0}` and `{1}` and double any apostrophe.
+- R2 Readability — two `RoleManager` references (subclass constructor field and BaseAction's `@Autowired` one); memo tests set the private BaseAction field by reflection.
+- R2 Resilience (NF-002) — existing tests now run as a non-superadmin; the superadmin `any()` decision scope is asserted only for `RejectPartnerRequestAction`; a superadmin `addPartner` / office pin would close the gap.
+- Attempt 2 Reliability — the new fixture is an outcome the T02 manager never returns (a `NOT_AUTHORIZED` with a request); only one test still runs a request-less `notAuthorized()` (`addPartner`); an action reading the unit from `getRequest()` would pass the other four and NPE in production. Suggests one request-less assertion through the other four entry points.
+- Attempt 2 Readability — reflection on a `private final` field; a package-private test factory would be clearer.
+
+**Forward pointers**
+- → **T07 brief:** the `…ui.outcome.duplicate` text must carry `{0}` (name) and `{1}` (id, passed as a `String`), apostrophes doubled (R1 advisory; already in T07's scope).
+- → **PR sequencing (T08 / PR descriptions):** until T07 lands, a superadmin duplicate refusal shows the raw key name; PR 1 and PR 2 should merge together or PR 1 not deploy alone (reviewer 2).
+- → **T08 brief:** `findAdministeredUnitIds` still unproven through a real Hibernate session (steps 1, 3, 8).
+
+**Decisions made:** none; no spec edit.
+**Issues encountered:** none beyond the FAIL.
+**Running totals vs budget (design § 16; probes outside the tripwire):** tasks 4 / 8 · tripwire LOC ≈ 1,840 / ~2,200 (≈ 1,120 + T04 ≈ 720: main +235 / −15, tests +464 / −7) · probes ≈ 950 (separate line, unchanged) · review rounds 8 / 13 (T04: 3 verdicts). **84 % of the tripwire LOC at 4 of 8 tasks, 62 % of review rounds** — the remaining T05–T08 (≈ 150 FTL/JS/CSS/properties, S/M Java, ≈ 100 docs, tests) will likely cross ~2,200; raised to the owner at this gate.
+**Final verification:** PASS — compile, full suite, greps.
+
+_Next eligible: **T05** (depends on T04) and **T06** (depends on T01)._

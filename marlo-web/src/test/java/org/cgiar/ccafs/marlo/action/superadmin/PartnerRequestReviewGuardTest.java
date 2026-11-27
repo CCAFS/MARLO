@@ -15,6 +15,7 @@
 
 package org.cgiar.ccafs.marlo.action.superadmin;
 
+import org.cgiar.ccafs.marlo.action.BaseAction;
 import org.cgiar.ccafs.marlo.action.json.superadmin.EditPartnerRequestAction;
 import org.cgiar.ccafs.marlo.action.json.superadmin.RejectPartnerRequestAction;
 import org.cgiar.ccafs.marlo.config.APConstants;
@@ -22,6 +23,7 @@ import org.cgiar.ccafs.marlo.data.manager.GlobalUnitManager;
 import org.cgiar.ccafs.marlo.data.manager.InstitutionTypeManager;
 import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.CountryOfficePOJO;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
@@ -39,6 +41,7 @@ import org.cgiar.ccafs.marlo.utils.EmailSendDoubles.RecordingSendMail;
 import org.cgiar.ccafs.marlo.utils.EmailSendDoubles.Sent;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -48,9 +51,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 import javax.servlet.http.HttpServletRequest;
@@ -66,6 +71,7 @@ import org.slf4j.LoggerFactory;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -103,7 +109,7 @@ public class PartnerRequestReviewGuardTest {
   }
 
   /** The action with everything session-bound answered by the scenario. */
-  private static final class DrivenAction extends PartnerRequestAction {
+  private final class DrivenAction extends PartnerRequestAction {
 
     private static final long serialVersionUID = 1L;
     private final String httpMethod;
@@ -111,15 +117,27 @@ public class PartnerRequestReviewGuardTest {
 
     DrivenAction(PartnerRequestManager manager, GlobalUnitManager units, RecordingSendMail mail, String httpMethod,
       Map<String, org.apache.struts2.dispatcher.Parameter> requestParameters) {
-      super(new EnvelopeConfig("pmu@unit.test", NOTIFY, "https://marlo.test"), manager, null, null, null, null,
-        units, mail);
+      super(new EnvelopeConfig("pmu@unit.test", NOTIFY, "https://marlo.test"), manager, null,
+        EmailSendDoubles.answering(InstitutionTypeManager.class, "findAll", args -> new ArrayList<>()),
+        EmailSendDoubles.answering(LocElementManager.class, "findAll", args -> new ArrayList<>()), null, units, mail,
+        PartnerRequestReviewGuardTest.this.roles());
       this.httpMethod = httpMethod;
       this.requestParameters = requestParameters;
     }
 
     @Override
+    public boolean canAccessSuperAdmin() {
+      return PartnerRequestReviewGuardTest.this.superAdmin;
+    }
+
+    @Override
     public String getBaseUrlCdn() {
       return CDN;
+    }
+
+    @Override
+    public GlobalUnit getCurrentGlobalUnit() {
+      return PartnerRequestReviewGuardTest.this.sessionUnit;
     }
 
     @Override
@@ -143,14 +161,22 @@ public class PartnerRequestReviewGuardTest {
         });
     }
 
+    /** The namespace is the one the scenario names; a test never sets it through a request parameter. */
+    @Override
+    protected String invokedNamespace() {
+      return PartnerRequestReviewGuardTest.this.namespace;
+    }
+
     /** The messages are asserted by key: the texts of the page are the business of the page task. */
     @Override
     public String getText(String key) {
       return key;
     }
 
+    /** The arguments the action hands to the message are kept, so a test reads what the action decided to show. */
     @Override
     public String getText(String key, String[] args) {
+      PartnerRequestReviewGuardTest.this.textArguments.add(Arrays.asList(args));
       return key;
     }
   }
@@ -167,6 +193,21 @@ public class PartnerRequestReviewGuardTest {
   private Level editOriginalLevel;
   private Level rejectOriginalLevel;
   private ListAppender<ILoggingEvent> logged;
+  // The scenario of the user: what the T01 query answers, the session unit, the namespace and the superadmin flag
+  private Set<Long> administered;
+  private final List<Long> roleQueries = new ArrayList<>();
+  private GlobalUnit sessionUnit;
+  private String namespace;
+  private boolean superAdmin;
+  private final List<List<String>> textArguments = new ArrayList<>();
+
+  /** The role manager: answers the units the scenario's user administers and records every user it was asked for. */
+  private RoleManager roles() {
+    return EmailSendDoubles.answering(RoleManager.class, "findAdministeredUnitIds", args -> {
+      this.roleQueries.add((Long) args[0]);
+      return new HashSet<>(this.administered);
+    });
+  }
 
   private static User user(Long id, String first, String email) {
     User user = new User();
@@ -209,6 +250,13 @@ public class PartnerRequestReviewGuardTest {
   @Before
   public void setUp() {
     this.manager = new ManagerDouble();
+    this.manager.answers.put("findPendingForReview", args -> new ArrayList<PartnerRequest>());
+    this.administered = new HashSet<>();
+    this.roleQueries.clear();
+    this.sessionUnit = null;
+    this.namespace = "/";
+    this.superAdmin = false;
+    this.textArguments.clear();
     this.mail = new RecordingSendMail();
     this.units = new HashMap<>();
     this.unit = unit(1L, true);
@@ -705,9 +753,20 @@ public class PartnerRequestReviewGuardTest {
       super(new EnvelopeConfig("pmu@unit.test", NOTIFY, "https://marlo.test"),
         PartnerRequestReviewGuardTest.this.manager.proxy(),
         EmailSendDoubles.answering(InstitutionTypeManager.class, "none", args -> null),
-        EmailSendDoubles.answering(LocElementManager.class, "none", args -> null));
+        EmailSendDoubles.answering(LocElementManager.class, "none", args -> null),
+        PartnerRequestReviewGuardTest.this.roles());
       this.httpMethod = httpMethod;
       this.requestParameters = requestParameters;
+    }
+
+    @Override
+    public boolean canAccessSuperAdmin() {
+      return PartnerRequestReviewGuardTest.this.superAdmin;
+    }
+
+    @Override
+    public User getCurrentUser() {
+      return user(9L, "Admin", APPROVER);
     }
 
     @Override
@@ -732,9 +791,14 @@ public class PartnerRequestReviewGuardTest {
         PartnerRequestReviewGuardTest.this.manager.proxy(),
         EmailSendDoubles.answering(GlobalUnitManager.class, "getGlobalUnitById",
           args -> PartnerRequestReviewGuardTest.this.units.get(args[0])),
-        PartnerRequestReviewGuardTest.this.mail);
+        PartnerRequestReviewGuardTest.this.mail, PartnerRequestReviewGuardTest.this.roles());
       this.httpMethod = httpMethod;
       this.requestParameters = requestParameters;
+    }
+
+    @Override
+    public boolean canAccessSuperAdmin() {
+      return PartnerRequestReviewGuardTest.this.superAdmin;
     }
 
     @Override
@@ -789,14 +853,17 @@ public class PartnerRequestReviewGuardTest {
     PartnerRequest copy = request(20L, this.unit, user(11L, "Ana", "ana@unit.test"), "Kenya", "Acme Seeds Ltd");
     this.manager.answers.put("editPartnerRequest",
       args -> new PartnerRequestOutcome((Long) args[0], Status.DONE, copy, null));
+    this.administered.add(1L);
     DrivenEdit edit = new DrivenEdit("POST", editFields("20"));
     edit.prepare();
 
     assertEquals("success", edit.execute());
 
     assertEquals(Arrays.asList("editPartnerRequest"), this.manager.calls);
-    assertEquals(Arrays.<Object>asList(20L, "New Name", "NN", "https://new.test", 7L, "KE", "Fixed the name",
-      ReviewerScope.any()), Arrays.asList(this.manager.arguments.get(0)));
+    Object[] passed = this.manager.arguments.get(0);
+    assertEquals(Arrays.<Object>asList(20L, "New Name", "NN", "https://new.test", 7L, "KE", "Fixed the name"),
+      Arrays.asList(passed).subList(0, 7));
+    assertUnits(passed[7], 1L);
     assertTrue(edit.isSuccess());
     assertEquals("done", edit.getOutcome());
   }
@@ -901,6 +968,396 @@ public class PartnerRequestReviewGuardTest {
     for (ILoggingEvent event : this.logged.list) {
       assertFalse("no address in the logs", event.getFormattedMessage().contains("@"));
     }
+  }
+
+  // ---- Per-unit scope (CHG-PARTUNIT-001-T04: SEC-001, SEC-002, SEC-003, OPS-001, OPS-002, FN-006, UI-004) -----------
+
+  private static void assertUnits(Object scope, Long... ids) {
+    ReviewerScope reviewerScope = (ReviewerScope) scope;
+    assertFalse("the scope must not be 'any'", reviewerScope.isAny());
+    assertEquals(new HashSet<>(Arrays.asList(ids)), reviewerScope.getUnitIds());
+  }
+
+  /** The scope is the last argument of every decision method of the manager. */
+  private static Object scopeOf(Object[] arguments) {
+    return arguments[arguments.length - 1];
+  }
+
+  /** The manager calls that are decisions: the listing read of prepare() is not one. */
+  private List<String> decisionCalls() {
+    List<String> decisions = new ArrayList<>(this.manager.calls);
+    decisions.removeIf("findPendingForReview"::equals);
+    return decisions;
+  }
+
+  /** The arguments of the one decision the manager received. */
+  private Object[] decisionArguments() {
+    for (int i = 0; i < this.manager.calls.size(); i++) {
+      if (!"findPendingForReview".equals(this.manager.calls.get(i))) {
+        return this.manager.arguments.get(i);
+      }
+    }
+    throw new AssertionError("the manager received no decision: " + this.manager.calls);
+  }
+
+  /**
+   * A manager that refuses every decision on a request of unit 47, as the real one does for a foreign unit. The
+   * refusal is built with the public constructor so that it CARRIES the request (unit 47, partner, requester,
+   * country) and its institution: an action that echoed them would be caught by {@link #assertNothingPublished}.
+   */
+  private void managerRefusesUnit47() {
+    PartnerRequest copy =
+      request(31L, unit(47L, true), user(11L, "Secret", "ana@unit.test"), "Kenya", "Acme Seeds Ltd");
+    PartnerRequestOutcome refusal = new PartnerRequestOutcome(31L, Status.NOT_AUTHORIZED, copy, this.institution);
+    // The public constructor leaves the unit id null and the log line names it: set it as notAuthorized() does.
+    try {
+      Field unitId = PartnerRequestOutcome.class.getDeclaredField("requestUnitId");
+      unitId.setAccessible(true);
+      unitId.set(refusal, 47L);
+    } catch (ReflectiveOperationException e) {
+      throw new AssertionError(e);
+    }
+    this.manager.answers.put("acceptPartnerRequest", args -> refusal);
+    this.manager.answers.put("rejectPartnerRequest", args -> refusal);
+    this.manager.answers.put("editPartnerRequest", args -> refusal);
+    this.manager.answers.put("acceptOfficeRequests", args -> Arrays.asList(refusal));
+    this.manager.answers.put("rejectOfficeRequests", args -> Arrays.asList(refusal));
+  }
+
+  /** The user administers unit 45 only, in a session of unit 45; the request is of unit 47 (D1). */
+  private void administratorOf45() {
+    this.administered.add(45L);
+    this.sessionUnit = unit(45L, true);
+    this.managerRefusesUnit47();
+  }
+
+  /** What a refusal must leave behind: nothing mailed, and exactly one WARN naming the unit of the request (D9). */
+  private void assertOneRefusalLine(String actionName) {
+    assertTrue("a refusal must not send mail", this.mail.sent.isEmpty());
+    assertEquals("a refusal writes exactly one log event: " + this.logged.list, 1, this.logged.list.size());
+    ILoggingEvent event = this.logged.list.get(0);
+    assertEquals(Level.WARN, event.getLevel());
+    String line = event.getFormattedMessage();
+    assertTrue(line, line.startsWith(actionName + " refused"));
+    assertTrue("the user id", line.contains("user 9 "));
+    assertTrue("the request id", line.contains("request 31 "));
+    assertTrue("the unit of the request", line.endsWith("unit 47"));
+    assertFalse("no address in the log", line.contains("@"));
+  }
+
+  private static void assertNothingPublished(String published) {
+    String[] secrets = {"Acme Seeds Ltd", "Acme Institute", "Secret", "U47", "47", "Kenya", "ana@unit.test"};
+    for (String secret : secrets) {
+      assertFalse("the answer must not carry '" + secret + "': " + published, published.contains(secret));
+    }
+  }
+
+  @Test
+  public void testRefusedAddPartnerOfAnotherUnitPassesTheAdministeredScopeAndSendsNothing() throws Exception {
+    this.administratorOf45();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setRequestID(31L);
+
+    assertEquals("success", action.addPartner());
+
+    assertEquals(Arrays.asList("acceptPartnerRequest"), this.decisionCalls());
+    assertUnits(scopeOf(this.decisionArguments()), 45L);
+    assertEquals("notAuthorized", action.getOutcome());
+    assertEquals(Arrays.asList("marloRequestInstitution.ui.outcome.notAuthorized"),
+      new ArrayList<>(action.getActionErrors()));
+    assertOneRefusalLine("addPartner");
+    assertNothingPublished(action.getOutcome() + action.isSuccess() + action.getActionErrors());
+  }
+
+  @Test
+  public void testRefusedAcceptOfficesOfAnotherUnitPassesTheAdministeredScopeAndSendsNothing() throws Exception {
+    this.administratorOf45();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setCountryOfficePOJO(officeSelection(this.institution, "31"));
+
+    assertEquals("success", action.addCountryOffices());
+
+    assertEquals(Arrays.asList("acceptOfficeRequests"), this.decisionCalls());
+    assertUnits(scopeOf(this.decisionArguments()), 45L);
+    assertEquals("notAuthorized", action.getOutcome());
+    assertFalse(action.isSuccess());
+    Map<String, String> expected = new LinkedHashMap<>();
+    expected.put("31", "notAuthorized");
+    assertEquals(expected, action.getOutcomes());
+    assertOneRefusalLine("addCountryOffices");
+    assertNothingPublished(action.getOutcome() + action.isSuccess() + action.getOutcomes());
+  }
+
+  @Test
+  public void testRefusedRejectOfficesOfAnotherUnitPassesTheAdministeredScopeAndSendsNothing() throws Exception {
+    this.administratorOf45();
+    DrivenAction action = this.action("POST", parameters("Reason", "true"));
+    action.prepare();
+    action.setCountryOfficePOJO(officeSelection(this.institution, "31"));
+
+    assertEquals("success", action.rejectCountryOffices());
+
+    assertEquals(Arrays.asList("rejectOfficeRequests"), this.decisionCalls());
+    assertUnits(scopeOf(this.decisionArguments()), 45L);
+    assertEquals("notAuthorized", action.getOutcome());
+    assertOneRefusalLine("rejectCountryOffices");
+    assertNothingPublished(action.getOutcome() + action.isSuccess() + action.getOutcomes());
+  }
+
+  @Test
+  public void testRefusedRejectOfAnotherUnitPassesTheAdministeredScopeAndSendsNothing() throws Exception {
+    this.administratorOf45();
+    DrivenReject reject = new DrivenReject("POST", rejectFields("31", "true"));
+    reject.prepare();
+
+    assertEquals("success", reject.execute());
+
+    assertEquals(Arrays.asList("rejectPartnerRequest"), this.manager.calls);
+    assertUnits(scopeOf(this.manager.arguments.get(0)), 45L);
+    assertEquals("notAuthorized", reject.getOutcome());
+    assertFalse(reject.isSuccess());
+    assertOneRefusalLine("rejectPartnerRequest");
+    assertNothingPublished(reject.getOutcome() + reject.isSuccess());
+  }
+
+  @Test
+  public void testRefusedEditOfAnotherUnitPassesTheAdministeredScopeAndSendsNothing() throws Exception {
+    this.administratorOf45();
+    DrivenEdit edit = new DrivenEdit("POST", editFields("31"));
+    edit.prepare();
+
+    assertEquals("success", edit.execute());
+
+    assertEquals(Arrays.asList("editPartnerRequest"), this.manager.calls);
+    assertUnits(scopeOf(this.manager.arguments.get(0)), 45L);
+    assertEquals("notAuthorized", edit.getOutcome());
+    assertFalse(edit.isSuccess());
+    assertOneRefusalLine("editPartnerRequest");
+    assertNothingPublished(edit.getOutcome() + edit.isSuccess());
+  }
+
+  /** A manager that decides as the real one: the request of unit 47 is applied only when the scope permits it. */
+  private void managerDecidesByScopeForUnit47() {
+    PartnerRequest copy = request(20L, unit(47L, true), user(11L, "Secret", "ana@unit.test"), "Kenya", "Acme");
+    this.manager.answers.put("acceptPartnerRequest", args -> ((ReviewerScope) args[2]).permits(copy.getCrp())
+      ? new PartnerRequestOutcome((Long) args[0], Status.DONE, copy, this.institution)
+      : PartnerRequestOutcome.notAuthorized((Long) args[0], 47L));
+  }
+
+  @Test
+  public void testAdministratorOf47InASessionOfUnit45IsAllowedBecauseTheScopeComesFromTheDatabase() throws Exception {
+    this.administered.add(47L);
+    this.sessionUnit = unit(45L, true);
+    this.managerDecidesByScopeForUnit47();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setRequestID(20L);
+
+    action.addPartner();
+
+    assertEquals("done", action.getOutcome());
+    assertUnits(scopeOf(this.decisionArguments()), 47L);
+    assertEquals("the units come from the user's roles, queried once", Arrays.asList(9L), this.roleQueries);
+  }
+
+  @Test
+  public void testAdministratorOf45InASessionOfUnit47IsRefusedForARequestOf47() throws Exception {
+    this.administered.add(45L);
+    this.sessionUnit = unit(47L, true);
+    this.managerDecidesByScopeForUnit47();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setRequestID(20L);
+
+    action.addPartner();
+
+    assertEquals("notAuthorized", action.getOutcome());
+    assertUnits(scopeOf(this.decisionArguments()), 45L);
+  }
+
+  @Test
+  public void testSuperAdminDecisionsPassTheAnyScopeWithoutQueryingTheRoles() throws Exception {
+    this.superAdmin = true;
+    DrivenReject reject = new DrivenReject("POST", rejectFields("20", "false"));
+    this.answerReject(Status.DONE);
+    reject.prepare();
+
+    reject.execute();
+
+    assertTrue(((ReviewerScope) scopeOf(this.manager.arguments.get(0))).isAny());
+    assertTrue("a superadmin needs no role query", this.roleQueries.isEmpty());
+  }
+
+  @Test
+  public void testFailedRoleQueryLeavesAnEmptyScope() throws Exception {
+    DrivenReject reject = new DrivenReject("POST", rejectFields("20", "false"));
+    this.answerReject(Status.NOT_FOUND);
+    this.administered = null;
+    reject.prepare();
+
+    reject.execute();
+
+    assertTrue(((ReviewerScope) scopeOf(this.manager.arguments.get(0))).isEmpty());
+  }
+
+  // ---- Listing from the namespace (D3, SEC-003, FN-004) ------------------------------------------------------
+
+  @Test
+  public void testAdminListingOfAUserWhoDoesNotAdministerTheSessionUnitReadsNothingAndAnswers403() throws Exception {
+    this.namespace = "/admin";
+    this.sessionUnit = unit(45L, true);
+    this.administered.add(47L);
+    DrivenAction action = this.action("GET");
+
+    action.prepare();
+
+    assertFalse("no request is read for a refused listing", this.manager.calls.contains("findPendingForReview"));
+    assertEquals(BaseAction.NOT_AUTHORIZED, action.execute());
+    assertEquals("403", BaseAction.NOT_AUTHORIZED);
+    assertTrue(action.getPartners().isEmpty());
+    assertTrue(action.getCountryOfficesList().isEmpty());
+  }
+
+  @Test
+  public void testAdminListingOfAnAdministratorOfTheSessionUnitReadsThatUnitOnly() throws Exception {
+    this.namespace = "/admin";
+    this.sessionUnit = unit(45L, true);
+    this.administered.add(45L);
+    this.administered.add(47L);
+    DrivenAction action = this.action("GET");
+
+    action.prepare();
+
+    assertEquals(Arrays.asList("findPendingForReview"), this.manager.calls);
+    assertUnits(this.manager.arguments.get(0)[0], 45L);
+    assertEquals(BaseAction.INPUT, action.execute());
+  }
+
+  @Test
+  public void testAdminListingOfASuperAdminReadsTheSessionUnitOnly() throws Exception {
+    this.namespace = "/admin";
+    this.sessionUnit = unit(45L, true);
+    this.superAdmin = true;
+    DrivenAction action = this.action("GET");
+
+    action.prepare();
+
+    assertUnits(this.manager.arguments.get(0)[0], 45L);
+    assertEquals(BaseAction.INPUT, action.execute());
+  }
+
+  @Test
+  public void testSuperAdminNamespaceListsEveryUnit() throws Exception {
+    this.namespace = "/superadmin";
+    this.superAdmin = true;
+    DrivenAction action = this.action("GET");
+
+    action.prepare();
+
+    assertEquals(Arrays.asList("findPendingForReview"), this.manager.calls);
+    assertTrue(((ReviewerScope) this.manager.arguments.get(0)[0]).isAny());
+  }
+
+  @Test
+  public void testAnyOtherNamespaceListsNothing() throws Exception {
+    this.namespace = "/";
+    this.administered.add(45L);
+    this.sessionUnit = unit(45L, true);
+    DrivenAction action = this.action("POST");
+
+    action.prepare();
+
+    assertEquals(Arrays.asList("findPendingForReview"), this.manager.calls);
+    assertUnits(this.manager.arguments.get(0)[0]);
+  }
+
+  @Test
+  public void testACrpIdRequestParameterDoesNotChangeTheListingScope() throws Exception {
+    this.namespace = "/admin";
+    this.sessionUnit = unit(45L, true);
+    this.administered.add(45L);
+    DrivenAction action = this.action("GET");
+    action.setCrpID(47L);
+
+    action.prepare();
+
+    assertEquals(Arrays.asList("findPendingForReview"), this.manager.calls);
+    assertUnits(this.manager.arguments.get(0)[0], 45L);
+    assertEquals(BaseAction.INPUT, action.execute());
+  }
+
+  // ---- Duplicate (FN-006, UI-004, OPS-002) ------------------------------------------------------------------
+
+  @Test
+  public void testDuplicateAcceptNamesTheExistingInstitutionAndItsIdAsPlainTextWithOneInfoLine() {
+    Institution existing = new Institution();
+    existing.setId(4623L);
+    existing.setName("World Vision International");
+    PartnerRequest copy = request(20L, this.unit, user(11L, "Ana", "ana@unit.test"), "Kenya", "world vision");
+    this.manager.answers.put("acceptPartnerRequest",
+      args -> new PartnerRequestOutcome((Long) args[0], Status.DUPLICATE, copy, existing));
+    DrivenAction action = this.action("POST");
+    action.setRequestID(20L);
+
+    assertEquals("success", action.addPartner());
+
+    assertEquals("duplicate", action.getOutcome());
+    assertEquals(Arrays.asList("marloRequestInstitution.ui.outcome.duplicate"),
+      new ArrayList<>(action.getActionErrors()));
+    assertEquals(1, this.textArguments.size());
+    assertEquals(Arrays.asList("World Vision International", "4623"), this.textArguments.get(0));
+    assertNotEquals("the id has no grouping separator", "4,623", this.textArguments.get(0).get(1));
+    String info = this.loggedLine(Level.INFO, "duplicates institution 4623");
+    assertEquals("Partner request 20 was not accepted: it duplicates institution 4623", info);
+    for (ILoggingEvent event : this.logged.list) {
+      assertNotEquals("a duplicate is not logged as a warning", Level.WARN, event.getLevel());
+    }
+    assertEquals("exactly one line", 1, this.logged.list.size());
+    assertTrue("a refused accept must not send mail", this.mail.sent.isEmpty());
+  }
+
+  // ---- The menu's memo (RB2-1) ------------------------------------------------------------------------------
+
+  private static void injectRoleManager(BaseAction action, RoleManager roleManager) throws Exception {
+    Field field = BaseAction.class.getDeclaredField("roleManager");
+    field.setAccessible(true);
+    field.set(action, roleManager);
+  }
+
+  @Test
+  public void testReviewerAnswerIsKeptPerInstanceAndQueriedOnce() throws Exception {
+    this.administered.add(45L);
+    this.sessionUnit = unit(45L, true);
+    DrivenAction first = this.action("GET");
+    injectRoleManager(first, this.roles());
+
+    assertTrue(first.isPartnerRequestReviewer());
+    assertTrue(first.isPartnerRequestReviewer());
+
+    assertEquals("two calls on one instance read the database once", 1, this.roleQueries.size());
+
+    DrivenAction second = this.action("GET");
+    injectRoleManager(second, this.roles());
+    this.administered.clear();
+
+    assertFalse("a new instance asks again and sees the new answer", second.isPartnerRequestReviewer());
+    assertEquals("a new instance is a new query", 2, this.roleQueries.size());
+  }
+
+  @Test
+  public void testReviewerIsTheSuperAdminOrAnAdministratorOfTheSessionUnit() throws Exception {
+    this.sessionUnit = unit(45L, true);
+    this.administered.add(47L);
+    DrivenAction otherUnit = this.action("GET");
+    injectRoleManager(otherUnit, this.roles());
+    assertFalse(otherUnit.isPartnerRequestReviewer());
+
+    this.superAdmin = true;
+    DrivenAction superAdminAction = this.action("GET");
+    injectRoleManager(superAdminAction, this.roles());
+    assertTrue(superAdminAction.isPartnerRequestReviewer());
   }
 
   private static final String[] GUARDED_STACK_REFS = {"defaultStack", "crpAdminStack"};

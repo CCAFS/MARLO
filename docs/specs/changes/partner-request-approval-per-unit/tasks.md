@@ -153,7 +153,7 @@
 
 ### CHG-PARTUNIT-001-T04 — Actions: scope, listing refusal, outcomes, log lines
 
-- **Status:** [ ] · **Size:** L · **Depends on:** T02, T03 · **Module:** marlo-web
+- **Status:** [x] · **Size:** L · **Depends on:** T02, T03 · **Module:** marlo-web
 - **Requirements:** SEC-001 and both its ACs (cross-unit; session unit does not decide); SEC-002 (response carries no request data); SEC-003 and AC FN-001 (refused before any partner request is read); OPS-001 / OPS-002 (exactly one line, replacing the generic WARN); FN-002, FN-003, FN-005, FN-006 / UI-004 (duplicate message names name and id, id as `String`), FN-008; SEC-005 (POST-only unchanged); FN-004 (superadmin namespace lists every unit).
 - **Design refs:** § 2 marlo-web (actions, `BaseAction`), § 4 outcome strings, § 7.2, § 7.4, § 12, DD-2, DD-9, P-10, P-13, P-28, P-32, P-33, P-37, J-11, RB2-1.
 - **Scope:**

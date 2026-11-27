@@ -23,6 +23,7 @@ import org.cgiar.ccafs.marlo.data.manager.InstitutionManager;
 import org.cgiar.ccafs.marlo.data.manager.InstitutionTypeManager;
 import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.CountryOfficePOJO;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Institution;
@@ -39,6 +40,7 @@ import org.cgiar.ccafs.marlo.utils.PartnerRequestEmails.Email;
 import org.cgiar.ccafs.marlo.utils.SendMailS;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -50,7 +52,9 @@ import java.util.stream.Collectors;
 import javax.inject.Inject;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.struts2.ServletActionContext;
 import org.apache.struts2.dispatcher.Parameter;
+import org.apache.struts2.dispatcher.mapper.ActionMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -75,6 +79,10 @@ public class PartnerRequestAction extends BaseAction {
   /** Status string of a decision that ended in an exception. */
   static final String OUTCOME_FAILED = "failed";
   private static final String OUTCOME_TEXT_PREFIX = "marloRequestInstitution.ui.outcome.";
+  /** The namespace of the superadmin review page: it lists the requests of every unit. */
+  private static final String NAMESPACE_SUPERADMIN = "/superadmin";
+  /** The namespace of the unit administrator's review page: it lists the requests of the session unit only. */
+  private static final String NAMESPACE_ADMIN = "/admin";
 
   private final PartnerRequestManager partnerRequestManager;
   private final InstitutionManager institutionManager;
@@ -82,6 +90,7 @@ public class PartnerRequestAction extends BaseAction {
   private final InstitutionLocationManager institutionLocationManager;
   private final LocElementManager locElementManager;
   private final GlobalUnitManager globalUnitManager;
+  private final RoleManager roleManager;
 
   // Variables
   private List<LocElement> countriesList = new ArrayList<>();
@@ -101,6 +110,11 @@ public class PartnerRequestAction extends BaseAction {
   // Justification for reject office(s)
   private String justification;
 
+  // The units whose requests the current user may decide, built in prepare(); empty (fail closed) until then
+  private ReviewerScope scope = ReviewerScope.units(Collections.<Long>emptySet());
+  // True when prepare() refused to list the requests of the session unit to a user who does not administer it
+  private boolean listingRefused;
+
   /**
    * CountryOffices selected
    * 
@@ -114,7 +128,7 @@ public class PartnerRequestAction extends BaseAction {
   public PartnerRequestAction(APConfig config, PartnerRequestManager partnerRequestManager,
     InstitutionManager institutionManager, InstitutionTypeManager institutionTypeManager,
     LocElementManager locElementManager, InstitutionLocationManager institutionLocationManager,
-    GlobalUnitManager globalUnitManager, SendMailS sendMail) {
+    GlobalUnitManager globalUnitManager, SendMailS sendMail, RoleManager roleManager) {
     super(config);
     this.partnerRequestManager = partnerRequestManager;
     this.institutionManager = institutionManager;
@@ -123,6 +137,7 @@ public class PartnerRequestAction extends BaseAction {
     this.institutionLocationManager = institutionLocationManager;
     this.globalUnitManager = globalUnitManager;
     this.sendMail = sendMail;
+    this.roleManager = roleManager;
   }
 
   /**
@@ -149,7 +164,7 @@ public class PartnerRequestAction extends BaseAction {
       }
       long institutionId = this.countryOfficePOJO.getInstitution().getId();
       List<PartnerRequestOutcome> results = this.partnerRequestManager.acceptOfficeRequests(this.parseRequestIds(),
-        institutionId, ReviewerScope.any()); // TEMP-T02
+        institutionId, this.scope);
       this.recordOutcomes("addCountryOffices", institutionId, results);
       this.sendOfficeEmails("addCountryOffices", results, true);
     } catch (Exception e) {
@@ -176,8 +191,7 @@ public class PartnerRequestAction extends BaseAction {
     }
     PartnerRequestOutcome result;
     try {
-      result = this.partnerRequestManager.acceptPartnerRequest(this.requestID, this.getCurrentUser(),
-        ReviewerScope.any()); // TEMP-T02
+      result = this.partnerRequestManager.acceptPartnerRequest(this.requestID, this.getCurrentUser(), this.scope);
       if (result == null || result.getStatus() == null) {
         throw new IllegalStateException("The manager returned no outcome");
       }
@@ -191,11 +205,28 @@ public class PartnerRequestAction extends BaseAction {
     if (result.getStatus() == Status.DONE) {
       this.addActionMessage(this.getText(OUTCOME_TEXT_PREFIX + this.outcome));
       this.sendPartnerAcceptedEmail(result);
+    } else if (result.getStatus() == Status.NOT_AUTHORIZED) {
+      this.logNotAuthorized("addPartner", result);
+      this.addActionError(this.getText(OUTCOME_TEXT_PREFIX + this.outcome));
+    } else if (result.getStatus() == Status.DUPLICATE) {
+      this.reportDuplicate(result);
     } else {
       LOG.warn("Partner request {} was not accepted: {}", this.requestID, result.getStatus());
       this.addActionError(this.getText(OUTCOME_TEXT_PREFIX + this.outcome));
     }
     return SUCCESS;
+  }
+
+  /**
+   * The review page of a unit administrator is refused, before any request is read, to a user who does not
+   * administer the session unit (CHG-PARTUNIT-001 SEC-003).
+   */
+  @Override
+  public String execute() throws Exception {
+    if (this.listingRefused) {
+      return NOT_AUTHORIZED;
+    }
+    return super.execute();
   }
 
   public List<LocElement> getCountriesList() {
@@ -248,12 +279,18 @@ public class PartnerRequestAction extends BaseAction {
   @Override
   public void prepare() throws Exception {
     this.success = true;
+    this.scope = this.buildReviewerScope(this.roleManager);
+    ReviewerScope listingScope = this.listingScope();
+    this.listingRefused = listingScope == null;
     HashMap<Institution, List<PartnerRequest>> countryOfficesHashMap = new HashMap<Institution, List<PartnerRequest>>();
-    // Verify if exists active partnerRequest
-    if (this.partnerRequestManager.findAll() != null) {
-      this.partners = new ArrayList<>(this.partnerRequestManager.findAll().stream()
+    // Only the requests of the listing scope are read: a refused listing reads none
+    List<PartnerRequest> pending =
+      listingScope == null ? Collections.<PartnerRequest>emptyList()
+        : this.partnerRequestManager.findPendingForReview(listingScope);
+    if (pending != null) {
+      this.partners = new ArrayList<>(pending.stream()
         .filter(pr -> pr.isActive() && !pr.isOffice() && pr.getPartnerRequest() != null).collect(Collectors.toList()));
-      for (PartnerRequest officeRequest : this.partnerRequestManager.findAll().stream()
+      for (PartnerRequest officeRequest : pending.stream()
         .filter(pr -> pr.isActive() && pr.isOffice() && pr.getInstitution() != null).collect(Collectors.toList())) {
         if (countryOfficesHashMap.containsKey(officeRequest.getInstitution())) {
           countryOfficesHashMap.get(officeRequest.getInstitution()).add(officeRequest);
@@ -282,6 +319,65 @@ public class PartnerRequestAction extends BaseAction {
     this.institutionTypesList = this.institutionTypeManager.findAll().stream()
       .filter(it -> it.isActive() && !it.getOld()).collect(Collectors.toList());
     this.countriesList.sort((p1, p2) -> p1.getName().compareTo(p2.getName()));
+  }
+
+  /**
+   * The requests this page lists, from the namespace it was invoked under (CHG-PARTUNIT-001 FN-004, SEC-003): the
+   * superadmin page lists every unit; the administrator page lists the session unit, taken from the session and never
+   * from {@code getCrpID()}, which a request parameter can set; any other route lists nothing.
+   *
+   * @return the listing scope; null when the user may not list the session unit's requests at all.
+   */
+  private ReviewerScope listingScope() {
+    String namespace = this.invokedNamespace();
+    if (NAMESPACE_SUPERADMIN.equals(namespace)) {
+      return ReviewerScope.any();
+    }
+    if (NAMESPACE_ADMIN.equals(namespace)) {
+      GlobalUnit sessionUnit = this.getCurrentGlobalUnit();
+      if (!this.scope.isAny() && !this.scope.permits(sessionUnit)) {
+        return null;
+      }
+      if (sessionUnit == null || sessionUnit.getId() == null) {
+        return ReviewerScope.units(Collections.<Long>emptySet());
+      }
+      return ReviewerScope.units(Collections.singleton(sessionUnit.getId()));
+    }
+    return ReviewerScope.units(Collections.<Long>emptySet());
+  }
+
+  /**
+   * The namespace the action was invoked under, which decides what the page lists. A seam: tests override it.
+   */
+  protected String invokedNamespace() {
+    ActionMapping mapping = ServletActionContext.getActionMapping();
+    return mapping == null ? null : mapping.getNamespace();
+  }
+
+  /**
+   * Writes the one WARN of a decision refused for another unit (OPS-001): the action, the user, the request and the
+   * unit of the request. No request content and no address.
+   */
+  private void logNotAuthorized(String action, PartnerRequestOutcome result) {
+    User user = this.getCurrentUser();
+    Long userId = user == null ? null : user.getId();
+    long requestId = result.getRequestId();
+    Long requestUnitId = result.getRequestUnitId();
+    LOG.warn("{} refused: user {} may not decide request {} of unit {}", action, userId, requestId, requestUnitId);
+  }
+
+  /**
+   * Answers an accept refused because the institution already exists in the country (FN-006, UI-004): one INFO line
+   * (OPS-002) and an error that names the existing institution and its id. The id goes in as text, because a number
+   * would be formatted with a grouping separator.
+   */
+  private void reportDuplicate(PartnerRequestOutcome result) {
+    Institution existing = result.getInstitution();
+    Long existingId = existing == null ? null : existing.getId();
+    LOG.info("Partner request {} was not accepted: it duplicates institution {}", this.requestID, existingId);
+    String existingName = existing == null ? "" : StringUtils.defaultString(existing.getName());
+    String idText = existingId == null ? "" : String.valueOf(existingId);
+    this.addActionError(this.getText(OUTCOME_TEXT_PREFIX + this.outcome, new String[] {existingName, idText}));
   }
 
   /**
@@ -315,7 +411,7 @@ public class PartnerRequestAction extends BaseAction {
       }
       long institutionId = this.countryOfficePOJO.getInstitution().getId();
       List<PartnerRequestOutcome> results = this.partnerRequestManager.rejectOfficeRequests(this.parseRequestIds(),
-        institutionId, this.justification, this.getCurrentUser(), ReviewerScope.any()); // TEMP-T02
+        institutionId, this.justification, this.getCurrentUser(), this.scope);
       this.recordOutcomes("rejectCountryOffices", institutionId, results);
       if (this.sendNotification) {
         this.sendOfficeEmails("rejectCountryOffices", results, false);
@@ -399,6 +495,8 @@ public class PartnerRequestAction extends BaseAction {
       }
       if (result.getStatus() == Status.DONE) {
         anyDone = true;
+      } else if (result.getStatus() == Status.NOT_AUTHORIZED) {
+        this.logNotAuthorized(action, result);
       } else {
         if (result.getStatus() == Status.SKIPPED_EXISTING) {
           anySkipped = true;
@@ -433,6 +531,10 @@ public class PartnerRequestAction extends BaseAction {
         return "wrongKind";
       case SKIPPED_EXISTING:
         return "skippedExisting";
+      case NOT_AUTHORIZED:
+        return "notAuthorized";
+      case DUPLICATE:
+        return "duplicate";
       default:
         return OUTCOME_FAILED;
     }

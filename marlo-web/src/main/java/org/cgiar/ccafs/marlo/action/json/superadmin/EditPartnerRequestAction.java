@@ -5,11 +5,14 @@ import org.cgiar.ccafs.marlo.config.APConstants;
 import org.cgiar.ccafs.marlo.data.manager.InstitutionTypeManager;
 import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome.Status;
 import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
+import org.cgiar.ccafs.marlo.data.model.User;
 import org.cgiar.ccafs.marlo.utils.APConfig;
 
+import java.util.Collections;
 import java.util.Map;
 
 import javax.inject.Inject;
@@ -37,6 +40,9 @@ public class EditPartnerRequestAction extends BaseAction {
   private final PartnerRequestManager partnerRequestManager;
   private final InstitutionTypeManager institutionTypeManager;
   private final LocElementManager locElementManager;
+  private final RoleManager roleManager;
+  // The units whose requests the current user may decide, built in prepare(); empty (fail closed) until then
+  private ReviewerScope scope = ReviewerScope.units(Collections.<Long>emptySet());
   // Variables
   private String requestID;
   private String name;
@@ -52,11 +58,12 @@ public class EditPartnerRequestAction extends BaseAction {
 
   @Inject
   public EditPartnerRequestAction(APConfig config, PartnerRequestManager partnerRequestManager,
-    InstitutionTypeManager institutionTypeManager, LocElementManager locElementManager) {
+    InstitutionTypeManager institutionTypeManager, LocElementManager locElementManager, RoleManager roleManager) {
     super(config);
     this.partnerRequestManager = partnerRequestManager;
     this.institutionTypeManager = institutionTypeManager;
     this.locElementManager = locElementManager;
+    this.roleManager = roleManager;
   }
 
 
@@ -81,13 +88,15 @@ public class EditPartnerRequestAction extends BaseAction {
       Long typeID = StringUtils.isBlank(this.type) ? null : Long.valueOf(this.type.trim());
       PartnerRequestOutcome result = this.partnerRequestManager.editPartnerRequest(Long.parseLong(this.requestID),
         this.name, this.acronym, this.webPage, typeID, this.country, this.modificationJustification,
-        ReviewerScope.any()); // TEMP-T02
+        this.scope);
       if (result == null || result.getStatus() == null) {
         throw new IllegalStateException("The manager returned no outcome");
       }
       this.outcome = statusName(result.getStatus());
       this.success = result.getStatus() == Status.DONE;
-      if (!this.success) {
+      if (result.getStatus() == Status.NOT_AUTHORIZED) {
+        this.logNotAuthorized(result);
+      } else if (!this.success) {
         LOG.warn("editPartnerRequest: request {} was not edited: {}", this.loggableRequestId(), result.getStatus());
       }
     } catch (Exception e) {
@@ -147,6 +156,7 @@ public class EditPartnerRequestAction extends BaseAction {
   public void prepare() throws Exception {
     success = true;
     outcome = null;
+    this.scope = this.buildReviewerScope(this.roleManager);
     try {
       Map<String, Parameter> parameters = this.getParameters();
       requestID = StringUtils.trim(parameters.get(APConstants.PARTNER_REQUEST_ID).getMultipleValues()[0]);
@@ -172,6 +182,19 @@ public class EditPartnerRequestAction extends BaseAction {
   }
 
   /**
+   * Writes the one WARN of an edit refused for another unit (OPS-001): the action, the user, the request and the unit
+   * of the request. No request content and no address.
+   */
+  private void logNotAuthorized(PartnerRequestOutcome result) {
+    User user = this.getCurrentUser();
+    Long userId = user == null ? null : user.getId();
+    long requestId = result.getRequestId();
+    Long requestUnitId = result.getRequestUnitId();
+    LOG.warn("editPartnerRequest refused: user {} may not decide request {} of unit {}", userId, requestId,
+      requestUnitId);
+  }
+
+  /**
    * The status as the one string the JSON contract uses.
    */
   static String statusName(Status status) {
@@ -184,6 +207,10 @@ public class EditPartnerRequestAction extends BaseAction {
         return "notFound";
       case WRONG_KIND:
         return "wrongKind";
+      case NOT_AUTHORIZED:
+        return "notAuthorized";
+      case DUPLICATE:
+        return "duplicate";
       default:
         return OUTCOME_FAILED;
     }

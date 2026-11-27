@@ -352,7 +352,7 @@ OPS-001 / OPS-002 say "exactly one". The generic non-DONE WARN stays for every o
 | Measure | Estimate |
 |---|---|
 | Tasks | 8 |
-| LOC | ~1,450: ≈ 560 main Java, ≈ 150 FTL / JS / CSS / properties (≈ 125 of it moved, not new), ≈ 640 tests and probes, ≈ 100 docs. **Raised to ~2,200 by the owner on 2026-11-27 during execution** (T01 + T02 had spent ~1,240, tests and probes heavier than this split); the tripwire uses the raised value — see `execution.md` § 1. **From the T03 gate (owner, 2026-11-27): probe files under `probes/` are counted and reported separately, outside the LOC tripwire;** the ~2,200 applies to main code, tests and docs |
+| LOC | ~1,450: ≈ 560 main Java, ≈ 150 FTL / JS / CSS / properties (≈ 125 of it moved, not new), ≈ 640 tests and probes, ≈ 100 docs. **Raised to ~2,200 by the owner on 2026-11-27 during execution** (T01 + T02 had spent ~1,240, tests and probes heavier than this split); the tripwire uses the raised value — see `execution.md` § 1. **From the T03 gate (owner, 2026-11-27): probe files under `probes/` are counted and reported separately, outside the LOC tripwire;** the ~2,200 applies to main code, tests and docs. **Raised to ~2,700 at the T04 gate** (owner, 2026-11-27) |
 | Review rounds | 13: 2 each for the two security tasks (scope / manager, actions / routes), 1.5 each for the other six |
 
 ## 17. Premise Ledger
