@@ -187,9 +187,18 @@ A multi-headquarters institution matches on any of its rows (P-16).
 **Locks taken (J-18).** The country row (X) for the transaction; S locks on every `institutions_locations` row read
 for that country (headquarters filter applied after the index lookup on `loc_element_id`) and on the matched
 institutions. Effects: other writers of those rows, and an office accept inserting a location of the same country
-(its FK takes S on the country row), wait until the partner accept commits. Accepts for different countries do not
-wait on each other. Accepted: accepts are rare, short and human-paced; the largest country holds 904 headquarters
-institutions (US).
+(its FK takes S on the country row), wait until the partner accept commits. Accepts for different countries usually
+do not wait on each other; at an edge of the `loc_element_id` index (a country with no headquarters rows, or two
+countries adjacent in the index) the two guard reads can share a gap lock, so one accept may wait or lose a deadlock
+and end as `failed`, retryable (corrected at T03, analysis not probed). Accepted: accepts are rare, short and
+human-paced; the largest country holds 904 headquarters institutions (US).
+
+**Why the country lock, as observed (corrected at T03).** At REPEATABLE-READ, two same-country accepts without the
+country lock do not create two institutions: both guard reads hold shared next-key locks on
+`institutions_locations(loc_element_id)`, each insert waits on the other's, and InnoDB kills one with a deadlock
+(`LockAcquisitionException`). The lock turns that error into a wait and a clean `DUPLICATE` naming the first
+institution (FN-006, FN-007), and keeps the guard correct where gap locks do not exist (READ-COMMITTED). An `EXISTS`
+subquery instead of the join reads the stale snapshot and does write two institutions (J-15).
 
 ### 7.4 Listing (FN-001, FN-004, SEC-003, SEC-004)
 
@@ -343,12 +352,12 @@ OPS-001 / OPS-002 say "exactly one". The generic non-DONE WARN stays for every o
 | Measure | Estimate |
 |---|---|
 | Tasks | 8 |
-| LOC | ~1,450: ≈ 560 main Java, ≈ 150 FTL / JS / CSS / properties (≈ 125 of it moved, not new), ≈ 640 tests and probes, ≈ 100 docs |
+| LOC | ~1,450: ≈ 560 main Java, ≈ 150 FTL / JS / CSS / properties (≈ 125 of it moved, not new), ≈ 640 tests and probes, ≈ 100 docs. **Raised to ~2,200 by the owner on 2026-11-27 during execution** (T01 + T02 had spent ~1,240, tests and probes heavier than this split); the tripwire uses the raised value — see `execution.md` § 1. **From the T03 gate (owner, 2026-11-27): probe files under `probes/` are counted and reported separately, outside the LOC tripwire;** the ~2,200 applies to main code, tests and docs |
 | Review rounds | 13: 2 each for the two security tasks (scope / manager, actions / routes), 1.5 each for the other six |
 
 ## 17. Premise Ledger
 
-**Count:** 36 verified, 1 `UNVERIFIED` (1 High, 0 Low). P-18 is settled at the dialect level; its runtime half stays open.
+**Count:** 37 verified, 0 `UNVERIFIED`. P-18 was settled at the dialect level at specify time; its runtime half was verified by the T03 probe (2026-11-27).
 **Blast-radius triggers:** `live-path` fired (admin menu → admin route; accept form → admin accept route);
 `shared-state` fired (`PartnerRequestOutcome.Status`, the JSON interceptor chain, the generic refusal log lines, the
 alert envelope and its per-unit texts); `consumer` fired (manager, DAO and `RoleManager` signatures, action
@@ -373,7 +382,7 @@ constructors, `newOffice`, struts routes, alert recipients).
 | P-15 | Under the guard's own semantics (accent-sensitive, whitespace-normalized), `institutions` holds 57 same-name groups, 42 of which share a headquarters country and 15 do not; active institutions only: 55 / 40 / 15. The earlier 61 / 45 / 16 came from the column's accent-insensitive collation | data-env | `partroute_local`: key `convert(lower(trim(regexp_replace(name,'[[:space:]]+',' '))) using utf8mb4) collate utf8mb4_bin`; groups with `count(*) > 1` → 57 (all rows), 55 (`is_active = 1`); groups where two distinct ids share an HQ `loc_element_id` → 42 / 40 | `e365e6a950` | Low — Q-6 and DD-6 stand on either count | — |
 | P-16 | An institution can have more than one headquarters row | data-env | `partroute_local`: institution 4623 → HQ in LB and LR | `e365e6a950` | Low | — |
 | P-17 | The local MySQL runs REPEATABLE-READ, 8.0.43 | data-env | `select @@global.transaction_isolation, @@version` → `REPEATABLE-READ`, `8.0.43` | `e365e6a950` | High — the locking read in § 7.3 | — |
-| P-18 | The guard query is a locking read that sees rows committed after the transaction's snapshot, and the country lock serializes two accepts so the second finds the first's institution | data-env | **Dialect half verified (judges A and B):** Hibernate 5.6.15.Final (`marlo-parent/pom.xml:15`); `MySQL8Dialect` (`MarloDatabaseConfiguration.java:105`, applied after `hibernate.cfg.xml:7`); `getReadLockString` → `" for share"`; snapshot already open at `PartnerRequestMySQLDAO.java:75`. **Runtime half:** `UNVERIFIED — confirm at source before relying on it` | — | High — D5 not closed; R-1 | T03, first step: two-session probe on a throwaway DB copy running the exact join of § 7.3: red without the country lock, green with it; records the isolation the app's connection reports |
+| P-18 | The guard query is a locking read that sees rows committed after the transaction's snapshot, and the country lock serializes two accepts so the second finds the first's institution | data-env | **Dialect half verified (judges A and B):** Hibernate 5.6.15.Final (`marlo-parent/pom.xml:15`); `MySQL8Dialect` (`MarloDatabaseConfiguration.java:105`, applied after `hibernate.cfg.xml:7`); `getReadLockString` → `" for share"`; snapshot already open at `PartnerRequestMySQLDAO.java:75`. **Runtime half: verified at T03** (2026-11-27, two overlapping sessions through the real accept path on `partunit_probe`, app session `REPEATABLE-READ`: one institution, the second session `DUPLICATE`; `execution.md` T03) | `3c4b98abc4` + T03 | High — D5 not closed; R-1 | T03, first step: two-session probe on a throwaway DB copy running the exact join of § 7.3: red without the country lock, green with it; records the isolation the app's connection reports |
 | P-19 | `Institution.active` maps `is_active` | location | `Institutions.hbm.xml:28-29` | `e365e6a950` | Low | — |
 | P-20 | `SendMailS.send(to, cc, bcc, …)`: To parsed by `InternetAddress.parse`; CC first stripped of `", " + toEmail` by `replaceAll`, then split on `", "` | location | `SendMailS.java:345`, `:360-361`, `:454` | `e365e6a950` | Low | — |
 | P-21 | `CRP-Admin` is a literal role acronym in existing code; each unit's `crp_admin_rol` names its admin role | other | literal: `BaseAction.java:1309`, `CrpUsersAction.java:1004`; parameter: `SendEmails.java:296` reads `APConstants.CRP_ADMIN_ROLE`, `partroute_local`: 45 → 417, 47 → 479 | `e365e6a950` | Low | — |
@@ -414,9 +423,9 @@ constructors, `newOffice`, struts routes, alert recipients).
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R-1 | P-18 runtime half false | T03 probe red → Pivot to a native `SELECT … FOR SHARE`, or accept D5 with owner approval |
+| R-1 | P-18 runtime half false | T03 probe red → Pivot to a native `SELECT … FOR SHARE`, or accept D5 with owner approval. **Closed at T03: the probe was green with the lock; no Pivot** |
 | R-2 | A unit whose roles all hold `crp:{0}:admin:*` (inactive unit 26 today) would alert every member | Only unit 26 (P-6), and its `crp_admin_active` decides whether it has administrators at all |
 | R-3 | Institutions created outside accept bypass the lock and the guard | Out of scope (DD-6) |
 | R-4 | Administrators without an email | Not recipients; fallback when none remain |
 | R-5 | Decision emails follow the sender's session-unit switches inside `SendMailS` (§ 7.5) | Rare (stale tab, multi-unit admin); `isEnabled(requestUnit)` still applies first |
-| R-6 | Lock waits for writers of the same country during an accept (§ 7.3) | Accepted; transactions are short |
+| R-6 | Lock waits for writers of the same country during an accept (§ 7.3); at an index edge (empty or adjacent country) two different-country accepts may also wait, or one may lose a deadlock and end as `failed` (corrected at T03, analysis not probed) | Accepted; transactions are short, the loser can retry; T04 confirms the exception reaches the `failed` outcome, not a 500 |

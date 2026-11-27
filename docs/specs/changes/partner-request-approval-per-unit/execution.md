@@ -8,7 +8,7 @@
 | Spec path | `docs/specs/changes/partner-request-approval-per-unit/` |
 | Branch | `revive-local-partner-request-approval` (pushed at `a25f444e2d`) |
 | Approval Mode | gated (from `proposal.md`) |
-| Budget (design § 16) | 8 tasks · ~1,450 LOC · 13 review rounds — tripwire |
+| Budget (design § 16) | 8 tasks · ~~~1,450~~ **~2,200 LOC** · 13 review rounds — tripwire. LOC raised by the owner on 2026-11-27, during T03 ("sube el presupuesto a 2,200 LOC"), after the T02 gate showed ~1,240 LOC (~85 %) spent at 2 of 8 tasks, mostly tests and probes. **At the T03 gate the owner accepted the Leader's recommendation ("está bien"): probe files under `probes/` are counted and reported on their own line, outside the tripwire;** the ~2,200 covers main code, tests and docs |
 | Agent wrappers | `.claude/agents/akili-implementer.md` (sonnet), `akili-reviewer.md` (opus, `Read, Grep, Glob`) |
 | Persona state | **Drift accepted by the owner — see § 1.1** |
 | Started | 2026-11-27 (T01) |
@@ -140,4 +140,71 @@ _Committed `eec8ca98a5` (owner: "sí, haz el commit y sigue con T02"). Owner cho
 **Running totals vs budget (design § 16):** tasks 2 / 8 · LOC ≈ 1,240 (T01 ≈ 510; T02 ≈ 730: main +179 / −32, tests +274, probes and README ≈ 275) / ~1,450 · review rounds 3 / 13. **Within budget, but LOC is at ~85 % after 2 of 8 tasks** — tests and probes run heavier than the § 16 split (≈ 640 for the whole spec). Main Java ≈ 285 of ≈ 560. The tripwire is expected to fire during T03 or T04; flagged to the owner at this gate.
 **Final verification:** PASS — compile, full suite, manager suite, DAO probe.
 
-_Next eligible: **T03** (depends on T02) and **T06** (depends on T01)._
+_Committed `3c4b98abc4` (owner: "sí, haz el commit y sigue con T03"). Budget LOC raised to ~2,200 by the owner during T03 (§ 1)._
+
+### CHG-PARTUNIT-001-T03 — Duplicate guard (settles P-18 first)
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1 of 1) |
+| Date | 2026-11-27 |
+| Requirements covered | FN-006 (normalized name + HQ country, active only), FN-007 (no override), OPS-002 (data part: the outcome carries the matched institution), NF-002 (one institution per accept under concurrent clicks) |
+| Effort / models | Implementer `sonnet` at `xhigh`; **parallel lens reviewers** (effort `xhigh` + data-integrity surface): reviewer 1 `opus` reliability + resilience, reviewer 2 `opus` risk + readability, both with baseline conformance. Deviation: 2 lens reviewers carrying two lenses each, instead of one lens each |
+| Skills | `marlo-verify`, `error-handling-patterns`, `tdd` (`marlo-commit` dropped, as in T01) |
+| spawns | implementer 65 calls, 249,548 tokens, ended partial (assumptions only); reviewer (reliability/resilience) 19 calls, 106,215 tokens, ended complete; reviewer (risk/readability) 16 calls, 84,793 tokens, ended complete |
+
+**Attempt 1**
+
+- **Files changed:** marlo-data `model/InstitutionNames.java` (new: `normalize` = lower case `Locale.ROOT`, `[\s\p{Z}]+` → one space, trim; `sameName`; blank never matches), `dao/LocElementDAO.java`, `dao/mysql/LocElementMySQLDAO.java` (`lockForUpdate` = `session.get` + `refresh(PESSIMISTIC_WRITE)`), `dao/InstitutionDAO.java`, `dao/mysql/InstitutionMySQLDAO.java` (CRLF kept; `findActiveHeadquarteredIn`: one HQL block `InstitutionLocation l join l.institution i`, `headquater = true`, `i.active = true`, `PESSIMISTIC_READ`, no DISTINCT, no subquery), `manager/impl/PartnerRequestManagerImpl.java` (accept: after the refusals and the type/country check, lock country → candidates → compare → `DUPLICATE` with the matched institution, lowest id on several matches, nothing written); marlo-web tests `data/model/InstitutionNamesTest.java` (new, 5), `PartnerRequestManagerGuardTest.java` (7 new + doubles for the two DAO methods); probes `T03DaoProbe.java` (GPL header), `t03-duplicate-probe.py`, `t03-green-baseline.out`, `t03-green-after-restore.out`, `t03-falsifier-a-no-country-lock.out`, `t03-falsifier-b-exists-subquery.out`, `README.md` T03 section.
+- **P-18 — VERIFIED (runtime half).** The app's session reports `ISOLATION REPEATABLE-READ dialect=MySQL8Dialect` (no isolation override anywhere in marlo-data / marlo-web code or XML — Leader grep; server default applies). Guard SQL is one statement `… from institutions_locations … inner join institutions … where … loc_element_id=? and … is_headquater=1 and … is_active=1 for share`; country lock `… from loc_elements … for update`. Same-country run (two **different** requests, same name, same country, real `acceptPartnerRequest` in two thread-bound Hibernate sessions): S2's snapshot opened 11:06:09.9x, S1 committed 11:06:13.302, S2's country lock granted 11:06:13.311; its guard read returned 516 rows against S1's 515 → `DUPLICATE` naming S1's institution; one institution, one HQ row. Overlap: S1 began 11:06:09.990, before S2 committed 11:06:13.302. Other-country run (Kenya, Ghana): both `DONE`, neither waited. R-1 Pivot not triggered.
+- **Falsifiers** (mutations compiled to an overlay, `PROBE_OVERLAY`; the shipped tree never touched; green after a clean rebuild, `t03-green-after-restore.out`, 0 mismatches):
+  - **(a) country lock removed → red, not in the predicted form.** `S1 error=LockAcquisitionException`, `S2 DONE`, one institution, 3 mismatches — not "two institutions". InnoDB deadlock report in `t03-falsifier-a-no-country-lock.out`: both guard reads hold shared next-key/gap locks on `institutions_locations(loc_element_id)`; each insert then needs an insert-intention lock the other blocks. **Adjudication:** counts as the red (both reviewers concur — the operative clause is "probe red"); the bracketed prediction is a spec fact to correct, proposed to the owner at the T03 gate (see *Spec tensions*).
+  - (b) `EXISTS` subquery, country lock kept → two institutions, two HQ rows, both `DONE` (J-15 confirmed).
+  - (c) `trim()` + `\s+` → `InstitutionNamesTest` 2 of 5 red (NBSP, normalize); (d) no lower-casing → 3 of 5 red (case difference, tab, normalize) — both on scratch copies of `InstitutionNames`.
+  - (e) **substituted mutation:** the manager reads the *original* request's country (Ghana) instead of the copy's (Kenya) → 5 guard tests red, incl. `aSameNameInAnotherCountryIsAccepted: expected:<DONE> but was:<DUPLICATE>`. The task's literal "compare names only, ignoring the country" has no form in this design (the country filter lives in the DAO query); reviewer 2 calls the substitution fair, reviewer 1 notes it is not the named mutation. Recorded as a deviation.
+  - extra: guard removed → 6 of 34 red (`expected:<DUPLICATE> but was:<DONE>`).
+- **Implementer verification:** compile 2433 / 1065 / 151; full `mvn -o -pl marlo-web -am test` 1425, 0 failures; Checkstyle delta 0 on all 9 `.java` incl. `T03DaoProbe.java` (it avoids `System.out` via a `PrintStream` on `FileDescriptor.out`; the committed `T02DaoProbe.java` still carries 2 `LoggingSystemOut` warnings); GPL on every new `.java`; hygiene clean; probe left 0 fixture rows.
+- **Not Done / Assumptions (Implementer, verbatim):**
+  - "**Behaviour:** `acceptPartnerRequest` now also throws `IllegalStateException` when the country has a null id (a case that cannot occur from Hibernate). A blank request name still locks the country and reads, and simply matches nothing."
+  - "**Tie-break:** when several institutions match, the lowest id is named so the message is stable."
+  - "**Probe fidelity:** the probe uses `MySQL8Dialect` and the application's JDBC flags, but not Hikari or the second-level cache."
+  - "**Test runs:** `mvn -am test` needs `marlo-web/target/classes` and the mapstruct `generated-sources/annotations` wiped before every run. An incremental second run fails with a mapstruct "error reading" error. The first full-suite attempt also failed once with a resource copy error and passed on retry."
+  - Budget and execution.md notes addressed to the Leader (below).
+  - **Leader adjudication:** assumptions only, no blocker, no owed item.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** Compile (classes and `generated-sources/annotations` wiped) exit 0, `Compiling 2433` / `1065` / `151`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1425, Failures: 0, Errors: 0, Skipped: 0`, `PartnerRequestManagerGuardTest` 34 / 0; probe → `isolation reported by the application's session: ISOLATION REPEATABLE-READ dialect=MySQL8Dialect`; same country `MATCH exactly one institution created for the name (found 1: [11953])`, `MATCH outcomes are one DONE and one DUPLICATE`, `MATCH OVERLAP: S1 began at 11:09:46.071, before S2 committed at 11:09:49.382`, `MATCH the second session's country lock was granted at 11:09:49.394, not before the first commit`; other country `MATCH two institutions created, one per country`, `MATCH neither session waited for the other`; `left behind: partner_requests=0 institutions=0`; `mismatches: 0`.
+- **Reviewer 1 (reliability + resilience): PASS.** "The guard sits where design.md § 7.3 puts it and does what it says. The probe shows the lock serializing two accepts for the same country into one DONE and one DUPLICATE, at REPEATABLE-READ, through the real manager. I found no spec violation." No lock cycle with `findForUpdate` or the office accept; `lockForUpdate` mirrors `findForUpdate`, no cascade; Disqualifier satisfied (caveat declared: thread-bound Hibernate sessions, not Spring `@Transactional`). **FALSIFIER-A VIEW:** counts as red; "(two institutions)" is a wrong prediction of how it fails, a spec fact to correct, no code change; the lock turns a deadlock into a clean DUPLICATE and keeps the guard correct under READ-COMMITTED.
+- **Reviewer 2 (risk + readability): PASS.** "The name normalization matches design § 7.3 step 3 exactly, and the guard tests cover every case tasks.md § T03 lists. The guard reads the copy's name and country, and those are what the insert uses. The DUPLICATE outcome carries the matched institution, nothing is written, and there is no way to override it."
+- **ADVISORY (4R, recorded, not tasks):**
+  - R1 Resilience — "Accepts for different countries do not wait on each other" (§ 7.3, R-6) may be false at index edges (analysis, not probed): if country c2 has no `institutions_locations` rows and sorts next to c1, both guard reads hold S on the same gap and both inserts target it → the falsifier-(a) deadlock across two countries; the first institution ever accepted in a country is that case. Suggests correcting § 7.3 / R-6 and making sure T04 turns the exception into a clean failure, not a 500 — see *Spec tensions*.
+  - R1 Reliability — `setLockMode("i", PESSIMISTIC_READ)` locks only the institution alias; works because `MySQL8Dialect` ignores the alias list. Suggest locking both aliases or whole-query `LockOptions`.
+  - R1 Reliability — `lockForUpdate`'s return value is ignored; a null would run the guard unserialized. One-line fail-closed suggested.
+  - R1 Reliability — an `Institution` already in the session (open-session-in-view) comes back as first loaded; name could be stale; low risk.
+  - R2 Risk — the HQL's `i.active` and country conditions are never shown failing (unit double applies them itself; the probe puts no inactive / other-country same-name row before the guard). Suggests an inactive same-name row in the probe.
+  - R2 Risk — no Unicode canonical normalization (composed vs decomposed "ó" do not match); spec does not ask for it (would need an amendment). `toLowerCase` is not full case folding; `\s` misses U+0085, U+001C–U+001F; U+200B not in `\p{Z}` — known gaps outside the spec wording.
+  - R2 Readability — `aBlankNameMatchesNothingAndRaisesNothing` asserts `DONE` for a null-name copy, but `institutions.name` is `not-null` (`Institutions.hbm.xml:19`); rename or assert only `!= DUPLICATE`.
+  - R2 Readability — multi-HQ test's "second row" is intent only (double uses a `HashSet`); add a comment. `InstitutionNames` could live outside `data.model`.
+- **runtime events:** none.
+
+**Spec tensions (lightest Pivot evidence — proposed to the owner at the T03 gate)**
+1. `tasks.md` T03 Falsifier (a) predicts "(two institutions)"; observed at REPEATABLE-READ: no duplicate, the loser deadlocks (`LockAcquisitionException`). The lock's value: a clean `DUPLICATE` instead of a deadlock, and correctness that does not depend on gap locks (READ-COMMITTED). DD-6 / P-18 conclusions stand.
+2. `design.md` § 7.3 "Accepts for different countries do not wait on each other" and R-6: reviewer 1's unprobed analysis says an empty or index-adjacent country can wait or deadlock with another country's accept.
+
+**Owner answer (2026-11-27, "está bien" to the Leader's recommendation): both amended, plus the budget rule.** Execute-time spec edits, made in the T03 commit, no approved requirement's meaning changed:
+- `tasks.md` T03 Falsifier (a): the observed red recorded in place of "(two institutions)".
+- `design.md` § 7.3 "Locks taken": the different-country sentence now says "usually", with the index-edge case ending as `failed`, retryable (analysis, not probed); new paragraph "Why the country lock, as observed".
+- `design.md` § 19 R-6 widened to the index-edge case, mitigation "the loser can retry; T04 confirms the exception reaches `failed`, not a 500"; R-1 marked closed (no Pivot).
+- `design.md` § 17 P-18 runtime half marked verified at T03; ledger count 37 verified, 0 `UNVERIFIED`.
+- `design.md` § 16 and `execution.md` § 1: probes counted outside the LOC tripwire.
+- `tasks.md` § 10 Definition of Done: "P-18 verified" ticked.
+- **Closure sweep:** forward `grep -n "two institutions\|do not$\|UNVERIFIED\|runtime half stays\|36 verified" requirements.md design.md tasks.md` → only the corrected texts remain (`tasks.md:140`, `design.md:197`, `:201`, `:360`); backward `grep -n "R-6\|§ 7.3\|P-18" requirements.md tasks.md design.md` → every citing site (tasks T03 refs, DoD, § 2 rows, § 18 D5, R-1) consistent with the amended text; `requirements.md` cites none of them. `git diff design.md tasks.md` removed lines: the old "do not wait" sentence, the old LOC row, the old ledger count, the old P-18 / R-1 / R-6 rows and the old falsifier (a) line — every removal intended.
+- **Carried to the next Reviewer brief (T04):** conformance to `design.md` § 7.3 and § 19 R-6 as amended 2026-11-27.
+
+**Forward pointers**
+- → **T04 brief** (`[advisory-grade]`): an accept can now end in a `LockAcquisitionException` (deadlock loser, tension 2); confirm the existing action-level exception handling maps it to the `failed` outcome / message, not a 500.
+
+**Decisions made:** falsifier (e) mutation substituted (above); 2 lens reviewers instead of one per lens. No spec edit yet (tensions pending owner).
+**Issues encountered:** mapstruct `generated-sources/annotations` must be wiped with `target/classes` for a reliable second run (also needed in the Leader re-run).
+**Running totals vs budget (design § 16, LOC raised to ~2,200):** tasks 3 / 8 · LOC ≈ 2,070 (T01 ≈ 510; T02 ≈ 730; T03 ≈ 826: main +133, tests +240, probes and README ≈ 453) / ~2,200 · review rounds 5 / 13 (T03: two parallel lens verdicts counted). **94 % of the raised LOC at 3 of 8 tasks.** Probes alone ≈ 950 LOC so far (not in the § 16 split); main Java ≈ 420 of ≈ 560. **The tripwire will fire inside T04 (size L)** — raised to the owner at this gate before T04 starts. **Owner decision at the gate: probes counted apart → tripwire LOC ≈ 1,120 / ~2,200 (main ≈ 420, tests ≈ 600, docs ≈ 100); probes ≈ 950 (separate line).**
+**Final verification:** PASS — compile, full suite, manager suite, two-session probe.
+
+_Next eligible: **T04** (depends on T02, T03) and **T06** (depends on T01)._

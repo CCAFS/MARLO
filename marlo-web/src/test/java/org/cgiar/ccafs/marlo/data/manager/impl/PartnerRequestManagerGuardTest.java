@@ -68,6 +68,10 @@ public class PartnerRequestManagerGuardTest {
 
   private Map<Long, PartnerRequest> table;
   private List<Long> locks;
+  private List<String> calls;
+  private List<Long> countryLocks;
+  private List<Long> headquartersQueries;
+  private List<ExistingInstitution> existingInstitutions;
   private List<PartnerRequest> savedRequests;
   private List<Institution> savedInstitutions;
   private List<InstitutionLocation> savedLocations;
@@ -83,6 +87,20 @@ public class PartnerRequestManagerGuardTest {
   private LocElement ghana;
   private InstitutionType university;
   private Institution officeInstitution;
+
+  /** An institution already in the database: its headquarters countries and its is_active flag are the fixture. */
+  private static final class ExistingInstitution {
+
+    private final Institution institution;
+    private final boolean active;
+    private final Set<Long> headquartersCountryIds;
+
+    private ExistingInstitution(Institution institution, boolean active, Set<Long> headquartersCountryIds) {
+      this.institution = institution;
+      this.active = active;
+      this.headquartersCountryIds = headquartersCountryIds;
+    }
+  }
 
   private static <T> T answering(Class<T> type, Map<String, Function<Object[], Object>> answers) {
     return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (proxy, method, args) -> {
@@ -166,6 +184,10 @@ public class PartnerRequestManagerGuardTest {
   public void setUp() {
     this.table = new HashMap<>();
     this.locks = new ArrayList<>();
+    this.calls = new ArrayList<>();
+    this.countryLocks = new ArrayList<>();
+    this.headquartersQueries = new ArrayList<>();
+    this.existingInstitutions = new ArrayList<>();
     this.savedRequests = new ArrayList<>();
     this.savedInstitutions = new ArrayList<>();
     this.savedLocations = new ArrayList<>();
@@ -200,6 +222,7 @@ public class PartnerRequestManagerGuardTest {
     Map<String, Function<Object[], Object>> requestDao = new HashMap<>();
     requestDao.put("findForUpdate", args -> {
       this.locks.add((Long) args[0]);
+      this.calls.add("findForUpdate:" + args[0]);
       return this.table.get(args[0]);
     });
     requestDao.put("findPendingForReview", args -> {
@@ -212,8 +235,22 @@ public class PartnerRequestManagerGuardTest {
     });
     Map<String, Function<Object[], Object>> institutionDao = new HashMap<>();
     institutionDao.put("save", args -> {
+      this.calls.add("saveInstitution");
       this.savedInstitutions.add((Institution) args[0]);
       return args[0];
+    });
+    // The query contract of InstitutionDAO.findActiveHeadquarteredIn: active institutions with a headquarters row in
+    // the asked country. The double filters the fixture by the argument it receives.
+    institutionDao.put("findActiveHeadquarteredIn", args -> {
+      this.calls.add("findActiveHeadquarteredIn:" + args[0]);
+      this.headquartersQueries.add((Long) args[0]);
+      List<Institution> found = new ArrayList<>();
+      for (ExistingInstitution existing : this.existingInstitutions) {
+        if (existing.active && existing.headquartersCountryIds.contains(args[0])) {
+          found.add(existing.institution);
+        }
+      }
+      return found;
     });
     Map<String, Function<Object[], Object>> locationDao = new HashMap<>();
     locationDao.put("save", args -> {
@@ -233,6 +270,11 @@ public class PartnerRequestManagerGuardTest {
       return type;
     });
     Map<String, Function<Object[], Object>> locDao = new HashMap<>();
+    locDao.put("lockForUpdate", args -> {
+      this.calls.add("lockForUpdate:" + args[0]);
+      this.countryLocks.add((Long) args[0]);
+      return null;
+    });
     locDao.put("findISOCode", args -> {
       assertEquals("the ISO code the manager looked up", "GH", args[0]);
       return this.ghana;
@@ -295,6 +337,8 @@ public class PartnerRequestManagerGuardTest {
     assertTrue("the office row was changed", office.isActive());
     assertNull(office.getAcepted());
     assertEquals(Arrays.asList(99L, ORIGINAL_ID, 34L, 31L, 32L, 33L), this.locks);
+    assertTrue("a refused request locks no country", this.countryLocks.isEmpty());
+    assertTrue("a refused request reads no institution", this.headquartersQueries.isEmpty());
   }
 
   @Test
@@ -318,6 +362,7 @@ public class PartnerRequestManagerGuardTest {
       assertNothingWritten();
       assertTrue(this.copy.isActive());
       assertNull(this.copy.getAcepted());
+      assertTrue("no country is locked", this.countryLocks.isEmpty());
     }
   }
 
@@ -335,6 +380,118 @@ public class PartnerRequestManagerGuardTest {
         assertNull(this.copy.getAcepted());
       }
     }
+  }
+
+  // ---- accept partner: duplicate guard (CHG-PARTUNIT-001 FN-006, FN-007, OPS-002, NF-002, design 7.3) ----
+
+  private ExistingInstitution existing(long id, String name, boolean active, long... headquartersCountryIds) {
+    Institution institution = institution(id);
+    institution.setName(name);
+    Set<Long> countries = new HashSet<>();
+    for (long countryId : headquartersCountryIds) {
+      countries.add(countryId);
+    }
+    ExistingInstitution existing = new ExistingInstitution(institution, active, countries);
+    this.existingInstitutions.add(existing);
+    return existing;
+  }
+
+  @Test
+  public void acceptLocksTheCountryThenReadsThenWrites() {
+    this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Arrays.asList("findForUpdate:" + COPY_ID, "lockForUpdate:110", "findActiveHeadquarteredIn:110",
+      "saveInstitution"), this.calls);
+  }
+
+  @Test
+  public void aSameNameInTheSameCountryIsRefusedAndNothingIsWritten() {
+    ExistingInstitution match = this.existing(700L, "EDITED  name ", true, 110L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DUPLICATE, outcome.getStatus());
+    assertSame("the outcome names the existing institution", match.institution, outcome.getInstitution());
+    assertSame(this.copy, outcome.getRequest());
+    assertFalse("a refusal is not notified", outcome.isNotifiable());
+    assertNothingWritten();
+    assertTrue("the copy stays pending", this.copy.isActive());
+    assertNull(this.copy.getAcepted());
+    assertNull(this.copy.getInstitution());
+    assertTrue("the original is untouched", this.original.isActive());
+    assertEquals(Arrays.asList("findForUpdate:" + COPY_ID, "lockForUpdate:110", "findActiveHeadquarteredIn:110"),
+      this.calls);
+  }
+
+  @Test
+  public void aSameNameInAnotherCountryIsAccepted() {
+    // The original request names Ghana (111), the copy Kenya (110): the guard must ask about the copy's country.
+    this.existing(700L, "Edited Name", true, 111L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DONE, outcome.getStatus());
+    assertEquals(Arrays.asList(110L), this.headquartersQueries);
+    assertEquals(Arrays.asList(110L), this.countryLocks);
+    assertEquals(1, this.savedInstitutions.size());
+  }
+
+  @Test
+  public void anInactiveMatchIsNotAnObstacle() {
+    this.existing(700L, "Edited Name", false, 110L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DONE, outcome.getStatus());
+    assertEquals("the query is asked for the request's country", Arrays.asList(110L), this.headquartersQueries);
+    assertEquals(1, this.savedInstitutions.size());
+  }
+
+  @Test
+  public void aSecondHeadquartersRowOfTheInstitutionMatches() {
+    ExistingInstitution match = this.existing(700L, "Edited Name", true, 111L, 110L);
+    this.existing(701L, "Edited Name", true, 111L, 112L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DUPLICATE, outcome.getStatus());
+    assertSame(match.institution, outcome.getInstitution());
+    assertNothingWritten();
+  }
+
+  @Test
+  public void aDifferentSpellingOrAccentIsNotADuplicate() {
+    this.copy.setPartnerName("Asociaci" + String.valueOf((char) 0x00F3) + "n Nacional");
+    this.existing(700L, "Asociacion Nacional", true, 110L);
+    this.existing(701L, "Edited Name", true, 110L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DONE, outcome.getStatus());
+    assertEquals(1, this.savedInstitutions.size());
+  }
+
+  @Test
+  public void theLowestIdIsNamedWhenSeveralMatch() {
+    this.existing(705L, "Edited Name", true, 110L);
+    ExistingInstitution lowest = this.existing(702L, "edited name", true, 110L);
+    this.existing(709L, "Edited Name", true, 110L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DUPLICATE, outcome.getStatus());
+    assertSame(lowest.institution, outcome.getInstitution());
+  }
+
+  @Test
+  public void aBlankNameMatchesNothingAndRaisesNothing() {
+    this.copy.setPartnerName(null);
+    this.existing(700L, null, true, 110L);
+    this.existing(701L, "   ", true, 110L);
+
+    PartnerRequestOutcome outcome = this.manager.acceptPartnerRequest(COPY_ID, APPROVER, ANY);
+
+    assertEquals(Status.DONE, outcome.getStatus());
   }
 
   // ---- reject partner (FN-006) ----

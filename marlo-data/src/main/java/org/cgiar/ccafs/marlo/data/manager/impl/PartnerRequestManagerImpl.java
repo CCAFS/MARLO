@@ -24,6 +24,7 @@ import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Institution;
 import org.cgiar.ccafs.marlo.data.model.InstitutionLocation;
+import org.cgiar.ccafs.marlo.data.model.InstitutionNames;
 import org.cgiar.ccafs.marlo.data.model.InstitutionType;
 import org.cgiar.ccafs.marlo.data.model.LocElement;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
@@ -120,9 +121,14 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
     if (refusal != null) {
       return refusal;
     }
-    if (copy.getInstitutionType() == null || copy.getLocElement() == null) {
+    if (copy.getInstitutionType() == null || copy.getLocElement() == null || copy.getLocElement().getId() == null) {
       // A request without a type or a country cannot become an institution: fail before anything is written.
       throw new IllegalStateException("Partner request " + requestId + " has no institution type or country.");
+    }
+    Institution existing = this.findDuplicate(copy);
+    if (existing != null) {
+      // Nothing was written and the copy stays pending: the reviewer edits the request or rejects it (FN-006, FN-007).
+      return new PartnerRequestOutcome(requestId, Status.DUPLICATE, copy, existing);
     }
     // The institution is built from the copy, which the superadmin may have edited, never from the original.
     Institution institution = new Institution();
@@ -231,6 +237,27 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
     return partnerRequestDAO.find(partnerRequestID);
   }
 
+  /**
+   * The active institution that already has the request's name and a headquarters in the request's country, or null.
+   * Takes the country row lock first, so a concurrent accept for the same country waits here and then reads this
+   * accept's institution (design 7.3, DD-6). When several match, the lowest id is named, so the message is stable.
+   */
+  private Institution findDuplicate(PartnerRequest copy) {
+    long countryId = copy.getLocElement().getId().longValue();
+    this.locElementDAO.lockForUpdate(countryId);
+    List<Institution> candidates = this.institutionDAO.findActiveHeadquarteredIn(countryId);
+    Institution match = null;
+    if (candidates != null) {
+      for (Institution candidate : candidates) {
+        if (candidate != null && InstitutionNames.sameName(copy.getPartnerName(), candidate.getName())
+          && (match == null || idOf(candidate) < idOf(match))) {
+          match = candidate;
+        }
+      }
+    }
+    return match;
+  }
+
   private static List<Long> ascending(List<Long> ids) {
     TreeSet<Long> sorted = new TreeSet<>();
     if (ids != null) {
@@ -241,6 +268,10 @@ public class PartnerRequestManagerImpl implements PartnerRequestManager {
       }
     }
     return new ArrayList<>(sorted);
+  }
+
+  private static long idOf(Institution institution) {
+    return institution.getId() == null ? Long.MAX_VALUE : institution.getId().longValue();
   }
 
   private static boolean isFilled(String value) {

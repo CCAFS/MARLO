@@ -122,7 +122,7 @@
 
 ### CHG-PARTUNIT-001-T03 — Duplicate guard (settles P-18 first)
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T02 · **Module:** marlo-data
+- **Status:** [x] · **Size:** M · **Depends on:** T02 · **Module:** marlo-data
 - **Requirements:** FN-006 and its AC (normalization cases; BUT other country; AND inactive; AND IT MUST NOT offer override); FN-007; OPS-002 (data part: the outcome carries the matched institution); NF-002 (one institution per accept under concurrent clicks still holds).
 - **Design refs:** § 7.3, DD-6, P-15, P-16, P-17, P-18, P-19, J-15, J-18, J-23, J-24, R-1, R-6.
 - **Scope:**
@@ -137,7 +137,7 @@
   - Call order asserted on the recording doubles: `findForUpdate` → `lockForUpdate(countryId)` → `findActiveHeadquarteredIn(countryId)` → `save`.
 - **Verification:** the probe (red without lock, green with); the suites; compile gate.
 - **Falsifier:**
-  - (a) Remove the country lock → probe red (two institutions).
+  - (a) Remove the country lock → probe red. *Corrected at execution (owner-approved 2026-11-27):* at REPEATABLE-READ the red is not two institutions but a deadlock — one session ends in `LockAcquisitionException` instead of a clean `DUPLICATE`; under READ-COMMITTED it would be two institutions (design § 7.3, "Why the country lock").
   - (b) Rewrite the query as `EXISTS` / subquery → probe red (snapshot read), per J-15.
   - (c) Use `String.trim()` + `\\s+` only → the NBSP case red.
   - (d) Compare without lower-casing → the case-difference case red.
@@ -366,7 +366,7 @@ admin reaches the routes through the UI. PR descriptions follow `cognitive-doc-d
 
 - [ ] All acceptance criteria verified (suites + T08 evidence, owner-confirmed screenshots).
 - [ ] Compile gate, Checkstyle delta 0, full suite with `-am` green.
-- [ ] P-18 verified by the T03 probe (or the Pivot resolved with the owner).
+- [x] P-18 verified by the T03 probe (or the Pivot resolved with the owner).
 - [ ] Docs updated (T08).
 - [ ] Each task marked done with verification notes in `execution.md`.
 - [ ] Merged to `staging`.

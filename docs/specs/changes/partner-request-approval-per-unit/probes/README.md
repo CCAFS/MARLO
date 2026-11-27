@@ -32,3 +32,20 @@ inspector counts the SQL each call issues, which is how "an empty scope runs no 
 | `t02-falsifier-d-empty-scope-lists-everything.out` | Falsifier (d): the empty-scope branch runs the "any" query instead of returning an empty list -> the `empty` scope lists every fixture row and issues 1 statement |
 | `t02-falsifier-e-drop-is-active.out` | Extra: `pr.is_active = 1` removed from the row filter -> inactive rows are listed (the baseline in that file is itself polluted, which is the point) |
 
+
+## T03 -- the duplicate guard under two concurrent accepts (P-18, D5)
+
+Two threads, each with its own Hibernate session and transaction (dialect `MySQL8Dialect`, as the application applies it),
+call the **real** `PartnerRequestManagerImpl.acceptPartnerRequest` with the real DAOs for two different requests with
+the same name. After the guard read each session is held at a barrier for at most 3 s, so that both have read before
+either writes whenever the code allows it. Every event is logged with a timestamp. A mutation of the shipped code is
+compiled into a directory passed as `PROBE_OVERLAY` (put in front of `marlo-data/target/classes`), so the shipped tree
+is never touched.
+
+| File | What it is |
+|---|---|
+| `t03-duplicate-probe.py` | Orchestrator. Scenarios `same-country` (Kenya, Kenya) and `other-country` (Kenya, Ghana); fixture rows marked `request_source = 'PROBE-T03'` and institutions named `PROBE-T03 ...`, all deleted at the end; refuses unless `SELECT DATABASE()` is `partunit_probe`. Run: `PROBE_MYSQL='<mysql client command with a defaults file>' PROBE_CP="$(cat <classpath file>)" [PROBE_OVERLAY=<dir>] python3 -I t03-duplicate-probe.py` |
+| `T03DaoProbe.java` | The Java side: the two sessions, the timestamped event log, the isolation level the session reports, the SQL of the country lock and the guard read |
+| `t03-green-baseline.out`, `t03-green-after-restore.out` | Shipped code: one institution, the second session waits for the country lock, then returns `DUPLICATE` naming the first's institution; Kenya and Ghana do not wait on each other |
+| `t03-falsifier-a-no-country-lock.out` | (a) the country lock removed: both sessions read, both insert, InnoDB reports a deadlock (shared gap locks of the two guard reads block each other's insert) and one session fails with `LockAcquisitionException` instead of `DUPLICATE`. No second institution is written at REPEATABLE-READ |
+| `t03-falsifier-b-exists-subquery.out` | (b) the query rewritten as `EXISTS`, country lock kept: the subquery reads the snapshot, the second session does not see the first's committed headquarters row and a second institution is created |
