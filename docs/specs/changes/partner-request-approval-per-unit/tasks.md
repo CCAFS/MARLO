@@ -37,10 +37,10 @@
 
 ## 2. Pre-flight Checklist
 
-- [ ] `requirements.md`, `design.md` approved; `judgment.md` = APPROVED.
-- [ ] On `revive-local-partner-request-approval`, clean tree apart from this spec folder.
-- [ ] Spec documents committed with `[SPEC:changes/partner-request-approval-per-unit]` (`marlo-commit`; ask before committing).
-- [ ] Throwaway DB copy created (T01, first step).
+- [x] `requirements.md`, `design.md` approved; `judgment.md` = APPROVED.
+- [x] On `revive-local-partner-request-approval`, clean tree apart from this spec folder.
+- [x] Spec documents committed with `[SPEC:changes/partner-request-approval-per-unit]` (`marlo-commit`; ask before committing).
+- [x] Throwaway DB copy created (T01, first step).
 
 ## 3. Task List
 
@@ -271,7 +271,7 @@
 
 ### CHG-PARTUNIT-001-T08 — Live proof on a throwaway DB, and the docs
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01–T07 · **Module:** — (local stack, docs)
+- **Status:** [~] (all evidence in, PASS; owner HITL confirmation of the screenshots pending) · **Size:** M · **Depends on:** T01–T07 · **Module:** — (local stack, docs)
 - **Requirements:** every AC with a live or visual part: FN-001, FN-002/003, FN-004/005, FN-006/007, FN-009, FN-011, SEC-001 (both), SEC-003, SEC-004, SEC-005, UI-001…UI-004, RM-001; D7 config load; D8.
 - **Design refs:** § 18 gate map (D7, D8), § 15, P-30, P-35.
 - **Scope (steps, each with a screenshot or log excerpt in `execution.md`):**
@@ -365,8 +365,8 @@ admin reaches the routes through the UI. PR descriptions follow `cognitive-doc-d
 ## 10. Definition of Done
 
 - [ ] All acceptance criteria verified (suites + T08 evidence, owner-confirmed screenshots).
-- [ ] Compile gate, Checkstyle delta 0, full suite with `-am` green.
+- [x] Compile gate, Checkstyle delta 0, full suite with `-am` green.
 - [x] P-18 verified by the T03 probe (or the Pivot resolved with the owner).
-- [ ] Docs updated (T08).
+- [x] Docs updated (T08).
 - [ ] Each task marked done with verification notes in `execution.md`.
 - [ ] Merged to `staging`.

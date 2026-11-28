@@ -49,3 +49,48 @@ is never touched.
 | `t03-green-baseline.out`, `t03-green-after-restore.out` | Shipped code: one institution, the second session waits for the country lock, then returns `DUPLICATE` naming the first's institution; Kenya and Ghana do not wait on each other |
 | `t03-falsifier-a-no-country-lock.out` | (a) the country lock removed: both sessions read, both insert, InnoDB reports a deadlock (shared gap locks of the two guard reads block each other's insert) and one session fails with `LockAcquisitionException` instead of `DUPLICATE`. No second institution is written at REPEATABLE-READ |
 | `t03-falsifier-b-exists-subquery.out` | (b) the query rewritten as `EXISTS`, country lock kept: the subquery reads the snapshot, the second session does not see the first's committed headquarters row and a second institution is created |
+
+
+## T08 -- live proof on `partunit_probe` (the running application, not a unit test)
+
+MARLO ran from `scripts/run-marlo-java17.sh` with `marlo-dev.properties` pointing at `partunit_probe` (restored to the
+original after the run). Browser steps: Playwright, 1280 px, driven after the page JS initialised. HTTP steps: the
+scripts below, which refuse unless `SELECT DATABASE()` is `partunit_probe`. To re-run a script, copy `t08-lib.py` to
+`lib.py` next to it, and put a shell wrapper named `m` there that runs the mysql client with a defaults file (credentials
+never in the command line). Step 5 runs as `probe-t08-dm45b`, which `t08-setup.sql` does not create: the file records it as a
+commented replacement block reconstructed from the DB state (the sibling `probe-t08-dm45` was deactivated; why was not
+recorded), so a fresh re-run must apply that block first. Step 4's "step 4b" pointer was never backed by a run. Marked rows: users `probe-t08-*@example.invalid`, requests `PROBE-T08`, names `T08 probe*`.
+
+| Step | Result | Evidence |
+|---|---|---|
+| Setup | users, requests, offices, MARLO mode for 45 | `t08-setup.sql`, `t08-fixtures.py`, `t08-fixtures-47b.py` (fresh unit-47 rows for the falsifier's green repeat), `t08-ids.json` |
+| 1 Config loads, four JSON routes answer | PASS | `t08-s1-routes-config.out`, again on the rebuilt server `t08-s1-routes-config-after-restore.out` |
+| 2 Render probe (`A <b>B</b>` shown as text; both shells parse) | PASS | `t08-s2-duplicate-markup-as-text-1280.png`; text in `t08-s2-s3-s7-decisions.out` |
+| 3 CRP-Admin of 45: menu, list of 45 only, accept, reject, edit, accept offices, reject offices, all on the admin route | PASS | `t08-s3-admin45-list-1280.png`, `t08-s3-accept-confirm-1280.png`, `t08-s3-after-accept-1280.png`, `t08-s3-reject-dialog-1280.png`, `t08-s3-edit-form-1280.png`, `t08-s3-after-offices-1280.png`, `t08-s2-s3-s7-decisions.out` |
+| 4 Crafted POST for 47 as admin of 45 | PASS (green); falsifier red then green | `t08-s4-crafted-47-refused.out`; red `t08-s4-falsifier-red-scope-any.out` with `t08-s4-falsifier-mutation.patch`; green `t08-s4-falsifier-green-after-restore.out` |
+| 5 DM-only user, plus the `addPartner.do?requestID=abc` amendment | PASS | `t08-s5-dm-only.out`; persona measured by SELECT in `t08-s5-dm-persona.out` (user `probe-t08-dm45b`: one active membership in 45, role DM only, no CRP-Admin, only `crp:{0}:admin:canAcess`) |
+| 6 Superadmin: global list, chips, unit filter, mixed office group, decides 47 | PASS | `t08-s6-superadmin.out`, `t08-s6-superadmin-global-list-1280.png`, `t08-s6-superadmin-filter-47-1280.png` |
+| 7 Duplicate refused with the message | PASS | `t08-s7-duplicate-refused-1280.png`, `t08-s2-s3-s7-decisions.out` |
+| 8 Alerts (mail log) | PASS | `t08-s8-alerts-unit45.out`, `t08-s8-alerts-unit47.out` |
+| 9 CLARISA mode hides the entry after re-login | PASS | `t08-s9-clarisa-mode-entry-hidden.out` (script `t08-s9-s10.py`) |
+| 10 `crp_admin_active=false`: no entry, alert to support only | PASS | `t08-s10-admin-area-off.out` (script `t08-s9-s10.py`) |
+| SEC-005 GET on every decision route | PASS | `t08-sec005-get-nothing-written.out` |
+| Defect found by the live run | fixed under T07 rework `3944ce7b1c` | `t08-defect-1-macro-parse.patch` (a `/>` that must be `/]` in `institutionRequestMacro.ftl`; the pin tests were text-only and never parsed the macro) |
+
+**Falsifier (step 4).** `BaseAction.buildReviewerScope` returned `ReviewerScope.any()` for everyone (patch file above),
+rebuilt and restarted: the admin of 45 rejected a unit-47 request (`outcome: done`), accepted a unit-47 office request,
+fingerprint `CHANGED`, no WARN. The file was restored (`git diff` empty), rebuilt and restarted: all five decisions for
+unit 47 answer `notAuthorized`, fingerprint unchanged, five WARN lines. The mutation was never committed.
+
+**Observations, not defects of this spec.**
+- A GET without parameters on `editPartnerRequest.do` logs an ERROR ("could not read the posted fields of request
+  null") before the non-POST refusal; the stack names the reviewer interceptor only as a frame. Pre-existing behaviour.
+- The "403" result is rendered with HTTP 200 and the "Forbidden!" page (design P-37).
+- In CLARISA mode the entry is hidden, but the admin route typed by hand still lists the unit's pending requests
+  (step 9). That matches the documented FN-009 leftover behaviour.
+- Step 8's first line in `t08-live-probe.py` lists administrators by SQL without `crp_admin_active`; step 10 prints the
+  admin-area-honouring count (0) separately.
+- Accepting two office requests for the same country in one batch closes the second as `acepted=0` with "location
+  already exists" (existing `SKIPPED_EXISTING` behaviour).
+
+**Owner confirmation (HITL) of the screenshots is pending** and is not part of this evidence.
