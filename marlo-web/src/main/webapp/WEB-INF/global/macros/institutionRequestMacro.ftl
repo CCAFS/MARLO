@@ -46,7 +46,7 @@
 
 [#-- Unit chip of a card; nothing for a request without a unit --]
 [#macro unitChip unit=""]
-  [#if unit?has_content]<span class="prq-badge prq-badge--unit"><span class="sr-only">[@s.text name="marloRequestInstitution.ui.unit" />: </span>${unit}</span>[/#if]
+  [#if unit?has_content]<span class="prq-badge prq-badge--unit"><span class="sr-only">[@s.text name="marloRequestInstitution.ui.unit" /]: </span>${unit}</span>[/#if]
 [/#macro]
 
 [#-- Who asked, from where and when: shared by the partner and the office cards --]
