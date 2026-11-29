@@ -671,12 +671,15 @@
   color: var(--dlf-brand-dark);
   cursor: pointer;
 }
+/* projectStudy.js reads the clicked element's parent: a click on the icon must land on the button */
+.dlf .ocf-addRow > * { pointer-events: none; }
 .dlf .ocf-addRow:hover,
 .dlf .ocf-addRow:focus { border-color: var(--dlf-brand); background: var(--dlf-info-hover); color: var(--dlf-brand-dark); }
 
 /* Remove a row: the design's red trash (references, quantifications); list rows keep deliverableForm.css's x */
 .dlf .ocf-general .multiInput.references > .removeElement.removeIcon,
-.dlf .ocf-general .quantification .removeElement.removeIcon {
+.dlf .ocf-general .quantification .removeElement.removeIcon,
+.dlf .ocf-comms .removeElement.ocf-trash {
   position: static;
   float: none;
   flex: none;
@@ -689,7 +692,8 @@
   cursor: pointer;
 }
 .dlf .ocf-general .multiInput.references > .removeElement.removeIcon:hover,
-.dlf .ocf-general .quantification .removeElement.removeIcon:hover { background-color: var(--dlf-danger-bg); }
+.dlf .ocf-general .quantification .removeElement.removeIcon:hover,
+.dlf .ocf-comms .removeElement.ocf-trash:hover { background-color: var(--dlf-danger-bg); }
 
 /* References: the legacy free-text field shows only for old records that still have one */
 .dlf .ocf-general .ocf-refs__legacy:not(:has(textarea, p)) { display: none; }
@@ -976,6 +980,77 @@
 .dlf .ocf-cgiar .ocf-area__targets#innerCheckbox { margin: 0; padding: 0 12px 12px 38px; }
 .dlf .ocf-cgiar .ocf-area__targets > * + * { margin-top: 5px; }
 
+/* Empty rows (references, quantifications): they are not saved; one click removes them */
+.dlf .ocf-blank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #F3DCAE;
+  border-radius: 8px;
+  background: #FDF3E4;
+  font: 500 12.5px/1.45 Figtree, sans-serif;
+  color: #8A5A00;
+}
+.dlf .ocf-blank[hidden] { display: none; }
+.dlf .ocf-blank__text { flex: 1; min-width: 0; text-wrap: pretty; }
+.dlf .ocf-blank__clean {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #E6C98E;
+  border-radius: 7px;
+  background: #fff;
+  font: 600 12.5px Figtree, sans-serif;
+  color: #8A5A00;
+  cursor: pointer;
+}
+.dlf .ocf-blank__clean:hover,
+.dlf .ocf-blank__clean:focus-visible { border-color: #8A5A00; }
+
+/* ══════════ Communications (studiesTemplates.ftl oicrCommunications) ══════════ */
+.dlf .ocf-comms #sec-links,
+.dlf .ocf-comms #sec-pubs { gap: 10px; }
+.dlf .ocf-comms #dlf-partners { gap: 14px; }
+.dlf .ocf-comms .ocf-label { margin: 0; }
+.dlf .ocf-comms .ocf-hint { margin: 0; }
+.dlf .ocf-comms .ocf-more { margin: 0; }
+.dlf .ocf-comms .linksBlock,
+.dlf .ocf-comms .publicationsBlock { margin: 0; }
+.dlf .ocf-comms .linksList,
+.dlf .ocf-comms .publicationsList { display: flex; flex-direction: column; gap: 8px; }
+.dlf .ocf-comms .linksList:empty { display: none; }
+.dlf .ocf-comms .linksList:empty + .ocf-addRow { margin-top: 0; }
+.dlf .ocf-comms .ocf-trash { border: 0; }
+.dlf .ocf-comms .input.fieldReference,
+.dlf .ocf-comms .form-group { margin: 0; }
+.dlf .ocf-comms .feedback-flex-items:empty,
+.dlf .ocf-comms .ocf-link .commentNumberContainer,
+.dlf .ocf-comms .ocf-pub .commentNumberContainer { display: none; }
+.dlf .ocf-link__index { flex: none; width: 22px; font: 600 13px/36px Figtree, sans-serif; color: #4B5563; }
+/* Links: index, the link (and its trimmed note), the trash */
+.dlf .ocf-link { display: flex; align-items: flex-start; gap: 10px; margin: 0; }
+.dlf .ocf-link__field { flex: 1; min-width: 0; }
+.dlf .ocf-link__field input.form-control { height: 36px; font-size: 13px; }
+.dlf .ocf-link > .ocf-trash { margin-top: 4px; }
+.dlf.is-readonly .ocf-link__index { line-height: 1.55; }
+.dlf .ocf-trimmed { display: block; margin-top: 4px; font: 500 12px Figtree, sans-serif; color: #8A5A00; }
+.dlf .ocf-trimmed[hidden] { display: none; }
+/* Publications: index, name, position, affiliation, the trash */
+.dlf .ocf-pubs__head,
+.dlf .ocf-pub { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 28px; gap: 10px; align-items: center; margin: 0; }
+.dlf .ocf-pubs__head { font: 600 11px Figtree, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--dlf-muted); }
+.dlf .ocf-pubs__head[hidden] { display: none; }
+.dlf .ocf-pub .ocf-link__index { line-height: 34px; }
+.dlf .ocf-pub__field { min-width: 0; }
+.dlf .ocf-pub__field input.form-control { height: 34px; font-size: 13px; }
+.dlf .ocf-pubs__blank { margin-top: 8px !important; }
+/* Contact person: the deliverable form's partner block (#dlf-partners), introduced by the design's question */
+.dlf .ocf-contact__intro { display: flex; flex-direction: column; gap: 3px; }
+.dlf .ocf-contact__label { margin: 0; font: 600 13px/1.4 Figtree, sans-serif; color: var(--dlf-ink); }
+.dlf .ocf-comms .projectExpectedStudyPartners { margin: 0; }
+
 @media (max-width: 991px) {
   .dlf .ocf-cards,
   .dlf .ocf-twoCols,
@@ -986,6 +1061,10 @@
   .dlf .ocf-contrib > .dlf-field { display: block; grid-row: auto; }
   .dlf .ocf-levers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dlf .ocf-lever__cols { grid-template-columns: minmax(0, 1fr); }
+  .dlf .ocf-pubs__head { display: none; }
+  .dlf .ocf-pub { grid-template-columns: 22px minmax(0, 1fr) 28px; }
+  .dlf .ocf-pub__field { grid-column: 2; }
+  .dlf .ocf-pub > .ocf-trash { grid-column: 3; grid-row: 1; }
 }
 
 @media (max-width: 767px) {

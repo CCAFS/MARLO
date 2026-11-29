@@ -378,6 +378,109 @@ $(document).ready(function() {
     refreshSdgSummary();
   }
 
+  // ---- Empty rows: the server drops them on save (ProjectExpectedStudiesAction.dropBlankRows); say so here ----
+  function isBlank(value) {
+    return !$.trim(value || '');
+  }
+  function liveRows($rows) {
+    return $rows.filter(function() {
+      var named = $(this).find('[name]').first().attr('name') || '';
+      return named.indexOf('_TEMPLATE_') !== 0;
+    });
+  }
+  var blankRules = {
+    refs: {
+      rows: function() {
+        return liveRows($root.find('.ocf-refs .referenceList > .multiInput'));
+      },
+      blank: function($row) {
+        return isBlank($row.find('[name$=".reference"]').val()) && isBlank($row.find('[name$=".link"]').val());
+      },
+      remove: '.removeElement'
+    },
+    quant: {
+      rows: function() {
+        return liveRows($root.find('.quantificationsList > .quantification'));
+      },
+      blank: function($row) {
+        var type = $row.find('[name$="quantificationType.id"]').val();
+        var number = $.trim($row.find('[name$=".number"]').val() || '');
+        return (!type || type === '-1') && (!number || Number(number) === 0)
+          && isBlank($row.find('[name$=".targetUnit"]').val()) && isBlank($row.find('[name$=".comments"]').val());
+      },
+      remove: '.removeQuantification'
+    }
+  };
+  function plural($el, attrOne, attrMany, count) {
+    return $el.attr(count === 1 ? attrOne : attrMany).replace('{0}', count);
+  }
+  function refreshBlank() {
+    $root.find('[data-ocf-blank]').each(function() {
+      var rule = blankRules[$(this).attr('data-ocf-blank')];
+      var count = rule.rows().filter(function() {
+        return rule.blank($(this));
+      }).length;
+      $(this).prop('hidden', count === 0);
+      if(count) {
+        $(this).find('.ocf-blank__text').text(plural($(this), 'data-one', 'data-many', count));
+        $(this).find('[data-ocf-blank-clean]').text(plural($(this), 'data-clean-one', 'data-clean-many', count));
+      }
+    });
+    var $pubNote = $root.find('[data-ocf-pubs-blank]');
+    if($pubNote.length) {
+      var pubBlank = liveRows($root.find('.publicationsList > .studyPublication')).filter(function() {
+        return $(this).find('input[type!="hidden"]').filter(function() {
+          return !isBlank(this.value);
+        }).length === 0;
+      }).length;
+      $pubNote.prop('hidden', pubBlank === 0).text(pubBlank ? plural($pubNote, 'data-one', 'data-many', pubBlank) : '');
+    }
+  }
+  // One click removes every empty row through the list's own remove button (it reindexes the rest)
+  $root.on('click', '[data-ocf-blank-clean]', function() {
+    var rule = blankRules[$(this).closest('[data-ocf-blank]').attr('data-ocf-blank')];
+    rule.rows().filter(function() {
+      return rule.blank($(this));
+    }).each(function() {
+      $(this).find(rule.remove).first().trigger('click');
+    });
+    setTimeout(refreshBlank, 700);
+  });
+
+  // ---- Links (references, communications): spaces around a link are trimmed when saved ----
+  function refreshTrimmed(input) {
+    var $field = $(input).closest('.ocf-link__field, .multiInput > span');
+    var $note = $field.find('[data-ocf-trimmed]');
+    if(!$note.length && $(input).closest('.multiInput').length) {
+      $note = $root.find('.ocf-link [data-ocf-trimmed], #studyLink-template [data-ocf-trimmed]').first().clone()
+        .appendTo($field);
+    }
+    var value = input.value || '';
+    $note.prop('hidden', !$.trim(value) || value === $.trim(value));
+  }
+  var linkInputs = '.ocf-link input[name$=".link"], .ocf-refs .multiInput input[name$=".link"]';
+  $root.on('input change', linkInputs, function() {
+    refreshTrimmed(this);
+  });
+  $root.on('input change', '.ocf-refs, .quantificationsList, .publicationsList', function() {
+    refreshBlank();
+  });
+  $root.find('.ocf-refs .referenceList, .quantificationsList, .publicationsList').each(function() {
+    if(window.MutationObserver) {
+      new MutationObserver(function() {
+        setTimeout(refreshBlank, 0);
+      }).observe(this, {
+        childList: true
+      });
+    }
+  });
+  $root.find(linkInputs).each(function() {
+    refreshTrimmed(this);
+  });
+  // projectStudy.js adds a first empty link and author row a second after load
+  setTimeout(refreshBlank, 1500);
+  refreshBlank();
+
   // ---- Save bar: jump to the first tab with fields to fix ----
   $root.on('click', '[data-ocf-issues]', function() {
     var $tab = $root.find('[data-ocf-tab]').filter(function() {

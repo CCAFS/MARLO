@@ -8,14 +8,14 @@
   "${baseUrlCdn}/crp/js/feedback/feedbackAutoImplementation.js?20260929",
   [#-- A2-2743: the shared form redesign script (save bar state) and what the OICR form adds --]
   "${baseUrlMedia}/js/projects/deliverables/deliverableFormRedesign.js?20261105",
-  "${baseUrlMedia}/js/projects/oicrForm.js?20261129"
+  "${baseUrlMedia}/js/projects/oicrForm.js?20261129-1"
   ]
 /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/projectStudies.css?20230106",
   [#-- A2-2743: the deliverable form redesign (.dlf) plus what the OICR form adds (.ocf) --]
   "${baseUrl}/crp/css/projects/deliverableForm.css?20261105-1",
-  "${baseUrlMedia}/css/projects/oicrForm.css?20261129-1"
+  "${baseUrlMedia}/css/projects/oicrForm.css?20261129-3"
   ]
 /]
 
@@ -159,7 +159,11 @@
                   [/#if]
                 </div>
                 <div id="study-communications" role="tabpanel" class="tab-pane fade [#if indexTab==4]in active[/#if]">
-                  [@studies.studyCommunications element=(expectedStudy)!{} name="expectedStudy" index=0 /]
+                  [#if isOicr]
+                    [@studies.oicrCommunications element=(expectedStudy)!{} name="expectedStudy" /]
+                  [#else]
+                    [@studies.studyCommunications element=(expectedStudy)!{} name="expectedStudy" index=0 /]
+                  [/#if]
                 </div>
               </div>
             </div>

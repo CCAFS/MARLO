@@ -1356,6 +1356,153 @@
   </div>
 [/#macro]
 
+[#-- A2-2743: the OICR Communications tab, drawn as the design: communications links, publications and the contact
+     person. Same names, ids and classes as studyCommunications, studyLink and publicationMacro, because projectStudy.js
+     adds, removes and reindexes the rows (#studyLink-template / .addButtonLink / .removeLink inside .linksBlock;
+     #studyPublication-template / .addPublication as a direct child of .publicationsBlock / .removePublication as a
+     direct child of .studyPublication, and a first non-row child in .publicationsList) and loads the contact's users.
+     Blank rows and the spaces around a link are dropped when saved (ProjectExpectedStudiesAction.dropBlankRows). --]
+[#macro oicrCommunications element name]
+  [#local customName = name /]
+  [#local isOutcomeCaseStudy = ((element.projectExpectedStudyInfo.studyType.id == 1)!false) /]
+  [#local links = (element.links)![] /]
+  [#local publications = (element.publications)![] /]
+  [#-- Read-only shows only what was filled: older records still hold the blank rows saved before A2-2743 --]
+  [#if !editable]
+    [#local links = links?filter(l -> ((l.link)!"")?trim?has_content) /]
+    [#local publications = publications?filter(p -> ((p.name)!"")?trim?has_content || ((p.position)!"")?trim?has_content || ((p.affiliation)!"")?trim?has_content) /]
+  [/#if]
+  <div class="dlf-sections ocf-general ocf-comms">
+
+    [#if isOutcomeCaseStudy]
+    [#-- ─── Communications materials ─────────────────────────────────────── --]
+    <section class="dlf-card" id="sec-links">
+      [@ocfLabel label="study.redesign.comms.links.title" heading=true optional=true hint="study.redesign.comms.links.hint" moreId="ocf-links-more" moreKey="study.redesign.comms.links.more" lessKey="study.redesign.comms.links.less"]
+        [@ocfBubble name="${customName}.outcomestoryLinks" /]
+      [/@ocfLabel]
+      [@ocfMore id="ocf-links-more"]
+        [#local formLink]<a href="https://hdl.handle.net/10568/99384" target="_blank" rel="noopener">[@s.text name="study.redesign.comms.links.guidance.link" /]</a>[/#local]
+        [@s.text name="study.redesign.comms.links.guidance"][@s.param]${formLink}[/@s.param][/@s.text]
+      [/@ocfMore]
+      <div class="linksBlock ocf-links">
+        <div class="linksList">
+          [#list links as link]
+            [@oicrLink name="${customName}.links" element=link index=link_index /]
+          [/#list]
+        </div>
+        [#if editable]
+          <button type="button" class="addButtonLink ocf-addRow">
+            <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+            [@s.text name="study.redesign.comms.links.add" /]
+          </button>
+        [#elseif !links?has_content]
+          <p class="dlf-roEmpty">[@s.text name="project.deliverable.redesign.notProvided" /]</p>
+        [/#if]
+      </div>
+      [#if editable]
+        <div style="display:none">[@oicrLink name="${customName}.links" element={} index=-1 template=true /]</div>
+      [/#if]
+    </section>
+    [/#if]
+
+    [#-- ─── Publications ─────────────────────────────────────────────────── --]
+    <section class="dlf-card" id="sec-pubs">
+      [@ocfLabel label="study.redesign.comms.pubs.title" heading=true optional=true hint="study.redesign.comms.pubs.hint"]
+        [@ocfBubble name="study.publications" /]
+      [/@ocfLabel]
+      <div class="publicationsBlock ocf-pubs">
+        <div class="publicationsList">
+          [#-- First child, not a row: projectStudy.js counts the rows as the list's children minus one --]
+          <div class="ocf-pubs__head" aria-hidden="true"[#if !editable && !publications?has_content] hidden[/#if]>
+            <span></span>
+            <span>[@s.text name="study.redesign.comms.pubs.name" /]</span>
+            <span>[@s.text name="study.redesign.comms.pubs.position" /]</span>
+            <span>[@s.text name="study.redesign.comms.pubs.affiliation" /]</span>
+            <span></span>
+          </div>
+          [#list publications as publication]
+            [@oicrPublication name="${customName}.publications" element=publication index=publication_index /]
+          [/#list]
+        </div>
+        [#if editable]
+          <p class="ocf-hint ocf-pubs__blank" data-ocf-pubs-blank data-one="[@s.text name="study.redesign.comms.pubs.blank.one" /]" data-many="[@s.text name="study.redesign.comms.pubs.blank.many" /]" hidden></p>
+        [#elseif !publications?has_content]
+          <p class="dlf-roEmpty">[@s.text name="project.deliverable.redesign.notProvided" /]</p>
+        [/#if]
+        [#if editable]
+          <button type="button" class="addPublication ocf-addRow">
+            <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+            [@s.text name="study.redesign.comms.pubs.add" /]
+          </button>
+        [/#if]
+      </div>
+      [#if editable]
+        <div style="display:none">[@oicrPublication name="${customName}.publications" element={} index=-1 template=true /]</div>
+      [/#if]
+    </section>
+
+    [#-- Users of each partner institution, cloned by projectStudy.js when the contact's institution changes --]
+    <div id="partnerUsers" style="display:none">
+      [#list partners as partner]
+        <div class="institution-${partner.institution.id}">
+          [#assign usersList = (action.getUserList(partner.institution.id))![]]
+          <div class="users-2">
+            [#list usersList as user]
+              [@deliverableMacros.deliverableUserMacro element={} user=user index=user_index name="_TEMPLATE_${customName}.partnerships[0].partnershipPersons" isUserChecked=false isResponsable=false /]
+            [/#list]
+          </div>
+        </div>
+      [/#list]
+    </div>
+
+    [#if isOutcomeCaseStudy]
+    [#-- ─── Contact person: the deliverable form's partner block, styled by deliverableForm.css #dlf-partners ─── --]
+    <section class="dlf-card stageProcessOne" id="dlf-partners">
+      [@ocfLabel label="study.redesign.comms.contact.title" heading=true optional=true /]
+      <div class="ocf-contact__intro">
+        <p class="ocf-contact__label">[@s.text name="study.redesign.comms.contact.label" /]</p>
+        [#if editable]
+          [#local partnersLink][@s.url namespace="/projects" action='${crpSession}/partners'][@s.param name='projectID']${(projectID)!}[/@s.param][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url][/#local]
+          [#local partnersHtml]<a href="${partnersLink}" target="_blank" rel="noopener">[@s.text name="study.redesign.comms.contact.hint.link" /]</a>[/#local]
+          [#local requestLink][@s.url namespace="/projects" action='${crpSession}/partnerSave'][@s.param name='expectedID']${(expectedID)!}[/@s.param][/@s.url][/#local]
+          <p class="ocf-hint">[@s.text name="study.redesign.comms.contact.hint"][@s.param]${partnersHtml}[/@s.param][/@s.text] [@s.text name="study.redesign.contrib.partners.request"][@s.param]<a class="popup" href="${requestLink}">[@s.text name="study.redesign.contrib.partners.request.link" /]</a>[/@s.param][/@s.text]</p>
+        [/#if]
+      </div>
+      <div class="projectExpectedStudyPartners ocf-contact">
+        [@deliverableMacros.deliverablePartnerMacro element=(element.partnerships[0])!{} name="${customName}.partnerships" index=0 defaultType=2 /]
+      </div>
+    </section>
+    [/#if]
+  </div>
+[/#macro]
+
+[#-- One communications link row (studyLink, redrawn): index, the link, the trash --]
+[#macro oicrLink name element index=-1 template=false]
+  [#local customName = "${template?string('_TEMPLATE_', '')}${name}[${index}]" /]
+  <div id="studyLink-${template?string('template', '')}" class="studyLink ocf-link">
+    <input type="hidden" name="${customName}.id" value="${(element.id)!}" />
+    <span class="ocf-link__index indexTag">${index + 1}</span>
+    <div class="ocf-link__field">
+      [@customForm.input name="${customName}.link" placeholder="global.webSiteLink.placeholder" showTitle=false i18nkey="study.redesign.comms.links.item" className="" editable=editable /]
+      <span class="ocf-trimmed" data-ocf-trimmed hidden>[@s.text name="study.redesign.trimmed" /]</span>
+    </div>
+    [#if editable]<button type="button" class="removeElement removeLink ocf-trash" aria-label="[@s.text name="study.redesign.remove" /]"></button>[/#if]
+  </div>
+[/#macro]
+
+[#-- One publication row (publicationMacro, redrawn): index, name, position, affiliation, the trash --]
+[#macro oicrPublication name element index=-1 template=false]
+  [#local customName = "${template?string('_TEMPLATE_', '')}${name}[${index}]" /]
+  <div id="studyPublication-${template?string('template', '')}" class="studyPublication ocf-pub">
+    <input type="hidden" name="${customName}.id" value="${(element.id)!}" />
+    <span class="ocf-link__index indexTag">${index + 1}</span>
+    [#list [["name", "study.redesign.comms.pubs.name"], ["position", "study.redesign.comms.pubs.position"], ["affiliation", "study.redesign.comms.pubs.affiliation"]] as field]
+      <div class="ocf-pub__field">[@customForm.input name="${customName}.${field[0]}" showTitle=false i18nkey=field[1] placeholder=field[1] className="" editable=editable required=false /]</div>
+    [/#list]
+    [#if editable]<button type="button" class="removeElement removePublication ocf-trash" aria-label="[@s.text name="study.redesign.remove" /]"></button>[/#if]
+  </div>
+[/#macro]
+
 [#macro oicrGeneral element name]
   [#local customName = "${name}"/]
   [#local isNew = (action.isEvidenceNew(element.id))!false /]
@@ -1561,6 +1708,12 @@
           [/#list]
         </div>
         [#if editable]
+          <div class="ocf-blank" data-ocf-blank="refs" data-one="[@s.text name="study.redesign.refs.blank.one" /]" data-many="[@s.text name="study.redesign.refs.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
+        [/#if]
+        [#if editable]
           <button type="button" class="addButtonReference ocf-addRow">
             <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
             [@s.text name="study.redesign.refs.add" /]
@@ -1595,6 +1748,12 @@
             [@oicrQuantification name="${customName}.quantifications" element=item index=item_index additionalRequired=isLeverOfMaturityOnThree /]
           [/#list]
         </div>
+        [#if editable]
+          <div class="ocf-blank" data-ocf-blank="quant" data-one="[@s.text name="study.redesign.quant.blank.one" /]" data-many="[@s.text name="study.redesign.quant.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
+        [/#if]
         [#if editable]
           <button type="button" class="addStudyQualification ocf-addRow">
             <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
