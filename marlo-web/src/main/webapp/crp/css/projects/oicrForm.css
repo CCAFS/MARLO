@@ -783,6 +783,163 @@
 .dlf .ocf-general .ocf-quant input.form-control { height: 36px; font-size: 13px; }
 .dlf .ocf-general .ocf-quant textarea.form-control { min-height: 96px; font-size: 13px; }
 
+/* ══════════ Alliance Alignment (studiesTemplates.ftl oicrAlliance) ══════════
+   Each lever's .containerRadioToCheckbox is display:contents (projectStudy.js finds the details inside it), so the
+   cards share one grid / row of chips and the details of the chosen levers come after them (order: 1). */
+.dlf .ocf-alliance > .dlf-card { gap: 12px; }
+.dlf .ocf-alliance .containerRadioToCheckbox { display: contents !important; }
+.dlf .ocf-alliance .radioToCheckbox { position: relative; margin: 0; }
+.dlf .ocf-alliance .ocf-lever__input,
+.dlf .ocf-alliance .ocf-rel__input,
+.dlf .ocf-alliance .ocf-check__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.dlf .ocf-alliance .ocf-lever__detail { order: 1; margin: 0; padding: 0; }
+/* projectStudies.css indents #innerCheckbox (an id selector): the design aligns the details with the cards */
+.dlf .ocf-alliance .ocf-lever__detail#innerCheckbox { padding-left: 0; }
+.dlf .ocf-alliance .ocf-rel__box#innerCheckbox { padding: 12px 14px; }
+.dlf .ocf-alliance .ocf-label { margin: 0; }
+.dlf .ocf-alliance .ocf-colon { display: none; }
+
+/* Primary lever: radio cards, three per row */
+.dlf .ocf-levers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dlf .ocf-levers > .containerRadioToCheckbox > .ocf-lever__detail { grid-column: 1 / -1; padding-top: 4px; }
+/* label.x beats deliverableForm.css ".dlf .dlf-card label" (display:block) */
+.dlf .ocf-alliance label.ocf-lever__card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1.5px solid var(--dlf-line);
+  border-radius: 9px;
+  background: #fff;
+  font-weight: 400;
+  cursor: pointer;
+}
+.dlf .ocf-lever__ring {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--dlf-subtle);
+  border-radius: 50%;
+}
+.dlf .ocf-lever__ring::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+.dlf .ocf-lever__text { display: flex; flex-direction: column; min-width: 0; }
+.dlf .ocf-lever__key { font: 600 13px/1.35 Figtree, sans-serif; color: var(--dlf-ink); }
+.dlf .ocf-lever__name { font: 400 12px/1.4 Figtree, sans-serif; color: var(--dlf-muted); text-wrap: pretty; }
+.dlf .ocf-lever__input:checked + .ocf-lever__card { border-color: var(--dlf-brand); background: var(--dlf-info-bg); }
+.dlf .ocf-lever__input:checked + .ocf-lever__card .ocf-lever__ring { border-color: var(--dlf-brand); }
+.dlf .ocf-lever__input:checked + .ocf-lever__card .ocf-lever__ring::after { background: var(--dlf-brand); }
+.dlf .ocf-lever__input:focus-visible + .ocf-lever__card,
+.dlf .ocf-rel__input:focus-visible + .ocf-rel__chip,
+.dlf .ocf-check__input:focus-visible + .ocf-check__label { box-shadow: var(--dlf-focus-ring); }
+.dlf .ocf-lever__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.dlf .ocf-lever__group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.dlf .ocf-lever__group > .ocf-label { margin-bottom: 2px; }
+
+/* Strategic outcomes and SDG targets: one boxed checkbox row each */
+.dlf .ocf-check { position: relative; margin: 0; }
+.dlf .ocf-alliance label.ocf-check__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--dlf-line);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 400;
+  cursor: pointer;
+}
+.dlf .ocf-check__box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.5px solid var(--dlf-subtle);
+  border-radius: 5px;
+  background: #fff center / 10px no-repeat;
+}
+.dlf .ocf-check__text { font: 400 12.5px/1.5 Figtree, sans-serif; color: var(--dlf-ink); text-wrap: pretty; }
+.dlf .ocf-check__text b { font-weight: 700; }
+.dlf .ocf-check__input:checked + .ocf-check__label { border-color: #BEDFEC; background: #F7FBFD; }
+.dlf .ocf-check__input:checked + .ocf-check__label .ocf-check__box {
+  border-color: var(--dlf-brand);
+  background-color: var(--dlf-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.4 6.6 11.4 12.6 4.6' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Related levers: toggle chips, then one SDG box per chosen lever */
+.dlf .ocf-related { display: flex; flex-wrap: wrap; gap: 6px; }
+.dlf .ocf-related > .containerRadioToCheckbox > .ocf-rel__box {
+  flex: 1 1 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--dlf-line);
+  border-radius: 10px;
+}
+/* projectStudy.js slides the box open with an inline display:block, so its rows are spaced by margins, not gap */
+.dlf .ocf-related > .containerRadioToCheckbox > .ocf-rel__box > * + * { margin-top: 7px; }
+.dlf .ocf-levers .inputOther > * + * { margin-top: 6px; }
+.dlf .ocf-alliance label.ocf-rel__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--dlf-line-strong);
+  border-radius: 8px;
+  background: #fff;
+  font: 600 12.5px Figtree, sans-serif;
+  color: var(--dlf-ink);
+  cursor: pointer;
+}
+.dlf .ocf-rel__tick { display: none; color: #015C7D; }
+.dlf .ocf-rel__input:checked + .ocf-rel__chip { border-color: var(--dlf-brand); background: #E8F4F9; color: #015C7D; }
+.dlf .ocf-rel__input:checked + .ocf-rel__chip .ocf-rel__tick { display: block; }
+.dlf .ocf-rel__none { margin: 0; }
+/* While editing, the primary lever is not offered as a related one */
+.dlf:not(.is-readonly) .ocf-rel__input:disabled + .ocf-rel__chip { display: none; }
+
+/* General contribution to SDG targets */
+.dlf .ocf-alliance > .ocf-sdgSummary { gap: 8px; padding: 16px 20px; background: #F7F9FB; }
+.dlf .ocf-sdgSummary__title { font-size: 14px; }
+.dlf .ocf-sdgSummary__list { display: flex; flex-direction: column; gap: 8px; }
+.dlf .ocf-sdgSummary__list:empty { display: none; }
+.dlf .ocf-sdgSummary__row { display: flex; align-items: flex-start; gap: 9px; }
+.dlf .ocf-sdgSummary__code {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #E8F4F9;
+  font: 700 11px Figtree, sans-serif;
+  color: #015C7D;
+}
+.dlf .ocf-sdgSummary__text { font: 400 12.5px/1.5 Figtree, sans-serif; color: var(--dlf-ink); text-wrap: pretty; }
+.dlf .ocf-sdgSummary__via { color: var(--dlf-muted); }
+.dlf .ocf-sdgSummary__none { margin: 0; font: 400 13px Figtree, sans-serif; color: var(--dlf-subtle); }
+
+/* Read-only: every card and chip stays, the chosen ones marked, nothing reacts */
+.dlf.is-readonly .ocf-lever__card,
+.dlf.is-readonly .ocf-rel__chip,
+.dlf.is-readonly .ocf-check__label { cursor: default; }
+
 @media (max-width: 991px) {
   .dlf .ocf-cards,
   .dlf .ocf-twoCols,
@@ -791,10 +948,13 @@
   /* One column: each field stacks its own label, hint, list and note */
   .dlf .ocf-contrib { grid-template-rows: none; row-gap: 18px; }
   .dlf .ocf-contrib > .dlf-field { display: block; grid-row: auto; }
+  .dlf .ocf-levers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dlf .ocf-lever__cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 767px) {
   .dlf .ocf-head__top { flex-direction: column; }
   .dlf .ocf-tabs > .nav-tabs { overflow-x: auto; }
   .dlf .ocf-tabs > .nav-tabs > li.ocf-tabs__note { display: none; }
+  .dlf .ocf-levers { grid-template-columns: minmax(0, 1fr); }
 }

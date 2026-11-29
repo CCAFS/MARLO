@@ -1099,6 +1099,195 @@
      customForm markup projectStudy.js, the feedback bubbles and the save read; only the presentation is the design's.
      Labels and hints are the design's (study.redesign.*): the study.generalInformation.* texts stay for the PDF,
      other units and the legacy form. --]
+[#-- A2-2743: a feedback bubble for a field that has no control of its own on the page (a section title) --]
+[#macro ocfBubble name]
+  <div class="commentNumberContainer">
+    <div class="numberOfCommentsBubble"><p></p></div>
+    <img src="${baseUrlCdn}/global/images/comment.png" class="qaComment" name="${name}" fieldID="" description="">
+  </div>
+[/#macro]
+
+[#-- A2-2743: the OICR Alliance Alignment tab, drawn as the design (lever radio cards, related lever chips, the SDG
+     summary). It posts what selectableCheckToCheckboxMacro posted, with the same names, the same radioCheckDisplay_
+     ids, #innerCheckbox[data-radioButton] details inside each .containerRadioToCheckbox and _TEMPLATE_ names on the
+     levers not chosen: projectStudy.js shows a lever's details, renames them and disables the primary lever among the
+     related ones. Each .containerRadioToCheckbox is display:contents, so the cards form one grid and the details of
+     the chosen levers follow it (oicrForm.css). --]
+[#macro oicrAlliance element name]
+  [#local customName = name /]
+  [#local levers = (allianceLeverList)![] /]
+  [#local primaryId = (element.allianceLever.id)!-1 /]
+  [#local relatedSaved = (element.allianceLevers)![] /]
+  <div class="dlf-sections ocf-general ocf-alliance" data-ocf-alliance>
+
+    [#-- ─── Primary Alliance lever ───────────────────────────────────────── --]
+    <section class="dlf-card" id="sec-lever">
+      [@ocfLabel label="study.redesign.lever.title" heading=true id="ocf-lever-title" required=(editable && reportingActive) hint="study.redesign.lever.hint"]
+        [@ocfBubble name="${customName}.allianceAligment.primary" /]
+      [/@ocfLabel]
+      <div class="selectableCheckToCheckboxMacro radioToCheckbox containerPrimaryLever ocf-levers" role="radiogroup" aria-labelledby="ocf-lever-title">
+        <input type="hidden" name="${customName}.allianceLever.isPrimary" value="true" />
+        [#list levers as lever]
+          [#local isOther = (lever.name == "Other")!false /]
+          [#local isChecked = (lever.id == primaryId)!false /]
+          [#local baseName = "${customName}.allianceLever" /]
+          [#local prefix = isChecked?then("", "_TEMPLATE_") /]
+          <div class="containerRadioToCheckbox ocf-lever${isOther?then(' containerRadioToCheckbox--other','')}" data-ocf-lever-name="${lever.name}">
+            <input id="radioCheckDisplay_allianceLever_${lever.id}" class="ocf-lever__input" type="radio" name="${baseName}.id" value="${lever.id}"[#if isChecked] checked[/#if][#if !editable] disabled[/#if] />
+            <label for="radioCheckDisplay_allianceLever_${lever.id}" class="ocf-lever__card">
+              <span class="ocf-lever__ring" aria-hidden="true"></span>
+              <span class="ocf-lever__text">
+                [#-- The hidden colon keeps "Lever 3: ..." in the label text, which projectStudy.js parses for the lever number --]
+                <span class="ocf-lever__key">${lever.name}<span class="ocf-colon" aria-hidden="true">:</span></span>
+                [#if (lever.description)?has_content]<span class="ocf-lever__name">${lever.description}</span>[/#if]
+              </span>
+            </label>
+            [#if isOther]
+              <div class="form-group inputOther ocf-lever__detail"[#if !isChecked] style="display:none"[/#if]>
+                [@ocfLabel label="study.redesign.lever.other" required=editable /]
+                [@customForm.input name="${baseName}.leverComments" placeholder="" editable=editable showTitle=false /]
+              </div>
+            [#else]
+              [#-- Both come from unordered sets: sorted so the order (and each row's index) is the same on every load --]
+              [#local outcomes = ocfSorted(lever, "allianceLeverOutcomes", ["name"]) /]
+              [#local sdgs = ocfSorted(lever, "leverSdgContributions", ["sDGContribution", "id"]) /]
+              <div class="form-group ocf-lever__detail" id="innerCheckbox" data-radioButton="${lever.id}"[#if !isChecked] style="display:none"[/#if]>
+                <div class="ocf-lever__cols">
+                  <div class="ocf-lever__group">
+                    [@ocfLabel label="study.redesign.lever.outcomes" required=editable /]
+                    [#list outcomes as outcome]
+                      [#local on = false /]
+                      [#if isChecked]
+                        [#list (element.allianceLever.leverOutcomes)![] as saved]
+                          [#if (saved.id == outcome.id)!false][#local on = true /][#break /][/#if]
+                        [/#list]
+                      [/#if]
+                      [#local inputId = "${prefix}innerCheckDisplayallianceLever_${lever.id}_outcome_${outcome_index}" /]
+                      <div class="ocf-check">
+                        <input id="${inputId}" class="ocf-check__input" type="checkbox" name="${prefix}${baseName}.leverOutcomes[${outcome_index}].id" value="${outcome.id}"[#if on] checked[/#if][#if !editable] disabled[/#if] />
+                        <label for="${inputId}" class="ocf-check__label"><span class="ocf-check__box" aria-hidden="true"></span><span class="ocf-check__text">[#if (outcome.name)?has_content]<b>${outcome.name}</b> [/#if]${(outcome.description)!}</span></label>
+                      </div>
+                    [/#list]
+                  </div>
+                  [#if sdgs?has_content]
+                    <div class="ocf-lever__group">
+                      [@ocfLabel label="study.redesign.lever.sdgs" required=editable /]
+                      [@ocfSdgChecks sdgs=sdgs prefix=prefix baseName=baseName idBase="allianceLever_${lever.id}" leverName=lever.name saved=(isChecked?then((element.allianceLever.sdgContributions)![], [])) primary=true /]
+                    </div>
+                  [/#if]
+                </div>
+              </div>
+            [/#if]
+          </div>
+        [/#list]
+      </div>
+    </section>
+
+    [#-- ─── Related Alliance levers ──────────────────────────────────────── --]
+    <section class="dlf-card" id="sec-related">
+      [@ocfLabel label="study.redesign.related.title" heading=true id="ocf-related-title" optional=true]
+        [@ocfBubble name="${customName}.allianceAligment.related" /]
+      [/@ocfLabel]
+      <div class="selectableCheckToCheckboxMacro radioToCheckbox containerRelatedLever ocf-related" role="group" aria-labelledby="ocf-related-title">
+        <input type="hidden" name="${customName}.allianceLevers.isPrimary" value="false" />
+        [#list levers as lever]
+          [#local isOther = (lever.name == "Other")!false /]
+          [#local savedLever = {} /]
+          [#list relatedSaved as saved]
+            [#if (saved.id == lever.id)!false][#local savedLever = saved /][#break /][/#if]
+          [/#list]
+          [#local isChecked = savedLever?has_content /]
+          [#local baseName = "${customName}.allianceLevers[${lever_index}]" /]
+          [#local prefix = isChecked?then("", "_TEMPLATE_") /]
+          [#-- The primary lever cannot also be related (projectStudy.js keeps it disabled when the primary changes) --]
+          [#local isPrimary = ((lever.id == primaryId) && !isOther)!false /]
+          [#local chipLabel][#if (lever.description)?has_content]${lever.name}<span class="ocf-colon" aria-hidden="true">:</span> · ${lever.description}[#else]${lever.name}[/#if][/#local]
+          <div class="containerRadioToCheckbox ocf-rel${isOther?then(' containerRadioToCheckbox--other','')}" data-ocf-lever-name="${lever.name}">
+            <input id="radioCheckDisplay_allianceLevers_${lever.id}" class="ocf-rel__input" type="checkbox" name="${baseName}.id" value="${lever.id}"[#if isChecked] checked[/#if][#if !editable || isPrimary] disabled[/#if] />
+            <label for="radioCheckDisplay_allianceLevers_${lever.id}" class="ocf-rel__chip"[#if (lever.description)?has_content] title="${lever.description}"[/#if]>
+              <svg class="ocf-rel__tick" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.4 8.4 6.6 11.4 12.6 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              ${chipLabel}
+            </label>
+            [#if isOther]
+              [#-- Same index rule as selectableCheckToCheckboxMacro: the comment rides on the first saved related lever that has one --]
+              [#local commentIndex = 0 /]
+              [#list relatedSaved as saved]
+                [#if (saved.leverComments)?has_content][#local commentIndex = saved_index /][#break /][/#if]
+              [/#list]
+              <div class="form-group inputOther ocf-lever__detail ocf-rel__box"[#if !isChecked] style="display:none"[/#if]>
+                [@ocfLabel label="study.redesign.lever.other" /]
+                [@customForm.input name="${customName}.allianceLevers[${commentIndex}].leverComments" placeholder="" editable=editable showTitle=false /]
+              </div>
+            [#else]
+              [#local sdgs = ocfSorted(lever, "leverSdgContributions", ["sDGContribution", "id"]) /]
+              <div class="form-group ocf-lever__detail ocf-rel__box" id="innerCheckbox" data-radioButton="${lever.id}"[#if !isChecked] style="display:none"[/#if]>
+                [#local boxTitle][@s.text name="study.redesign.related.sdgs"][@s.param]${lever.name}[/@s.param][/@s.text][/#local]
+                <div class="ocf-label"><span class="ocf-label__text">${boxTitle}</span>[#if editable && sdgs?has_content]<span class="ocf-label__req" aria-hidden="true">*</span>[/#if]</div>
+                [#if sdgs?has_content]
+                  [@ocfSdgChecks sdgs=sdgs prefix=prefix baseName=baseName idBase="allianceLevers_${lever.id}" leverName=lever.name saved=(isChecked?then((savedLever.sdgContributions)![], [])) primary=false /]
+                [#else]
+                  <p class="ocf-hint ocf-rel__none">[@s.text name="study.redesign.related.noSdg" /]</p>
+                [/#if]
+              </div>
+            [/#if]
+          </div>
+        [/#list]
+      </div>
+    </section>
+
+    [#-- ─── General contribution to SDG targets: built by oicrForm.js from the ticked SDG targets ─── --]
+    <section class="dlf-card ocf-sdgSummary" id="sec-sdg">
+      <h2 class="dlf-card__title ocf-sdgSummary__title">[@s.text name="study.redesign.sdg.title" /]</h2>
+      <div class="ocf-sdgSummary__list" data-ocf-sdg-summary data-primary="[@s.text name="study.redesign.sdg.primary" /]" data-related="[@s.text name="study.redesign.sdg.related" /]"></div>
+      <p class="ocf-sdgSummary__none" data-ocf-sdg-none>[@s.text name="study.redesign.sdg.none" /]</p>
+      [#-- projectStudy.js still draws its SDG image list here; the design shows the summary above instead --]
+      <div class="listSelectedLeverContainer" hidden>
+        <span class="titleSelectedLeverContainer"></span>
+        <div class="_TEMPLATE_selectedLeverContainer" style="display:none;">
+          <div class="selectedLeverContainer__image"><img src="" alt="" /></div>
+          <div class="selectedLeverContainer__content">
+            <p class="selectedLeverContainer__content__lever"></p>
+            <p class="selectedLeverContainer__content__contributionSDG"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+[/#macro]
+
+[#-- A lever's outcomes and SDG links are Java sets: copied into a sequence so they can be sorted --]
+[#function ocfSorted lever property key]
+  [#local items = [] /]
+  [#attempt]
+    [#list (lever[property])![] as item][#local items = items + [item] /][/#list]
+  [#recover]
+    [#local items = [] /]
+  [/#attempt]
+  [#attempt]
+    [#return items?sort_by(key) /]
+  [#recover]
+    [#return items /]
+  [/#attempt]
+[/#function]
+
+[#-- The SDG target checkboxes of one lever (primary or related). The code reads as the design's "SDG 13.1". --]
+[#macro ocfSdgChecks sdgs prefix baseName idBase leverName saved primary]
+  [#list sdgs as item]
+    [#attempt][#local sdg = item.sDGContribution /][#recover][#local sdg = {} /][/#attempt]
+    [#if sdg?has_content]
+      [#local on = false /]
+      [#list saved as s]
+        [#if (s.id == sdg.id)!false][#local on = true /][#break /][/#if]
+      [/#list]
+      [#local inputId = "${prefix}innerCheckDisplay${idBase}_sdgContributions_${item_index}" /]
+      <div class="ocf-check">
+        <input id="${inputId}" class="ocf-check__input" type="checkbox" name="${prefix}${baseName}.sdgContributions[${item_index}].id" value="${sdg.id}"[#if on] checked[/#if][#if !editable] disabled[/#if] data-ocf-sdg="${(sdg.code)!}" data-ocf-sdg-text="${(sdg.name)!}" data-ocf-sdg-lever="${leverName}" data-ocf-sdg-primary="${primary?c}" />
+        <label for="${inputId}" class="ocf-check__label"><span class="ocf-check__box" aria-hidden="true"></span><span class="ocf-check__text">[#if (sdg.code)?has_content]<b>SDG ${sdg.code}</b> [/#if]${(sdg.name)!}</span></label>
+      </div>
+    [/#if]
+  [/#list]
+[/#macro]
+
 [#macro oicrGeneral element name]
   [#local customName = "${name}"/]
   [#local isNew = (action.isEvidenceNew(element.id))!false /]

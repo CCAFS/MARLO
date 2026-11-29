@@ -327,6 +327,57 @@ $(document).ready(function() {
     }
   });
 
+  // ---- Alliance Alignment: the SDG summary, and the primary lever leaves the related ones ----
+  var $alliance = $root.find('[data-ocf-alliance]');
+  var $sdgList = $alliance.find('[data-ocf-sdg-summary]');
+  var $sdgNone = $alliance.find('[data-ocf-sdg-none]');
+  // The ticked SDG targets of the chosen levers, primary first: a lever not chosen keeps _TEMPLATE_ names and no tick
+  function refreshSdgSummary() {
+    var rows = [];
+    $alliance.find('input[data-ocf-sdg]:checked').each(function() {
+      if(this.name.indexOf('_TEMPLATE_') === 0) {
+        return;
+      }
+      var primary = $(this).attr('data-ocf-sdg-primary') === 'true';
+      rows.push({
+        primary: primary,
+        code: $(this).attr('data-ocf-sdg'),
+        text: $(this).attr('data-ocf-sdg-text'),
+        via: $sdgList.attr(primary ? 'data-primary' : 'data-related').replace('{0}', $(this).attr('data-ocf-sdg-lever'))
+      });
+    });
+    rows.sort(function(a, b) {
+      return (b.primary ? 1 : 0) - (a.primary ? 1 : 0);
+    });
+    $sdgList.empty();
+    $.each(rows, function(i, row) {
+      $('<div class="ocf-sdgSummary__row"></div>')
+        .append($('<span class="ocf-sdgSummary__code"></span>').text('SDG ' + row.code))
+        .append($('<span class="ocf-sdgSummary__text"></span>').text(row.text + ' ')
+          .append($('<span class="ocf-sdgSummary__via"></span>').text('\u00B7 ' + row.via)))
+        .appendTo($sdgList);
+    });
+    $sdgNone.prop('hidden', rows.length > 0);
+  }
+  // Read-only: projectStudy.js enables every related lever input on load (disableRelatedLeversBasedOnPrimaryLever)
+  if($alliance.closest('.is-readonly').length) {
+    $alliance.find('input').not('[type="hidden"]').prop('disabled', true);
+  }
+  if($alliance.length) {
+    // projectStudy.js renames and unticks a lever's details as it is chosen or dropped: read them once it has
+    $alliance.on('change', 'input', function() {
+      setTimeout(refreshSdgSummary, 0);
+    });
+    // A lever chosen as primary stops being a related one (projectStudy.js only disables its chip)
+    $alliance.on('change', '.containerPrimaryLever input[name$="allianceLever.id"]', function() {
+      var $related = $alliance.find('#radioCheckDisplay_allianceLevers_' + this.value);
+      if(this.value !== '9' && $related.prop('checked')) {
+        $related.prop('checked', false).trigger('change');
+      }
+    });
+    refreshSdgSummary();
+  }
+
   // ---- Save bar: jump to the first tab with fields to fix ----
   $root.on('click', '[data-ocf-issues]', function() {
     var $tab = $root.find('[data-ocf-tab]').filter(function() {
