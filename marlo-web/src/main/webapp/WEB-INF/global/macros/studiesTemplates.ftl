@@ -1288,6 +1288,74 @@
   [/#list]
 [/#macro]
 
+[#-- A2-2743: the OICR One CGIAR Alignment tab, drawn as the design: Yes / No as a segmented control, then the reason
+     (No) or one radio card per Impact Area with its 2030 Global Targets inside (Yes). Same names and ids as
+     studyOneCGIAR / selectableCheckToCheckboxMacro: projectStudy.js swaps the reason and the areas
+     (onDisplayItemsInOneCGIAR) and shows, renames and unticks an area's targets (displayInnerCheckbox). --]
+[#macro oicrOneCgiar element name]
+  [#local customName = name /]
+  [#local cgName = "${customName}.projectExpectedStudyInfo.hasCgiarContribution" /]
+  [#local reasonName = "${customName}.projectExpectedStudyInfo.reasonNotCgiarContribution" /]
+  [#local hasAnswer = (element.projectExpectedStudyInfo.hasCgiarContribution??)!false /]
+  [#local contributes = (element.projectExpectedStudyInfo.hasCgiarContribution)!false /]
+  [#local areaId = (element.impactArea.id)!-1 /]
+  <div class="dlf-sections ocf-general ocf-cgiar">
+    <section class="dlf-card" id="sec-cgiar">
+      <div class="ocf-cgiar__question">
+        [@ocfLabel label="study.redesign.cgiar.question" id="ocf-cg-label" required=editable bubble=cgName /]
+        <div class="ocf-radioSeg" role="radiogroup" aria-labelledby="ocf-cg-label">
+          [#list [["Yes", true], ["No", false]] as option]
+            [@customForm.radioFlat id="optionOneCGIAR-${option[0]}" name=cgName i18nkey="study.oneCGIARAligment.contributionToCGIAR${option[0]}" value="${option[1]?c}" checked=(hasAnswer && contributes == option[1]) cssClass="radioType-contributionToCGIAR" cssClassLabel="font-normal" editable=true disabled=!editable canComment=(option_index == 0) /]
+          [/#list]
+        </div>
+      </div>
+
+      <div class="form-group contributionToCGIARComment dlf-field ocf-field" style="display:${(hasAnswer && !contributes)?string('block','none')};">
+        [@ocfLabel label="study.redesign.cgiar.reason" for=reasonName required=editable bubble=reasonName /]
+        [@customForm.textArea name=reasonName showTitle=false className="limitWords-200" required=editable editable=editable /]
+      </div>
+
+      <div class="form-group linkToImpactAndTarget ocf-areasBlock" style="display:${(hasAnswer && contributes)?string('block','none')};">
+        [@ocfLabel label="study.redesign.cgiar.areas" id="ocf-ia-label" required=editable]
+          [@ocfBubble name="${customName}.oneCgiar.impactAreas" /]
+        [/@ocfLabel]
+        <div class="selectableCheckToCheckboxMacro radioToCheckbox ocf-areas" role="radiogroup" aria-labelledby="ocf-ia-label">
+          <input type="hidden" name="${customName}.impactArea.isPrimary" value="false" />
+          [#list (impactAreasList)![] as area]
+            [#local isChecked = (area.id == areaId)!false /]
+            [#local baseName = "${customName}.impactArea" /]
+            [#local prefix = isChecked?then("", "_TEMPLATE_") /]
+            <div class="containerRadioToCheckbox ocf-area">
+              <input id="radioCheckDisplay_impactArea_${area.id}" class="ocf-area__input" type="radio" name="${baseName}.id" value="${area.id}"[#if isChecked] checked[/#if][#if !editable] disabled[/#if] />
+              <label for="radioCheckDisplay_impactArea_${area.id}" class="ocf-area__head">
+                <span class="ocf-lever__ring" aria-hidden="true"></span>
+                <span class="ocf-area__name">${area.name}</span>
+              </label>
+              <div class="form-group ocf-area__targets" id="innerCheckbox" data-radioButton="${area.id}"[#if !isChecked] style="display:none"[/#if]>
+                [#list ocfSorted(area, "globalTargets", ["id"]) as target]
+                  [#local on = false /]
+                  [#if isChecked]
+                    [#list (element.impactArea.globalTargets)![] as saved]
+                      [#if (saved.id == target.id)!false][#local on = true /][#break /][/#if]
+                    [/#list]
+                  [/#if]
+                  [#local targetName = (target.name)!"" /]
+                  [#local parts = targetName?matches(r"^(\d+(?:\.\d+)?)\s+([\s\S]*)$") /]
+                  [#local inputId = "${prefix}innerCheckDisplayimpactArea_${area_index}_globalTargets_${target_index}" /]
+                  <div class="ocf-check">
+                    <input id="${inputId}" class="ocf-check__input" type="checkbox" name="${prefix}${baseName}.globalTargets[${target_index}].id" value="${target.id}"[#if on] checked[/#if][#if !editable] disabled[/#if] />
+                    <label for="${inputId}" class="ocf-check__label"><span class="ocf-check__box" aria-hidden="true"></span><span class="ocf-check__text">[#if parts]<b>${parts?groups[1]}</b> ${parts?groups[2]}[#else]${targetName}[/#if]</span></label>
+                  </div>
+                [/#list]
+              </div>
+            </div>
+          [/#list]
+        </div>
+      </div>
+    </section>
+  </div>
+[/#macro]
+
 [#macro oicrGeneral element name]
   [#local customName = "${name}"/]
   [#local isNew = (action.isEvidenceNew(element.id))!false /]

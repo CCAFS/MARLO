@@ -15,7 +15,7 @@
   "${baseUrlMedia}/css/projects/projectStudies.css?20230106",
   [#-- A2-2743: the deliverable form redesign (.dlf) plus what the OICR form adds (.ocf) --]
   "${baseUrl}/crp/css/projects/deliverableForm.css?20261105-1",
-  "${baseUrlMedia}/css/projects/oicrForm.css?20261129"
+  "${baseUrlMedia}/css/projects/oicrForm.css?20261129-1"
   ]
 /]
 
@@ -152,7 +152,11 @@
                   [/#if]
                 </div>
                 <div id="study-onecgiar" role="tabpanel" class="tab-pane fade [#if indexTab==3]in active[/#if]">
-                  [@studies.studyOneCGIAR element=(expectedStudy)!{} name="expectedStudy" index=0 /]
+                  [#if isOicr]
+                    [@studies.oicrOneCgiar element=(expectedStudy)!{} name="expectedStudy" /]
+                  [#else]
+                    [@studies.studyOneCGIAR element=(expectedStudy)!{} name="expectedStudy" index=0 /]
+                  [/#if]
                 </div>
                 <div id="study-communications" role="tabpanel" class="tab-pane fade [#if indexTab==4]in active[/#if]">
                   [@studies.studyCommunications element=(expectedStudy)!{} name="expectedStudy" index=0 /]

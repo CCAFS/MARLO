@@ -791,7 +791,9 @@
 .dlf .ocf-alliance .radioToCheckbox { position: relative; margin: 0; }
 .dlf .ocf-alliance .ocf-lever__input,
 .dlf .ocf-alliance .ocf-rel__input,
-.dlf .ocf-alliance .ocf-check__input {
+.dlf .ocf-alliance .ocf-check__input,
+.dlf .ocf-cgiar .ocf-check__input,
+.dlf .ocf-cgiar .ocf-area__input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -849,7 +851,8 @@
 
 /* Strategic outcomes and SDG targets: one boxed checkbox row each */
 .dlf .ocf-check { position: relative; margin: 0; }
-.dlf .ocf-alliance label.ocf-check__label {
+.dlf .ocf-alliance label.ocf-check__label,
+.dlf .ocf-cgiar label.ocf-check__label {
   display: flex;
   align-items: flex-start;
   gap: 9px;
@@ -938,7 +941,40 @@
 /* Read-only: every card and chip stays, the chosen ones marked, nothing reacts */
 .dlf.is-readonly .ocf-lever__card,
 .dlf.is-readonly .ocf-rel__chip,
-.dlf.is-readonly .ocf-check__label { cursor: default; }
+.dlf.is-readonly .ocf-check__label,
+.dlf.is-readonly .ocf-area__head { cursor: default; }
+
+/* ══════════ One CGIAR Alignment (studiesTemplates.ftl oicrOneCgiar) ══════════ */
+.dlf .ocf-cgiar #sec-cgiar { gap: 14px; }
+.dlf .ocf-cgiar .ocf-label { margin: 0; }
+.dlf .ocf-cgiar__question { display: flex; flex-direction: column; gap: 8px; }
+.dlf .ocf-cgiar__question .ocf-label { align-items: flex-start; }
+.dlf .ocf-cgiar__question .ocf-label__text { font: 600 14px/1.45 Figtree, sans-serif; text-wrap: pretty; }
+.dlf .ocf-cgiar .contributionToCGIARComment,
+.dlf .ocf-cgiar .linkToImpactAndTarget { margin: 0; }
+.dlf .ocf-cgiar .contributionToCGIARComment > * + *,
+.dlf .ocf-cgiar .linkToImpactAndTarget > * + * { margin-top: 8px; }
+.dlf .ocf-areas { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; }
+/* One card per Impact Area, its Global Targets inside once chosen */
+.dlf .ocf-cgiar .ocf-area { display: block !important; border: 1.5px solid var(--dlf-line); border-radius: 10px; background: #fff; }
+.dlf .ocf-cgiar .ocf-area:has(> .ocf-area__input:checked) { border-color: var(--dlf-brand); background: var(--dlf-info-bg); }
+.dlf .ocf-cgiar label.ocf-area__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 12px;
+  font: 600 13px/1.4 Figtree, sans-serif;
+  color: var(--dlf-ink);
+  cursor: pointer;
+}
+.dlf .ocf-area__input:checked + .ocf-area__head .ocf-lever__ring { border-color: var(--dlf-brand); }
+.dlf .ocf-area__input:checked + .ocf-area__head .ocf-lever__ring::after { background: var(--dlf-brand); }
+.dlf .ocf-area__input:focus-visible + .ocf-area__head { border-radius: 9px; box-shadow: var(--dlf-focus-ring); }
+/* projectStudies.css indents #innerCheckbox (an id selector) */
+.dlf .ocf-cgiar .ocf-area__targets#innerCheckbox { margin: 0; padding: 0 12px 12px 38px; }
+.dlf .ocf-cgiar .ocf-area__targets > * + * { margin-top: 5px; }
 
 @media (max-width: 991px) {
   .dlf .ocf-cards,
