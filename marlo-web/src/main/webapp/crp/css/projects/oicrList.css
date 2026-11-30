@@ -180,9 +180,26 @@
 .ocl .ocl-carry__name:focus { color: var(--dlv-primary); text-decoration: underline; }
 .ocl-carry__meta { display: flex; align-items: center; gap: 6px; font: 400 12px Figtree, sans-serif; color: var(--dlv-muted); }
 .ocl-carry__meta .dlv-dot { width: 8px; height: 8px; }
-.ocl .ocl-carry__open { flex: none; height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; }
+/* "Continue in {cycle}" (carry card and earlier-year rows): a form around one button */
+.ocl .ocl-continue { flex: none; display: flex; margin: 0; }
+.ocl .ocl-td--actions { align-items: center; }
+.ocl .ocl-td--actions .ocl-continue { margin-right: 4px; }
+.ocl .ocl-continue__btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #BEDFEC;
+  border-radius: 7px;
+  background: #F7FBFD;
+  font: 600 12px Figtree, sans-serif;
+  color: #015C7D;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ocl .ocl-continue__btn:hover,
+.ocl .ocl-continue__btn:focus-visible { background: #E8F4F9; }
+.ocl .ocl-continue__btn:disabled { opacity: .6; cursor: default; }
 
-/* ---------- Toast after a delete ---------- */
+/* ---------- Toast after a delete or a continue (with Undo) ---------- */
 
 .ocl-toast {
   position: fixed;
@@ -200,6 +217,20 @@
   font: 500 13px Figtree, sans-serif;
   color: #fff;
 }
+.ocl-toast { gap: 10px; }
+.ocl-toast:has(.ocl-toast__undo) { padding-right: 6px; }
+.ocl-toast__undo {
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .14);
+  font: 600 12px Figtree, sans-serif;
+  color: #fff;
+  cursor: pointer;
+}
+.ocl-toast__undo:hover,
+.ocl-toast__undo:focus-visible { background: rgba(255, 255, 255, .24); }
 
 /* ---------- Narrow table: labelled cards, as in the deliverables list ---------- */
 

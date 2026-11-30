@@ -328,6 +328,22 @@
   background: var(--dlf-warn-bg);
 }
 .dlf .ocf-yearNote__text { flex: 1; font: 400 13px/1.5 Figtree, sans-serif; color: var(--dlf-ink); text-wrap: pretty; }
+/* After "Continue": a neutral confirmation in place of the amber note, until the save */
+.dlf .ocf-yearNote--done { border-color: var(--dlf-info-border); background: var(--dlf-info-bg); color: var(--dlf-brand); }
+.dlf .ocf-yearNote[hidden] { display: none; }
+.dlf .ocf-yearNote__continue {
+  flex: none;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid #E6C98E;
+  border-radius: 7px;
+  background: #fff;
+  font: 600 12.5px Figtree, sans-serif;
+  color: #8A5A00;
+  cursor: pointer;
+}
+.dlf .ocf-yearNote__continue:hover,
+.dlf .ocf-yearNote__continue:focus-visible { background: #FFFBF2; }
 
 /* ---------- Read-only note ---------- */
 

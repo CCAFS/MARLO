@@ -8,14 +8,14 @@
   "${baseUrlCdn}/crp/js/feedback/feedbackAutoImplementation.js?20260929",
   [#-- A2-2743: the shared form redesign script (save bar state) and what the OICR form adds --]
   "${baseUrlMedia}/js/projects/deliverables/deliverableFormRedesign.js?20261105",
-  "${baseUrlMedia}/js/projects/oicrForm.js?20261129-4"
+  "${baseUrlMedia}/js/projects/oicrForm.js?20261130-1"
   ]
 /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/projectStudies.css?20230106",
   [#-- A2-2743: the deliverable form redesign (.dlf) plus what the OICR form adds (.ocf) --]
   "${baseUrl}/crp/css/projects/deliverableForm.css?20261105-1",
-  "${baseUrlMedia}/css/projects/oicrForm.css?20261130"
+  "${baseUrlMedia}/css/projects/oicrForm.css?20261130-2"
   ]
 /]
 
@@ -337,6 +337,15 @@
       data-template="[@s.text name="study.redesign.yearNote" /]" data-phase="${(actualPhase.name)!} ${cycleYear?c}">
       <svg class="dlf-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#C08A2E"></circle><path d="M8 4.6v4.2" stroke="#fff" stroke-width="1.7" stroke-linecap="round"></path><circle cx="8" cy="11.1" r="1" fill="#fff"></circle></svg>
       <span class="ocf-yearNote__text" data-ocf-year-note-text>[@s.text name="study.redesign.yearNote"][@s.param]${studyYear?c}[/@s.param][@s.param]${cycleYear?c}[/@s.param][@s.param]${(actualPhase.name)!} ${cycleYear?c}[/@s.param][/@s.text]</span>
+      [#-- Sets the current report year to the cycle; it is saved with the form like any other change --]
+      [#if editable]<button type="button" class="ocf-yearNote__continue" data-ocf-year-continue>[@s.text name="study.redesign.year.continue"][@s.param]${cycleYear?c}[/@s.param][/@s.text]</button>[/#if]
     </div>
+    [#-- After "Continue": the year is set but not saved yet; the page after the save no longer shows it --]
+    [#if editable]
+      <div class="ocf-yearNote ocf-yearNote--done" role="status" data-ocf-year-done hidden>
+        <svg class="dlf-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="currentColor"></circle><path d="M5.2 8.2 7.1 10l3.7-4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span class="ocf-yearNote__text">[@s.text name="study.redesign.year.continued"][@s.param]${cycleYear?c}[/@s.param][/@s.text]</span>
+      </div>
+    [/#if]
   </div>
 [/#macro]

@@ -3,12 +3,12 @@
 [#assign currentSectionString = "project-${actionName?replace('/','-')}-${projectID}-phase-${(actualPhase.id)!}" /]
 [#-- The list reuses the deliverables list redesign (A2-2607); oicrList.css only adds what is new here --]
 [#assign customJS = [
-  "${baseUrlMedia}/js/projects/oicrList.js?20261125-1",
+  "${baseUrlMedia}/js/projects/oicrList.js?20261130-1",
   "${baseUrlCdn}/global/js/fieldsValidation.js"
 ] /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
-  "${baseUrlMedia}/css/projects/oicrList.css?20261125-2"
+  "${baseUrlMedia}/css/projects/oicrList.css?20261130"
 ] /]
 [#assign currentSection = "projects" /]
 [#assign currentStage = "projectStudies" /]
@@ -50,7 +50,10 @@
 [#assign colsCurrent = "64px minmax(0,1fr) 96px 112px 58px" /]
 [#if feedbackActive][#assign colsCurrent = colsCurrent + " 74px" /][/#if]
 [#assign colsCurrent = colsCurrent + " 132px 76px" /]
-[#assign colsPrevious = "64px minmax(0,1fr) 96px 112px 58px 132px 76px" /]
+[#-- "Continue in {cycle}" needs edit rights in an open phase (an admin keeps canEdit in a closed one) --]
+[#assign canContinueAny = canEdit && ((actualPhase.editable)!false) /]
+[#-- The earlier set's actions hold a "Continue in {cycle}" button when an OICR there can continue --]
+[#assign colsPrevious = "64px minmax(0,1fr) 96px 112px 58px 132px " + (canContinueAny && carryStudies?has_content)?then("196px", "76px") /]
 
 [#import "/WEB-INF/global/macros/utils.ftl" as utils /]
 [#include "/WEB-INF/global/pages/header.ftl" /]
@@ -68,7 +71,9 @@
       [#include "/WEB-INF/crp/views/projects/messages-projects.ftl" /]
 
       <div class="dlv ocl" data-ocl data-project-id="${projectID?c}"
-        data-removed="[@s.text name="project.oicrList.redesign.removed" /]">
+        data-removed="[@s.text name="project.oicrList.redesign.removed" /]"
+        data-continued="[@s.text name="project.oicrList.redesign.continued"][@s.param]{0}[/@s.param][@s.param]${cycleYear}[/@s.param][/@s.text]"
+        data-undo="[@s.text name="project.oicrList.redesign.undo" /]">
 
         [#-- Header: title, summary and the cluster chip (the shared top quote, redrawn here) --]
         <div class="dlv-head">
@@ -194,9 +199,9 @@
           </div>
         </div>
 
-        [#-- Still On-going from earlier years: shown with the current set, for editors. No "Continue" yet (pending with
-             the PM); each row opens the OICR, where the current report year is changed as before --]
-        [#if canEdit && carryStudies?has_content]
+        [#-- Still On-going from earlier years: shown with the current set, for editors; "Continue" moves one to the
+             current report year (ProjectExpectedStudiesListAction.continueStudy) --]
+        [#if canContinueAny && carryStudies?has_content]
           <div class="dlv-card ocl-carry" data-ocl-carry>
             <div class="ocl-carry__head">
               <span class="ocl-carry__title">
@@ -226,8 +231,7 @@
                       [@s.text name="project.oicrList.redesign.carry.meta"][@s.param][@s.text name="project.oicrList.redesign.status.${carryStatusId}" /][/@s.param][@s.param]${carryYear}[/@s.param][@s.param]${carryMaturity}[/@s.param][/@s.text]
                     </span>
                   </span>
-                  <a class="dlv-btn dlv-btn--ghost dlv-btn--sm ocl-carry__open" href="${carryUrl}"
-                    aria-label="[@s.text name="project.oicrList.redesign.carry.openLabel"][@s.param]${carryId}[/@s.param][/@s.text]">[@s.text name="project.oicrList.redesign.carry.open" /]</a>
+                  [#if canContinueAny][@oclContinue id=carryId /][/#if]
                 </div>
               [/#list]
             </div>
@@ -235,6 +239,14 @@
         [/#if]
 
         <div class="ocl-toast" role="status" aria-live="polite" data-ocl-toast hidden></div>
+        [#-- Undo of the last "Continue": the server keeps the previous year and tag in the session --]
+        [#if canContinueAny]
+          <form method="post" action="undoContinueStudy.do" data-ocl-undo hidden>
+            <input type="hidden" name="expectedID" value="" />
+            <input type="hidden" name="projectID" value="${projectID?c}" />
+            <input type="hidden" name="phaseID" value="${(actualPhase.id?c)!}" />
+          </form>
+        [/#if]
       </div>
     </div>
   </div>
@@ -246,6 +258,18 @@
 [#-- -- MACROS -- --]
 
 [#-- One OICR. Both sets render into the same body; the script shows the active one --]
+[#-- "Continue in {cycle}": posts continueStudy.do (relative, so the cluster namespace is kept); oicrList.js shows the
+     toast with Undo on the page after the redirect --]
+[#macro oclContinue id]
+  <form class="ocl-continue" method="post" action="continueStudy.do" data-ocl-continue>
+    <input type="hidden" name="expectedID" value="${id}" />
+    <input type="hidden" name="projectID" value="${projectID?c}" />
+    <input type="hidden" name="phaseID" value="${(actualPhase.id?c)!}" />
+    <button type="submit" class="dlv-btn dlv-btn--sm ocl-continue__btn"
+      title="[@s.text name="project.oicrList.redesign.continue.title"][@s.param]${id}[/@s.param][@s.param]${cycleYear}[/@s.param][/@s.text]">[@s.text name="project.oicrList.redesign.continue"][@s.param]${cycleYear}[/@s.param][/@s.text]</button>
+  </form>
+[/#macro]
+
 [#macro oclRow study set]
   [#local info = (study.projectExpectedStudyInfo)! /]
   [#local id = study.id?c /]
@@ -306,6 +330,8 @@
   [/#if]
 
   [#local canDelete = isCurrent && canEdit && isOwner /]
+  [#-- An earlier-year OICR this cluster owns that is still On-going or Extended can be reported again --]
+  [#local canContinue = !isCurrent && canContinueAny && isOwner && (statusId == "2" || statusId == "4") && (((info.year)!0) lt ((actualPhase.year)!0)) /]
   [#local deleteLocked = canEdit && !canDelete /]
 
   [#local url][@s.url namespace=namespace action='${crpSession}/study'][@s.param name='expectedID']${id}[/@s.param][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url][/#local]
@@ -363,6 +389,7 @@
         [/#if]
       </span>
       <span class="dlv-td ocl-td--actions" role="cell">
+        [#if canContinue][@oclContinue id=id /][/#if]
         [#if (info.isPublic)!true]
           <a class="dlv-iconBtn" href="${pdfUrl}" target="_blank" rel="noopener"
             title="[@s.text name="project.oicrList.redesign.pdf"][@s.param]${id}[/@s.param][/@s.text]"

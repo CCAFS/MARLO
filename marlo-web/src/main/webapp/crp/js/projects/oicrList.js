@@ -15,6 +15,7 @@ $(document).ready(function() {
 
   var STORAGE_KEY = 'ocl:' + $root.data('projectId');
   var REMOVED_KEY = 'ocl:removed';
+  var CONTINUED_KEY = 'ocl:continued';
   var $table = $root.find('[data-ocl-table]');
   var $body = $root.find('[data-ocl-body]');
   var $search = $root.find('[data-ocl-search]');
@@ -144,8 +145,13 @@ $(document).ready(function() {
     $body.find('.dlv-row.is-confirming').removeClass('is-confirming');
   }
 
-  function showToast(text) {
-    $toast.text(text).prop('hidden', false);
+  // A toast for 7 seconds; with onUndo it carries an Undo button
+  function showToast(text, onUndo) {
+    $toast.empty().append(document.createTextNode(text)).prop('hidden', false);
+    if(onUndo) {
+      $('<button type="button" class="ocl-toast__undo"></button>').text($root.attr('data-undo')).on('click', onUndo)
+        .appendTo($toast);
+    }
     window.setTimeout(function() {
       $toast.prop('hidden', true);
     }, 7000);
@@ -231,6 +237,44 @@ $(document).ready(function() {
     }
     return true;
   });
+
+  // Continue in {cycle}: each form posts once; the page after the redirect shows the toast with Undo
+  $root.on('submit', '[data-ocl-continue]', function(e) {
+    var $form = $(this);
+    if($form.data('submitted')) {
+      e.preventDefault();
+      return false;
+    }
+    $form.data('submitted', true);
+    $form.find('button[type="submit"]').prop('disabled', true);
+    try {
+      window.sessionStorage.setItem(CONTINUED_KEY, $form.find('input[name="expectedID"]').val());
+    } catch(err) {
+      // No toast without storage; the continue still goes through
+    }
+    return true;
+  });
+  try {
+    var continuedId = window.sessionStorage.getItem(CONTINUED_KEY);
+    window.sessionStorage.removeItem(CONTINUED_KEY);
+    // Only once the OICR is in the current set, i.e. the server did move it
+    if(continuedId && $body.find('[data-ocl-row][data-set="current"][data-id="' + continuedId + '"]').length) {
+      // It now belongs to the current set: open that one, filters off, so the OICR is in view
+      state.tab = 'current';
+      state.q = '';
+      state.status = '';
+      state.owner = '';
+      $search.val('');
+      showToast(String($root.attr('data-continued')).replace('{0}', continuedId), function() {
+        var $undo = $root.find('[data-ocl-undo]');
+        $undo.find('input[name="expectedID"]').val(continuedId);
+        $(this).prop('disabled', true);
+        $undo.trigger('submit');
+      });
+    }
+  } catch(e) {
+    // Storage blocked: no toast
+  }
 
   // The page reloads on the list after a delete: confirm it once the OICR is gone
   try {

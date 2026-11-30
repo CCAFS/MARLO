@@ -68,16 +68,28 @@ $(document).ready(function() {
   // ---- Current report year: an earlier year turns amber and opens the note ----
   var $year = $root.find('[data-ocf-year]');
   var $yearNote = $root.find('[data-ocf-year-note]');
+  var $yearDone = $root.find('[data-ocf-year-done]');
+  var continued = false;
   $year.on('change', 'select', function() {
     var cycle = parseInt($year.attr('data-cycle'), 10);
     var year = parseInt(this.value, 10);
     var earlier = !!year && year < cycle;
     $year.toggleClass('is-earlier', earlier);
     $yearNote.prop('hidden', !earlier);
+    // After "Continue" the note turns into "set to {cycle}, save to apply" while the cycle year stays chosen
+    $yearDone.prop('hidden', !(continued && year === cycle));
     if(earlier) {
       $yearNote.find('[data-ocf-year-note-text]').text(String($yearNote.attr('data-template'))
         .replace('{0}', year).replace('{1}', cycle).replace('{2}', $yearNote.attr('data-phase')));
     }
+  });
+
+  // "Continue in {cycle}": the year select takes the cycle year; the save sets the tag and replicates as usual
+  $yearNote.on('click', '[data-ocf-year-continue]', function() {
+    var $select = $year.find('select').first();
+    continued = true;
+    $select.val($year.attr('data-cycle')).trigger('change');
+    $select.trigger('focus');
   });
 
   // ---- Alliance OICR ID: "?" on the label line, the help text, and the chip next to the OICR ID ----
