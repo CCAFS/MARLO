@@ -34,7 +34,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.Test;
+import org.slf4j.LoggerFactory;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -210,6 +215,51 @@ public class RequestCountryOfficeActionAlertTest {
       assertNull(file, sent.bcc);
       assertTrue(file + ": " + sent.body,
         sent.body.contains("<a href=\"https://marlo.test/admin/AICCRA/marloInstitutions.do\">"));
+    }
+  }
+
+  @Test
+  public void testAFailedAdministratorsQueryAlertsSupportAloneAndLogsOneLineWithoutAnEmail() throws Exception {
+    Logger logger = (Logger) LoggerFactory.getLogger(RequestCountryOfficeAction.class);
+    Level original = logger.getLevel();
+    ListAppender<ILoggingEvent> logged = new ListAppender<>();
+    logged.start();
+    logger.setLevel(Level.TRACE);
+    logger.addAppender(logged);
+    try {
+      List<Long> lookups = new ArrayList<>();
+      RoleManager failing = EmailSendDoubles.answering(RoleManager.class, "findUnitAdministrators", args -> {
+        lookups.add((Long) args[0]);
+        throw new IllegalStateException("the administrators query failed for " + ADMIN_EMAIL);
+      });
+      RecordingSendMail mail = new RecordingSendMail();
+      DrivenAction action = new DrivenAction(mail, failing);
+      Field loggedCrp = RequestCountryOfficeAction.class.getDeclaredField("loggedCrp");
+      loggedCrp.setAccessible(true);
+      loggedCrp.set(action, unit("AICCRA", null));
+      Method send = RequestCountryOfficeAction.class.getDeclaredMethod("sendNewOfficeAlert", String.class,
+        String.class, String.class);
+      send.setAccessible(true);
+      send.invoke(action, "Acme", "Kenya", "KE");
+
+      assertEquals(Collections.singletonList(1L), lookups);
+      assertEquals("the alert is not lost", 1, mail.sent.size());
+      Sent sent = mail.sent.get(0);
+      assertEquals(NOTIFY, sent.to);
+      assertNull(sent.cc);
+      assertNull(sent.bcc);
+      assertTrue(sent.body, sent.body.contains("<a href=\"https://marlo.test/admin/AICCRA/marloInstitutions.do\">"));
+      List<String> lines = new ArrayList<>();
+      for (ILoggingEvent event : logged.list) {
+        if (event.getLevel().isGreaterOrEqual(Level.INFO)) {
+          lines.add(event.getFormattedMessage());
+        }
+      }
+      assertEquals(Collections.singletonList(
+        "Could not read the administrators of the Global Unit 1; the alert goes to the support mailbox"), lines);
+    } finally {
+      logger.detachAppender(logged);
+      logger.setLevel(original);
     }
   }
 

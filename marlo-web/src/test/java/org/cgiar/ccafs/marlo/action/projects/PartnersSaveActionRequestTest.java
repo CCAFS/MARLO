@@ -165,6 +165,8 @@ public class PartnersSaveActionRequestTest {
   /** The administrators the role manager double answers, by the unit id it receives. */
   private final Map<Long, List<User>> administrators = new HashMap<>();
   private final List<Long> administratorLookups = new ArrayList<>();
+  /** When set, the role manager double throws as a failed query would. */
+  private boolean administratorsQueryFails;
   private Logger actionLogger;
   private Level originalLevel;
   private ListAppender<ILoggingEvent> logged;
@@ -203,6 +205,7 @@ public class PartnersSaveActionRequestTest {
     this.mail = new RecordingSendMail();
     this.administrators.clear();
     this.administratorLookups.clear();
+    this.administratorsQueryFails = false;
     this.administrators.put(1L, Arrays.asList(admin(ADMIN_EMAIL)));
     this.actionLogger = (Logger) LoggerFactory.getLogger(PartnersSaveAction.class);
     this.originalLevel = this.actionLogger.getLevel();
@@ -242,6 +245,9 @@ public class PartnersSaveActionRequestTest {
     country.setName("Kenya");
     RoleManager roles = EmailSendDoubles.answering(RoleManager.class, "findUnitAdministrators", args -> {
       this.administratorLookups.add((Long) args[0]);
+      if (this.administratorsQueryFails) {
+        throw new IllegalStateException("the administrators query failed for " + ADMIN_EMAIL);
+      }
       List<User> found = this.administrators.get(args[0]);
       return found == null ? Collections.<User>emptyList() : found;
     });
@@ -335,6 +341,29 @@ public class PartnersSaveActionRequestTest {
     }
     assertEquals(Collections.singletonList(
       "The Global Unit 1 has no administrator to alert; the new partner alert goes to the support mailbox"), infos);
+  }
+
+  @Test
+  public void testAFailedAdministratorsQueryAlertsSupportAloneAndLogsOneLineWithoutAnEmail() throws Exception {
+    this.administratorsQueryFails = true;
+
+    assertEquals("success", this.action(unit(true), false).save());
+
+    assertEquals(Collections.singletonList(1L), this.administratorLookups);
+    assertEquals("the alert is not lost", 1, this.mail.sent.size());
+    Sent sent = this.mail.sent.get(0);
+    assertEquals(NOTIFY, sent.to);
+    assertNull(sent.cc);
+    assertNull(sent.bcc);
+    assertTrue(sent.body, sent.body.contains("https://marlo.test/admin/AICCRA/marloInstitutions.do"));
+    List<String> lines = new ArrayList<>();
+    for (ILoggingEvent event : this.logged.list) {
+      if (event.getLevel().isGreaterOrEqual(Level.INFO)) {
+        lines.add(event.getFormattedMessage());
+      }
+    }
+    assertEquals(Collections.singletonList(
+      "Could not read the administrators of the Global Unit 1; the alert goes to the support mailbox"), lines);
   }
 
   @Test

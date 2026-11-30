@@ -297,6 +297,25 @@
 
 ---
 
+### CHG-PARTUNIT-001-T09 — Alerts fall back to support when the administrators query fails (added 2026-11-30)
+
+- **Status:** [x] · **Size:** S · **Depends on:** T06 · **Module:** marlo-web
+- **Origin:** `/akili-validate` finding A2 (`validation-report.md` § 7, § 11 item 5): a regression this spec introduced — before T06 the new-request alerts always reached support; now an exception from `RoleManager.findUnitAdministrators` is caught by the action's outer catch and the whole alert is lost. **Added with the owner's approval** (2026-11-30: "sí" to the Leader's recommendation).
+- **Requirements:** FN-009 ("When the unit has no active admin with an email, the alert MUST go to the support mailbox as today" — a failed lookup is treated as "no administrator known"); NF-002.
+- **Design refs:** § 7.5 (amended 2026-11-30: a failed administrators query takes the support-only fallback, logged).
+- **Scope:** `PartnersSaveAction.sendNewPartnerAlert`, `RequestCountryOfficeAction.sendNewOfficeAlert` (or the shared helper in `PartnerRequestEmails` T06 introduced): an exception from `findUnitAdministrators` → To = support, CC = null, BCC = null, and **one** log line (WARN or ERROR, unit id and the exception, no email address) instead of losing the alert. The notification switch still applies first (no lookup, no mail when off).
+- **Tests:** in `PartnersSaveActionRequestTest` and `RequestCountryOfficeActionAlertTest`: the RoleManager double throws → exactly one mail, To = support, CC null, BCC null, body still has the admin review link; exactly one log line with the unit id and no email; notifications off → no lookup, no mail (existing case stays green).
+- **Verification:** the two suites; compile gate; full suite with `-am`.
+- **Falsifier:** remove the new catch → the throwing-double cases red (no mail sent).
+- **Red run:** `predicted — greenfield artifact (observed in T09)`.
+- **Disqualifier:** a test whose double does not throw; a mail double that does not record to / cc / bcc separately.
+- **Consumers:** the two alert suites; `role-assignment-email-catalog.md` §17 fallback sentence (update it in the same task if it lists the fallback cases).
+- **Review:** `checklist`.
+- **Done when:** falsifier observed red then green and quoted; suites green.
+- **Skills:** `marlo-verify`, `tdd`.
+
+---
+
 ## 4. Dependency Graph
 
 ```

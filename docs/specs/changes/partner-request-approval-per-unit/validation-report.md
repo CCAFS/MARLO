@@ -6,6 +6,10 @@
 > **(2)** the design-detector hand-off from T07 → T08, which was never run nor waived. Four cross-document figure
 > contradictions found by the audit were corrected in this pass.
 
+> **Update 2026-11-30 (after this audit):** remediation item 2 closed (the owner waived the design detector) and
+> follow-up item 5 closed early (T09: alerts fall back to support when the administrators query fails — Reviewer
+> PASS, **1,485 tests** green). **Only item 1 — the owner's T08 screenshot confirmation — still blocks archive.**
+
 ## 1. Document Control
 
 | Field | Value |
@@ -184,10 +188,10 @@ accepted gaps: D8 visual (owner HITL), D7 live-only, JS behaviour live-only, G5 
 | # | Item | Owner | Class |
 |---|---|---|---|
 | 1 | Confirm the T08 screenshots (`probes/t08-*.png`, index `probes/README.md` § T08), including accepting `.out` excerpts as the evidence form for steps 5, 9 and 10; then T08 → `[x]` and the two DoD boxes ticked | **Owner** | **must-fix before archive** |
-| 2 | Close the design-detector hand-off: run the Impeccable detector on the admin and superadmin review screens with the app up (local stack on `partunit_probe`) at the HITL session, or record the owner's waiver in `execution.md` | **Owner** (Leader can run the detector once the owner chooses) | **must-fix before archive** |
+| 2 | Close the design-detector hand-off | Owner | **done** — owner waived the detector 2026-11-30 (`execution.md` § Post-validation decisions) |
 | 3 | Cross-document figures (four) | Leader | **done in this pass** |
 | 4 | Shared-file check | Leader | **done in this pass** (none touched) |
-| 5 | A2: fall back to support when the administrators query fails | follow-up spec / quick change | follow-up |
+| 5 | A2: fall back to support when the administrators query fails | Leader (T09, owner-approved) | **done** — T09 PASS, 1485 tests green (2026-11-30) |
 | 6 | A1: add the menu entry to the non-AICCRA branch, or record the `isAiccra()` coupling as a risk | follow-up | follow-up |
 | 7 | TRD § 8.2, UX inventory, design § 14 sentence | `/akili-archive` on `staging` | follow-up |
 | 8 | Carried advisories (§ 7), A3, A4 | backlog | follow-up |

@@ -674,11 +674,12 @@ public class PartnersSaveAction extends BaseAction {
       String reviewUrl = PartnerRequestEmails.reviewUrl(this.getBaseUrl(), loggedCrp);
       Email email = PartnerRequestEmails.newPartner(loggedCrp, this.getBaseUrlCdn(), requesterName, requesterEmail,
         name, acronym, type, country, website, source, reviewUrl);
-      String administrators = PartnerRequestEmails.administratorEmails(
-        loggedCrp.getId() == null ? null : roleManager.findUnitAdministrators(loggedCrp.getId()));
-      if (administrators.isEmpty()) {
-        LOG.info("The Global Unit {} has no administrator to alert; the new partner alert goes to the support mailbox",
-          loggedCrp.getId());
+      String administrators = PartnerRequestEmails.findAdministratorEmails(roleManager, loggedCrp, LOG);
+      if (administrators == null || administrators.isEmpty()) {
+        if (administrators != null) {
+          LOG.info("The Global Unit {} has no administrator to alert; the new partner alert goes to the support "
+            + "mailbox", loggedCrp.getId());
+        }
         sendMail.send(config.getEmailNotification(), null, null, email.getSubject(), email.getBody(), null, null,
           null, true);
       } else {

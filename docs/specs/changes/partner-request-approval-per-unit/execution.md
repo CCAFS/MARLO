@@ -480,6 +480,32 @@ _Committed `3944ce7b1c` (T07 attempt 2 + the budget decision)._
 | T03 probe (two-session duplicate guard) | `python3 -I t03-duplicate-probe.py` | `mismatches: 0`; `ISOLATION REPEATABLE-READ`; "exactly one institution created for the name (found 1: [11964])"; "one DONE and one DUPLICATE"; "OVERLAP: S2 began at 20:50:19.654, before S1 committed at 20:50:22.961" |
 | Live (local MARLO on `partunit_probe`) | T08 steps 1–10 + render probe + input-path check + SEC-005, after the last code change (`3944ce7b1c`) | all PASS (above); screenshots await the owner |
 
+## Post-validation decisions (2026-11-30)
+
+- **Design-detector waiver (validation remediation item 2).** Owner, 2026-11-30: "sí" to the Leader's recommendation to waive the Impeccable detector gate for this spec. Reason: the UI change is small (one menu entry, unit chips, a unit filter select, an admin-shell notice), reuses the existing `.prq` styles and tokens, and was checked live in T08 (screenshots awaiting the owner's HITL); the auditor judged the spec not UI-heavy (`validation-report.md` § 8 *Design Review*). Recorded here as the waiver T07's hand-off required.
+- **T09 added (validation finding A2).** Owner approved adding a task for the regression the audit found: an exception from `findUnitAdministrators` now drops the whole alert, support copy included. `tasks.md` T09; `design.md` § 7.5 amended (a failed query takes the support-only fallback, logged). **Budget:** T09 adds one review round beyond ~15 and ≈ 50–80 LOC — accepted with the owner's approval of the task (no separate tripwire stop: the overrun is the approved scope itself).
+- **Closure sweep (design § 7.5 amendment):** forward `grep -n "fallback\|support mailbox" design.md requirements.md` — § 7.5 table and paragraph updated, FN-009 unchanged (a failed lookup reads as "no administrator known"); backward — `role-assignment-email-catalog.md` §17 fallback sentence is a T09 consumer.
+
+### CHG-PARTUNIT-001-T09 — Alerts fall back to support when the administrators query fails
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1 of 1) |
+| Date | 2026-11-30 |
+| Requirements covered | FN-009 (a failed lookup → support alone), NF-002 (support always received the alert before T06) |
+| Effort / models | Implementer `sonnet` at `medium`; Reviewer `opus` at `high`, lens checklist |
+| Skills | `marlo-verify`, `tdd` |
+| spawns | implementer 16 calls, 130,375 tokens, ended complete; reviewer 9 calls, 55,399 tokens, ended complete |
+
+- **Files changed:** `marlo-web/src/main/java/.../utils/PartnerRequestEmails.java` (new `findAdministratorEmails(RoleManager, GlobalUnit, Logger)`: try/catch around the lookup; on exception one WARN with the unit id and the exception as throwable, no address; returns `null` = lookup failed), `.../action/projects/PartnersSaveAction.java` and `.../action/json/project/RequestCountryOfficeAction.java` (CRLF kept — 232 CR vs 231 at HEAD, one added line) — `null` or empty → To support, CC / BCC null; the no-administrator INFO only when empty (one line per case); tests `PartnersSaveActionRequestTest`, `RequestCountryOfficeActionAlertTest` (`testAFailedAdministratorsQueryAlertsSupportAloneAndLogsOneLineWithoutAnEmail` each: throwing double whose message contains an email; lookup unit id 1 asserted; exactly one mail To support, CC null, BCC null, admin link in the body; exactly one log line ≥ INFO, "Could not read the administrators of the Global Unit 1; the alert goes to the support mailbox"); `reports/ai-context/role-assignment-email-catalog.md` §17 (one sentence, no address).
+- **Implementer verification:** compile 2433 / 1066 / 154; full suite 1485 / 0; Checkstyle delta 0 on the three main files; hygiene no FIX.
+- **Falsifier:** helper `return null;` → `throw new RuntimeException(e);` (equivalent to no catch — the outer catch swallows it) → `PartnersSaveActionRequestTest` `Tests run: 11, Failures: 1` and `RequestCountryOfficeActionAlertTest` `Tests run: 8, Failures: 1`, both `AssertionError: the alert is not lost expected:<1> but was:<0>`; restored → green.
+- **Evidence re-run (Leader-inline): `VERIFIED`.** Compile exit 0, `Compiling 2433` / `1066` / `154`; `mvn -o -pl marlo-web -am test` exit 0, `Tests run: 1485, Failures: 0, Errors: 0, Skipped: 0`; no email address in the catalog diff.
+- **Reviewer verdict: PASS.** "The T09 diff matches the task and the amended `design.md` § 7.5 … The switch is still checked first … Both disqualifiers are avoided." On passing the exception as throwable: "acceptable, not a breach of § 12" — the formatted line is email-free by construction (asserted), the same exception was already logged with its stack trace by the outer catch before T09, and the native query's failures carry placeholders, not row values; known limit: the throwable's own text is not guaranteed email-free.
+- **ADVISORY (recorded, not tasks):** the two alert Javadocs describe only the no-administrator fallback; a comment in the tests on why the throwable is not asserted; the helper's catch also covers `administratorEmails(...)` (wording "Could not read" slightly broad); the catalog sentence breaks the paragraph's wrap.
+- **runtime events:** none.
+- **Running totals:** tasks 9 (T09 added by the owner) · LOC +115 / −11 · review rounds 16 (one beyond ~15, accepted with the task — § Post-validation decisions). Validation remediation item 5 (A2) closed.
+
 ## Summary
 
 - **Outcome:** T01–T07 `[x]`; **T08 `[~]` only for the owner's HITL confirmation of the screenshots**. Eight commits on `revive-local-partner-request-approval` plus this closing one, **none pushed** (owner's instruction).

@@ -551,7 +551,8 @@ sent    = EmailLayout.wrap(texts, assetsUrl, body)
 unit*). The To list is their emails joined with `", "`. The support mailbox is the CC, a single address, so the
 `SendMailS` `ccEmail.replaceAll(", " + toEmail, "")` step finds no match. **No administrator** (including a unit whose
 `crp_admin_active` is off): To is the support mailbox, no CC, one INFO line "The Global Unit {} has no administrator to
-alert; ..." naming the unit id. The `PartnerRequestEmails.isEnabled(unit)` check still comes first: notifications off
+alert; ..." naming the unit id. A **failed administrators query** takes the same support-only path (To = support, no CC) with one WARN line naming the unit id
+and the exception instead of the INFO line (`PartnerRequestEmails.findAdministratorEmails`). The `PartnerRequestEmails.isEnabled(unit)` check still comes first: notifications off
 means no alert at all. Observed on `partunit_probe` (T08 step 8, `email_logs` rows): unit 45 and unit 47, partner and
 office alert each: To = both administrators, CC = support, BCC empty; unit 47 with its admin area off: To = support,
 CC empty (step 10). `SendMailS` writes the intended recipients to `email_logs`; with `marlo.production=false` the actual

@@ -15,6 +15,7 @@
 package org.cgiar.ccafs.marlo.utils;
 
 import org.cgiar.ccafs.marlo.config.APConstants;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.User;
@@ -25,6 +26,7 @@ import java.util.List;
 import com.opensymphony.xwork2.TextProvider;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
+import org.slf4j.Logger;
 
 /**
  * Builds the six emails of the partner and country-office requests (CHG-PARTREQ-001 FN-002, FN-003, FN-009, FN-010):
@@ -142,6 +144,26 @@ public final class PartnerRequestEmails {
       }
     }
     return String.join(", ", emails);
+  }
+
+  /**
+   * Looks up the administrators of the unit and returns their addresses as {@link #administratorEmails(List)} does.
+   * A failed lookup is treated as "no administrator known": it is logged once, with the unit id and the exception and
+   * no address, and the result is {@code null}, so that the caller sends the alert to the support mailbox alone
+   * instead of losing it (CHG-PARTUNIT-001 FN-009).
+   *
+   * @param log the logger of the action, which owns the line.
+   * @return the addresses, empty when no administrator can be written to, or {@code null} when the lookup failed.
+   */
+  public static String findAdministratorEmails(RoleManager roleManager, GlobalUnit unit, Logger log) {
+    try {
+      return administratorEmails(
+        unit == null || unit.getId() == null ? null : roleManager.findUnitAdministrators(unit.getId()));
+    } catch (Exception e) {
+      log.warn("Could not read the administrators of the Global Unit {}; the alert goes to the support mailbox",
+        unit == null ? null : unit.getId(), e);
+      return null;
+    }
   }
 
   /** The link to the review screen of the unit, as the alerts show it. */

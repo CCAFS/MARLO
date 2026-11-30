@@ -224,10 +224,11 @@ and throws on a null scope (J-16).
 |---|---|---|---|
 | non-empty | the administrators, comma-separated | support mailbox | — |
 | empty (including a unit whose admin area is off) | support mailbox | — | — |
+| the query fails (exception) — *added 2026-11-30, T09* | support mailbox | — | — |
 
 Link: `<baseUrl>/admin/<unit acronym>/marloInstitutions.do` for both alerts. `newOffice` gains the URL, and its text
 gains the link in `global.properties` **and** in both per-unit overrides (P-27). One INFO line when the fallback is
-used (unit id). CC is the single support address, so `SendMailS`'s `ccEmail.replaceAll(", " + toEmail, "")` (`:360`)
+used (unit id); when the query itself fails, one log line with the unit id and the exception (T09, added 2026-11-30). CC is the single support address, so `SendMailS`'s `ccEmail.replaceAll(", " + toEmail, "")` (`:360`)
 sees no match (P-20).
 
 **Known effect (J-17).** `SendMailS` applies the notification and support-only switches of the **sender's session
