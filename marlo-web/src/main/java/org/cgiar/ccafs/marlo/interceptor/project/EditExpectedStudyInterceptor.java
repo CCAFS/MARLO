@@ -232,8 +232,19 @@ public class EditExpectedStudyInterceptor extends AbstractInterceptor implements
       baseAction.setCanEdit(canEdit);
       baseAction.setCanSwitchProject(canSwitchProject);
 
+      // A closed phase is read-only, and only SuperAdmin keeps the Edit action there (A2-2743)
       if (!baseAction.getActualPhase().getEditable()) {
         baseAction.setEditableParameter(false);
+        if (!baseAction.canAccessSuperAdmin()) {
+          baseAction.setCanEdit(false);
+        }
+      }
+
+      // Allow Superadmin edit, closed phases included, as the deliverable, project and innovation interceptors do
+      if (baseAction.canAccessSuperAdmin() && editParameter
+        && !parameters.get(APConstants.TRANSACTION_ID).isDefined()) {
+        baseAction.setEditableParameter(true);
+        baseAction.setCanEdit(true);
       }
 
 
