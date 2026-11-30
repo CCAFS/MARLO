@@ -1385,16 +1385,19 @@
         [@s.text name="study.redesign.comms.links.guidance"][@s.param]${formLink}[/@s.param][/@s.text]
       [/@ocfMore]
       <div class="linksBlock ocf-links">
+        [#-- Empty rows: said above the list, where they are --]
+        [#if editable]
+          <div class="ocf-blank" data-ocf-blank="links" data-one="[@s.text name="study.redesign.comms.links.blank.one" /]" data-many="[@s.text name="study.redesign.comms.links.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
+        [/#if]
         <div class="linksList">
           [#list links as link]
             [@oicrLink name="${customName}.links" element=link index=link_index /]
           [/#list]
         </div>
         [#if editable]
-          <div class="ocf-blank" data-ocf-blank="links" data-one="[@s.text name="study.redesign.comms.links.blank.one" /]" data-many="[@s.text name="study.redesign.comms.links.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
-            <span class="ocf-blank__text"></span>
-            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
-          </div>
           <button type="button" class="addButtonLink ocf-addRow">
             <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
             [@s.text name="study.redesign.comms.links.add" /]
@@ -1415,6 +1418,13 @@
         [@ocfBubble name="study.publications" /]
       [/@ocfLabel]
       <div class="publicationsBlock ocf-pubs">
+        [#-- Empty rows: said above the list, where they are --]
+        [#if editable]
+          <div class="ocf-blank" data-ocf-blank="pubs" data-one="[@s.text name="study.redesign.comms.pubs.blank.one" /]" data-many="[@s.text name="study.redesign.comms.pubs.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
+        [/#if]
         <div class="publicationsList">
           [#-- First child, not a row: projectStudy.js counts the rows as the list's children minus one --]
           <div class="ocf-pubs__head" aria-hidden="true"[#if !editable && !publications?has_content] hidden[/#if]>
@@ -1428,12 +1438,7 @@
             [@oicrPublication name="${customName}.publications" element=publication index=publication_index /]
           [/#list]
         </div>
-        [#if editable]
-          <div class="ocf-blank" data-ocf-blank="pubs" data-one="[@s.text name="study.redesign.comms.pubs.blank.one" /]" data-many="[@s.text name="study.redesign.comms.pubs.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
-            <span class="ocf-blank__text"></span>
-            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
-          </div>
-        [#elseif !publications?has_content]
+        [#if !editable && !publications?has_content]
           <p class="dlf-roEmpty">[@s.text name="project.deliverable.redesign.notProvided" /]</p>
         [/#if]
         [#if editable]
@@ -1704,6 +1709,13 @@
         [@customForm.textAreaReferences name=refsTextName showTitle=false className="" required=refsReq editable=editable oldReference=((info.referencesText)?has_content) /]
       </div>
       <div class="referenceBlock ocf-refs" data-ocf-dup="[@s.text name="study.redesign.refs.duplicate" /]">
+        [#-- Empty rows: said above the list, where they are --]
+        [#if editable]
+          <div class="ocf-blank" data-ocf-blank="refs" data-one="[@s.text name="study.redesign.refs.blank.one" /]" data-many="[@s.text name="study.redesign.refs.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
+        [/#if]
         <div class="referenceList">
           <div class="ocf-refs__head" aria-hidden="true">
             <span>[@s.text name="study.redesign.refs.reference" /][#if editable && refsReq] <span class="ocf-label__req">*</span>[/#if]</span>
@@ -1714,12 +1726,6 @@
             [@customForm.references name="${customName}.references" element=link index=link_index class="references" /]
           [/#list]
         </div>
-        [#if editable]
-          <div class="ocf-blank" data-ocf-blank="refs" data-one="[@s.text name="study.redesign.refs.blank.one" /]" data-many="[@s.text name="study.redesign.refs.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
-            <span class="ocf-blank__text"></span>
-            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
-          </div>
-        [/#if]
         [#if editable]
           <button type="button" class="addButtonReference ocf-addRow">
             <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
@@ -1750,17 +1756,18 @@
           <span data-ocf-quant-req[#if !isLeverOfMaturityOnThree] hidden[/#if]>[@s.text name="study.redesign.quant.req" /]</span><span data-ocf-quant-opt[#if isLeverOfMaturityOnThree] hidden[/#if]>[@s.text name="study.redesign.quant.complete" /]</span></p>
       [/#if]
       <div class="quantificationsBlock">
-        <div class="quantificationsList">
-          [#list (element.quantifications)![] as item]
-            [@oicrQuantification name="${customName}.quantifications" element=item index=item_index additionalRequired=isLeverOfMaturityOnThree /]
-          [/#list]
-        </div>
+        [#-- Empty rows: said above the list, where they are --]
         [#if editable]
           <div class="ocf-blank" data-ocf-blank="quant" data-one="[@s.text name="study.redesign.quant.blank.one" /]" data-many="[@s.text name="study.redesign.quant.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
             <span class="ocf-blank__text"></span>
             <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
           </div>
         [/#if]
+        <div class="quantificationsList">
+          [#list (element.quantifications)![] as item]
+            [@oicrQuantification name="${customName}.quantifications" element=item index=item_index additionalRequired=isLeverOfMaturityOnThree /]
+          [/#list]
+        </div>
         [#if editable]
           <button type="button" class="addStudyQualification ocf-addRow">
             <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>

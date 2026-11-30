@@ -1005,12 +1005,12 @@
 .dlf .ocf-cgiar .ocf-area__targets#innerCheckbox { margin: 0; padding: 0 12px 12px 38px; }
 .dlf .ocf-cgiar .ocf-area__targets > * + * { margin-top: 5px; }
 
-/* Empty rows (references, quantifications): they are not saved; one click removes them */
+/* Empty rows (every repeatable list): said above the list; they are not saved and one click removes them */
 .dlf .ocf-blank {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 10px 0 0;
+  margin: 0 0 10px;
   padding: 8px 12px;
   border: 1px solid #F3DCAE;
   border-radius: 8px;

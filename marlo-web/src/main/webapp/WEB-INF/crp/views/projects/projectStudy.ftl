@@ -15,7 +15,7 @@
   "${baseUrlMedia}/css/projects/projectStudies.css?20230106",
   [#-- A2-2743: the deliverable form redesign (.dlf) plus what the OICR form adds (.ocf) --]
   "${baseUrl}/crp/css/projects/deliverableForm.css?20261105-1",
-  "${baseUrlMedia}/css/projects/oicrForm.css?20261130-5"
+  "${baseUrlMedia}/css/projects/oicrForm.css?20261130-6"
   ]
 /]
 
