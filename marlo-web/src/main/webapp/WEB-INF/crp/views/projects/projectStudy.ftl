@@ -7,14 +7,14 @@
   "${baseUrlCdn}/global/js/fieldsValidation.js",
   "${baseUrlCdn}/crp/js/feedback/feedbackAutoImplementation.js?20260929",
   [#-- A2-2743: the shared form redesign script (save bar state) and what the OICR form adds --]
-  "${baseUrlMedia}/js/projects/deliverables/deliverableFormRedesign.js?20261105",
+  "${baseUrlMedia}/js/projects/deliverables/deliverableFormRedesign.js?20261130",
   "${baseUrlMedia}/js/projects/oicrForm.js?20261130-4"
   ]
 /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/projectStudies.css?20230106",
   [#-- A2-2743: the deliverable form redesign (.dlf) plus what the OICR form adds (.ocf) --]
-  "${baseUrl}/crp/css/projects/deliverableForm.css?20261105-1",
+  "${baseUrl}/crp/css/projects/deliverableForm.css?20261130",
   "${baseUrlMedia}/css/projects/oicrForm.css?20261130-6"
   ]
 /]
