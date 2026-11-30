@@ -1391,6 +1391,10 @@
           [/#list]
         </div>
         [#if editable]
+          <div class="ocf-blank" data-ocf-blank="links" data-one="[@s.text name="study.redesign.comms.links.blank.one" /]" data-many="[@s.text name="study.redesign.comms.links.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
           <button type="button" class="addButtonLink ocf-addRow">
             <svg class="dlf-icon" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.6v8.8M2.6 7h8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
             [@s.text name="study.redesign.comms.links.add" /]
@@ -1425,7 +1429,10 @@
           [/#list]
         </div>
         [#if editable]
-          <p class="ocf-hint ocf-pubs__blank" data-ocf-pubs-blank data-one="[@s.text name="study.redesign.comms.pubs.blank.one" /]" data-many="[@s.text name="study.redesign.comms.pubs.blank.many" /]" hidden></p>
+          <div class="ocf-blank" data-ocf-blank="pubs" data-one="[@s.text name="study.redesign.comms.pubs.blank.one" /]" data-many="[@s.text name="study.redesign.comms.pubs.blank.many" /]" data-clean-one="[@s.text name="study.redesign.blank.clean.one" /]" data-clean-many="[@s.text name="study.redesign.blank.clean.many" /]" hidden>
+            <span class="ocf-blank__text"></span>
+            <button type="button" class="ocf-blank__clean" data-ocf-blank-clean></button>
+          </div>
         [#elseif !publications?has_content]
           <p class="dlf-roEmpty">[@s.text name="project.deliverable.redesign.notProvided" /]</p>
         [/#if]
@@ -1696,7 +1703,7 @@
       <div class="dlf-field ocf-refs__legacy">
         [@customForm.textAreaReferences name=refsTextName showTitle=false className="" required=refsReq editable=editable oldReference=((info.referencesText)?has_content) /]
       </div>
-      <div class="referenceBlock ocf-refs">
+      <div class="referenceBlock ocf-refs" data-ocf-dup="[@s.text name="study.redesign.refs.duplicate" /]">
         <div class="referenceList">
           <div class="ocf-refs__head" aria-hidden="true">
             <span>[@s.text name="study.redesign.refs.reference" /][#if editable && refsReq] <span class="ocf-label__req">*</span>[/#if]</span>

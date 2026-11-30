@@ -746,7 +746,12 @@
   background: #fff;
 }
 .dlf .ocf-refs .multiInput.references:last-child { border-bottom: 0; }
-.dlf .ocf-refs .multiInput.references > .pull-left { float: none; width: auto !important; margin: 0 !important; display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.dlf .ocf-refs .multiInput.references > .pull-left { float: none; width: auto !important; margin: 0 !important; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; min-width: 0; }
+/* The "Extra spaces are trimmed" and "Same link as reference N" hints go on their own line, under the link */
+.dlf .ocf-refs .multiInput.references > .pull-left > .ocf-trimmed,
+.dlf .ocf-refs .multiInput.references > .pull-left > .ocf-dup { flex: 1 1 100%; margin-top: 0; }
+.dlf .ocf-dup { display: block; font: 500 12px Figtree, sans-serif; color: #8A5A00; }
+.dlf .ocf-dup[hidden] { display: none; }
 .dlf .ocf-refs .multiInput.references > .pull-left:first-of-type { padding-top: 9px; font: 600 13px Figtree, sans-serif; color: var(--dlf-ink-soft); font-variant-numeric: tabular-nums; }
 .dlf .ocf-refs .multiInput.references > .pull-left:first-of-type strong { font-weight: 600; }
 .dlf .ocf-refs .multiInput.references .fieldReference { flex: 1; min-width: 0; margin: 0; }
@@ -1062,10 +1067,11 @@
 .dlf .ocf-pub { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 28px; gap: 10px; align-items: center; margin: 0; }
 .dlf .ocf-pubs__head { font: 600 11px Figtree, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--dlf-muted); }
 .dlf .ocf-pubs__head[hidden] { display: none; }
+/* No author rows: no header either */
+.dlf .ocf-pubs__head:only-child { display: none; }
 .dlf .ocf-pub .ocf-link__index { line-height: 34px; }
 .dlf .ocf-pub__field { min-width: 0; }
 .dlf .ocf-pub__field input.form-control { height: 34px; font-size: 13px; }
-.dlf .ocf-pubs__blank { margin-top: 8px !important; }
 /* Contact person: the deliverable form's partner block (#dlf-partners), introduced by the design's question */
 .dlf .ocf-contact__intro { display: flex; flex-direction: column; gap: 3px; }
 .dlf .ocf-contact__label { margin: 0; font: 600 13px/1.4 Figtree, sans-serif; color: var(--dlf-ink); }

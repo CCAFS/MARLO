@@ -421,6 +421,26 @@ $(document).ready(function() {
           && isBlank($row.find('[name$=".targetUnit"]').val()) && isBlank($row.find('[name$=".comments"]').val());
       },
       remove: '.removeQuantification'
+    },
+    links: {
+      rows: function() {
+        return liveRows($root.find('.linksList > .studyLink'));
+      },
+      blank: function($row) {
+        return isBlank($row.find('[name$=".link"]').val());
+      },
+      remove: '.removeLink'
+    },
+    pubs: {
+      rows: function() {
+        return liveRows($root.find('.publicationsList > .studyPublication'));
+      },
+      blank: function($row) {
+        return $row.find('input[type!="hidden"]').filter(function() {
+          return !isBlank(this.value);
+        }).length === 0;
+      },
+      remove: '.removePublication'
     }
   };
   function plural($el, attrOne, attrMany, count) {
@@ -438,15 +458,6 @@ $(document).ready(function() {
         $(this).find('[data-ocf-blank-clean]').text(plural($(this), 'data-clean-one', 'data-clean-many', count));
       }
     });
-    var $pubNote = $root.find('[data-ocf-pubs-blank]');
-    if($pubNote.length) {
-      var pubBlank = liveRows($root.find('.publicationsList > .studyPublication')).filter(function() {
-        return $(this).find('input[type!="hidden"]').filter(function() {
-          return !isBlank(this.value);
-        }).length === 0;
-      }).length;
-      $pubNote.prop('hidden', pubBlank === 0).text(pubBlank ? plural($pubNote, 'data-one', 'data-many', pubBlank) : '');
-    }
   }
   // One click removes every empty row through the list's own remove button (it reindexes the rest)
   $root.on('click', '[data-ocf-blank-clean]', function() {
@@ -474,13 +485,17 @@ $(document).ready(function() {
   $root.on('input change', linkInputs, function() {
     refreshTrimmed(this);
   });
-  $root.on('input change', '.ocf-refs, .quantificationsList, .publicationsList', function() {
+  $root.on('input change', '.ocf-refs, .quantificationsList, .publicationsList, .linksList', function() {
     refreshBlank();
+    refreshDuplicates();
   });
-  $root.find('.ocf-refs .referenceList, .quantificationsList, .publicationsList').each(function() {
+  $root.find('.ocf-refs .referenceList, .quantificationsList, .publicationsList, .linksList').each(function() {
     if(window.MutationObserver) {
       new MutationObserver(function() {
-        setTimeout(refreshBlank, 0);
+        setTimeout(function() {
+          refreshBlank();
+          refreshDuplicates();
+        }, 0);
       }).observe(this, {
         childList: true
       });
@@ -489,6 +504,31 @@ $(document).ready(function() {
   $root.find(linkInputs).each(function() {
     refreshTrimmed(this);
   });
+
+  // ---- References: a link already given in an earlier row ("Same link as reference N") ----
+  var $refsBlock = $root.find('.ocf-refs[data-ocf-dup]');
+  function refreshDuplicates() {
+    var firstRow = {};
+    liveRows($refsBlock.find('.referenceList > .multiInput')).each(function(i) {
+      var $input = $(this).find('input[name$=".link"]');
+      var $cell = $input.closest('.multiInput > span');
+      var $note = $cell.find('[data-ocf-dup-note]');
+      var link = $.trim($input.val() || '').replace(/\/+$/, '').toLowerCase();
+      var first = link ? firstRow[link] : undefined;
+      if(link && first === undefined) {
+        firstRow[link] = i + 1;
+      }
+      if(first !== undefined) {
+        if(!$note.length) {
+          $note = $('<span class="ocf-dup" data-ocf-dup-note></span>').appendTo($cell);
+        }
+        $note.text(String($refsBlock.attr('data-ocf-dup')).replace('{0}', first)).prop('hidden', false);
+      } else {
+        $note.prop('hidden', true);
+      }
+    });
+  }
+  refreshDuplicates();
   // projectStudy.js adds a first empty link and author row a second after load
   setTimeout(refreshBlank, 1500);
   refreshBlank();

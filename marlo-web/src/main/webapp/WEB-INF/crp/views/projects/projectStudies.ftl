@@ -8,7 +8,7 @@
 ] /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
-  "${baseUrlMedia}/css/projects/oicrList.css?20261130"
+  "${baseUrlMedia}/css/projects/oicrList.css?20261130-1"
 ] /]
 [#assign currentSection = "projects" /]
 [#assign currentStage = "projectStudies" /]
@@ -211,7 +211,6 @@
                   [@s.text name="project.oicrList.redesign.carry.title"][@s.param]${carryStudies?size?c}[/@s.param][@s.param]${sectionNoun}[/@s.param][/@s.text]
                 [/#if]
               </span>
-              <span class="ocl-carry__note">[@s.text name="project.oicrList.redesign.carry.note"][@s.param]${cycleYear}[/@s.param][/@s.text]</span>
             </div>
             <div data-ocl-carry-body>
               [#list carryStudies as study]

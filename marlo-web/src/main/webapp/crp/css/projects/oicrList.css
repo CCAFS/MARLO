@@ -164,7 +164,6 @@
   background: var(--dlv-surface-alt);
 }
 .ocl-carry__title { font: 600 13px Figtree, sans-serif; color: var(--dlv-ink); }
-.ocl-carry__note { font: 400 12.5px Figtree, sans-serif; color: var(--dlv-muted); }
 .ocl-carry__row {
   display: flex;
   align-items: center;
