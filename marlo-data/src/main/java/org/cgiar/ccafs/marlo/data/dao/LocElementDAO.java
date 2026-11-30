@@ -84,6 +84,16 @@ public interface LocElementDAO {
   public List<LocElement> findLocElementByParent(Long parentId);
 
   /**
+   * Takes the write lock of a location row for the rest of the current transaction, re-reading it under the lock.
+   * Two transactions that lock the same row queue here; the duplicate guard of the partner request accept uses it to
+   * serialize accepts per country (design 7.3, DD-6).
+   * 
+   * @param id is the locElement identifier.
+   * @return the locked LocElement; null when no row has that id (nothing is locked).
+   */
+  LocElement lockForUpdate(long id);
+
+  /**
    * This method gets a locElement object by a given locElement numeric
    * IsoCode.
    * 

@@ -16,6 +16,7 @@ package org.cgiar.ccafs.marlo.data.manager;
 
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequestOutcome;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.util.List;
@@ -30,25 +31,28 @@ public interface PartnerRequestManager {
   /**
    * Accepts the office requests of one institution: each requested country becomes a non-headquarters location of the
    * institution unless it is already one (that request is closed as not accepted, SKIPPED_EXISTING). Runs in one
-   * transaction and locks the requests in ascending id order. An id that is missing, not an office request of the
-   * institution, or not pending is reported and the others proceed.
+   * transaction and locks the requests in ascending id order. An id that is missing, outside the scope, not an
+   * office request of the institution, or not pending is reported and the others proceed; each id is checked alone.
    * 
    * @param requestIds the office request ids.
    * @param institutionId the institution the requests belong to.
+   * @param scope the units the caller may decide; a request of another unit is NOT_AUTHORIZED.
    * @return one outcome per distinct id, in ascending id order.
    */
-  public List<PartnerRequestOutcome> acceptOfficeRequests(List<Long> requestIds, long institutionId);
+  public List<PartnerRequestOutcome> acceptOfficeRequests(List<Long> requestIds, long institutionId,
+    ReviewerScope scope);
 
   /**
    * Accepts a pending partner request, identified by its editable copy: creates the institution from the copy, its
    * headquarters location, marks the copy accepted and closes both rows, in one transaction. Nothing is written when
-   * the request is missing, is not a copy, or is no longer pending.
+   * the request is missing, outside the scope, is not a copy, or is no longer pending (checked in that order).
    * 
    * @param requestId the id of the copy.
-   * @param approver the superadmin accepting the request; recorded as the creator of the institution.
+   * @param approver the user accepting the request; recorded as the creator of the institution.
+   * @param scope the units the caller may decide; a request of another unit is NOT_AUTHORIZED.
    * @return the outcome, carrying the copy and the new institution when DONE.
    */
-  public PartnerRequestOutcome acceptPartnerRequest(long requestId, User approver);
+  public PartnerRequestOutcome acceptPartnerRequest(long requestId, User approver, ReviewerScope scope);
 
   /**
    * Saves a new partner request: the original and its editable copy, in one transaction.
@@ -62,7 +66,7 @@ public interface PartnerRequestManager {
   /**
    * Edits the copy of a pending partner request. Text fields that are empty are blanked, the type and country are
    * changed only when they are given and exist, and nothing is written when no field is given. Nothing is written
-   * either when the request is missing, is not a copy, or is no longer pending.
+   * either when the request is missing, outside the scope, is not a copy, or is no longer pending.
    * 
    * @param requestId the id of the copy.
    * @param name the new name.
@@ -71,10 +75,11 @@ public interface PartnerRequestManager {
    * @param institutionTypeId the new institution type id, or null.
    * @param countryIso the ISO alpha-2 code of the new country, or null.
    * @param justification why the copy was edited.
+   * @param scope the units the caller may decide; a request of another unit is NOT_AUTHORIZED.
    * @return the outcome, carrying the copy when DONE.
    */
   public PartnerRequestOutcome editPartnerRequest(long requestId, String name, String acronym, String webPage,
-    Long institutionTypeId, String countryIso, String justification);
+    Long institutionTypeId, String countryIso, String justification, ReviewerScope scope);
 
 
   /**
@@ -102,6 +107,16 @@ public interface PartnerRequestManager {
    */
   public List<PartnerRequest> findAll();
 
+  /**
+   * Lists the active partner requests (partner copies and office requests) the scope permits; see
+   * {@link org.cgiar.ccafs.marlo.data.dao.PartnerRequestDAO#findPendingForReview(ReviewerScope)}.
+   * 
+   * @param scope the units the caller may decide; never null.
+   * @return the matching requests, in ascending id order; empty when the scope permits nothing.
+   * @throws IllegalArgumentException when the scope is null.
+   */
+  public List<PartnerRequest> findPendingForReview(ReviewerScope scope);
+
 
   /**
    * This method gets a partnerRequest object by a given partnerRequest identifier.
@@ -119,22 +134,25 @@ public interface PartnerRequestManager {
    * @param institutionId the institution the requests belong to.
    * @param justification why they were rejected.
    * @param user the rejecting user.
+   * @param scope the units the caller may decide; a request of another unit is NOT_AUTHORIZED.
    * @return one outcome per distinct id, in ascending id order.
    */
   public List<PartnerRequestOutcome> rejectOfficeRequests(List<Long> requestIds, long institutionId,
-    String justification, User user);
+    String justification, User user, ReviewerScope scope);
 
   /**
    * Rejects a pending partner request, identified by its editable copy: records the justification, the rejecting user
    * and the date on the copy and closes both rows, in one transaction. Nothing is written when the request is
-   * missing, is not a copy, or is no longer pending.
+   * missing, outside the scope, is not a copy, or is no longer pending.
    * 
    * @param requestId the id of the copy.
    * @param justification why it was rejected.
    * @param user the rejecting user.
+   * @param scope the units the caller may decide; a request of another unit is NOT_AUTHORIZED.
    * @return the outcome, carrying the copy when DONE.
    */
-  public PartnerRequestOutcome rejectPartnerRequest(long requestId, String justification, User user);
+  public PartnerRequestOutcome rejectPartnerRequest(long requestId, String justification, User user,
+    ReviewerScope scope);
 
   /**
    * This method saves the information of the given partnerRequest

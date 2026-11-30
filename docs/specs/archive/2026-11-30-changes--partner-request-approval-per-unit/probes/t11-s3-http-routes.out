@@ -1,0 +1,13 @@
+login admin45 -> 302 ['/marlo-web/AICCRA/crpDashboard.do']
+login sa -> 302 ['/marlo-web/AICCRA/crpDashboard.do']
+== superadmin
+/superadmin/marloInstitutions.do -> 404 [] len 840 |  HTTP Status 404 – Not Found HTTP Status 404 – Not Found Type Status Report Message There is no Action mapped for namespace [&#47;superadmin] and action name [marloInstitutions] associated with contex
+   has 'Request Institutions': False  unit chip/filter markers: []
+/superadmin/marloInstitutions.do?crp=AICCRA -> 404 [] len 840 |  HTTP Status 404 – Not Found HTTP Status 404 – Not Found Type Status Report Message There is no Action mapped for namespace [&#47;superadmin] and action name [marloInstitutions] associated with contex
+   has 'Request Institutions': False  unit chip/filter markers: []
+/superadmin/superadmin.do -> 404 [] len 833 |  HTTP Status 404 – Not Found HTTP Status 404 – Not Found Type Status Report Message There is no Action mapped for namespace [&#47;superadmin] and action name [superadmin] associated with context path 
+   has 'Request Institutions': False  unit chip/filter markers: []
+/admin/AICCRA/marloInstitutions.do -> 200 [] len 185265 |  AICCRA | MARLO Institutions [Testing Environment] (AR - 2026) System Admin Admin AICCRA Current project AICCRA 1 phase open Accelerating the Impact of CGIAR Climate Research for Africa Switch to AICC
+   has 'Request Institutions': True  unit chip/filter markers: []
+== System Admin page link scan
+marloInstitutions refs: [] 'Request Institutions' in page: False

@@ -1,0 +1,65 @@
+# before
+partunit_probe
+institutions 10999 locations 11317 max_email 18284
+['5380', '1', 'NULL', 'NULL', 'T12 probe Accept 45', '-']
+['5381', '1', 'NULL', 'NULL', 'T12 probe Accept 45', '5380']
+['5382', '1', 'NULL', '11998', 'T12 probe office accept A', '-']
+['5383', '1', 'NULL', '11998', 'T12 probe office accept B', '-']
+['5384', '1', 'NULL', '11998', 'T12 probe office accept C', '-']
+['5385', '1', 'NULL', '11999', 'T12 probe office reject A', '-']
+['5386', '1', 'NULL', '11999', 'T12 probe office reject B', '-']
+['5387', '1', 'NULL', '11999', 'T12 probe office reject C', '-']
+inst ['11998', 'T12 probe host accept']
+inst ['11999', 'T12 probe host reject']
+
+# after step 1 (accept non-duplicate partner request)
+partunit_probe
+institutions 11000 locations 11318 max_email 18285
+['5380', '0', 'NULL', 'NULL', 'T12 probe Accept 45', '-']
+['5381', '0', '1', '12000', 'T12 probe Accept 45', '5380']
+['5382', '1', 'NULL', '11998', 'T12 probe office accept A', '-']
+['5383', '1', 'NULL', '11998', 'T12 probe office accept B', '-']
+['5384', '1', 'NULL', '11998', 'T12 probe office accept C', '-']
+['5385', '1', 'NULL', '11999', 'T12 probe office reject A', '-']
+['5386', '1', 'NULL', '11999', 'T12 probe office reject B', '-']
+['5387', '1', 'NULL', '11999', 'T12 probe office reject C', '-']
+inst ['11998', 'T12 probe host accept']
+inst ['11999', 'T12 probe host reject']
+inst ['12000', 'T12 probe Accept 45']
+loc ['13011', '12000', '78', '1']
+
+# after step 2a (Accept selected: Kenya + France of 3)
+partunit_probe
+institutions 11000 locations 11320 max_email 18286
+['5380', '0', 'NULL', 'NULL', 'T12 probe Accept 45', '-']
+['5381', '0', '1', '12000', 'T12 probe Accept 45', '5380']
+['5382', '0', '1', '11998', 'T12 probe office accept A', '-']
+['5383', '0', '1', '11998', 'T12 probe office accept B', '-']
+['5384', '1', 'NULL', '11998', 'T12 probe office accept C', '-']
+['5385', '1', 'NULL', '11999', 'T12 probe office reject A', '-']
+['5386', '1', 'NULL', '11999', 'T12 probe office reject B', '-']
+['5387', '1', 'NULL', '11999', 'T12 probe office reject C', '-']
+inst ['11998', 'T12 probe host accept']
+inst ['11999', 'T12 probe host reject']
+inst ['12000', 'T12 probe Accept 45']
+loc ['13012', '11998', '113', '0']
+loc ['13013', '11998', '78', '0']
+loc ['13011', '12000', '78', '1']
+
+# after step 2b (Reject selected: Kenya + United Kingdom of 3)
+partunit_probe
+institutions 11000 locations 11320 max_email 18286
+['5380', '0', 'NULL', 'NULL', 'T12 probe Accept 45', '-']
+['5381', '0', '1', '12000', 'T12 probe Accept 45', '5380']
+['5382', '0', '1', '11998', 'T12 probe office accept A', '-']
+['5383', '0', '1', '11998', 'T12 probe office accept B', '-']
+['5384', '1', 'NULL', '11998', 'T12 probe office accept C', '-']
+['5385', '0', '0', '11999', 'T12 probe office reject A', '-']
+['5386', '1', 'NULL', '11999', 'T12 probe office reject B', '-']
+['5387', '0', '0', '11999', 'T12 probe office reject C', '-']
+inst ['11998', 'T12 probe host accept']
+inst ['11999', 'T12 probe host reject']
+inst ['12000', 'T12 probe Accept 45']
+loc ['13012', '11998', '113', '0']
+loc ['13013', '11998', '78', '0']
+loc ['13011', '12000', '78', '1']

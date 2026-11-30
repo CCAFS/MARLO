@@ -1,5 +1,5 @@
 [#ftl]
-[#-- Review cards of the superadmin Institutions screen (CHG-PARTREQ-001, the .prq scope of its stylesheet). --]
+[#-- Review cards of the partner request review screen (CHG-PARTREQ-001, the .prq scope of its stylesheet). --]
 [#-- Every value that can be null goes through (x)!: a request may have no type, no country or no requester. --]
 
 [#-- Text of a key, escaped for an HTML attribute --]
@@ -165,7 +165,7 @@
   </div>
 [/#macro]
 
-[#macro partnersList partners={} canEdit=false  namespace="/" defaultAction=""]
+[#macro partnersList partners={} canEdit=false  namespace="/" defaultAction="" prqReviewBase=""]
   [#if partners?has_content]
     <ul class="prq-list" data-prq-list="partners">
       [#list partners as partner]
@@ -208,7 +208,7 @@
             <button type="button" class="prq-btn prq-btn--ghost" data-prq-action="edit" aria-expanded="false" aria-controls="prq-edit-${id}">[@s.text name="marloRequestInstitution.ui.action.edit" /]</button>
             <button type="button" class="prq-btn prq-btn--danger-outline" data-prq-action="reject" data-request-id="${id}">[@s.text name="marloRequestInstitution.ui.action.reject" /]</button>
             [#-- Accept: a POST form; the confirmation dialog is attached to it by marloInstitutions.js --]
-            <form class="acceptRequestForm prq-inlineForm" method="post" data-prq-confirm="prqAcceptDialog" action="[@s.url namespace="" action="superadmin/addPartner"][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url]">
+            <form class="acceptRequestForm prq-inlineForm" method="post" data-prq-confirm="prqAcceptDialog" action="[@s.url namespace="" action="${prqReviewBase}/addPartner"][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url]">
               <input type="hidden" name="requestID" value="${id}" />
               <button type="submit" class="prq-btn prq-btn--primary" data-prq-action="accept">[@s.text name="marloRequestInstitution.ui.action.accept" /]</button>
             </form>
@@ -220,7 +220,7 @@
   [@emptyState titleKey="marloRequestInstitution.ui.empty.partners" show=!partners?has_content /]
 [/#macro]
 
-[#macro officesRequest partners={} canEdit=false  namespace="/" defaultAction=""]
+[#macro officesRequest partners={} canEdit=false  namespace="/" defaultAction="" prqReviewBase=""]
   [#if partners?has_content]
     <ul class="prq-list" data-prq-list="offices">
       [#list partners as partner]
