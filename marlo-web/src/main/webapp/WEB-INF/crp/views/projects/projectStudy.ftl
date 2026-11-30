@@ -77,7 +77,15 @@
               [#break /]
             [/#if]
           [/#list]
-          [#if (indexTab == 2 && !isAllianceContribution) || indexTab gt 4][#assign indexTab = 1 /][/#if]
+          [#-- A2-2743: the Alliance Alignment and Cross-cutting alignment (One CGIAR Alignment) tabs, behind
+               oicr_alliance_alignment_active and oicr_cross_cutting_alignment_active (off for AICCRA-FSRP IV only, see
+               their migration). Off, the tab is not drawn and not validated; its pane stays in the form, hidden, so a
+               save posts the stored answers back unchanged. --]
+          [#assign withAllianceAlignment = action.hasSpecificities('oicr_alliance_alignment_active') /]
+          [#assign withCrossCutting = action.hasSpecificities('oicr_cross_cutting_alignment_active') /]
+          [#-- A tab that does not show for this OICR (any more) falls back to General Information --]
+          [#if (indexTab == 2 && !(withAllianceAlignment && isAllianceContribution)) || (indexTab == 3 && !withCrossCutting)
+            || indexTab gt 4][#assign indexTab = 1 /][/#if]
 
           <div class="dlf ocf[#if !editable] is-readonly[/#if]" data-ocf>
 
@@ -131,10 +139,16 @@
               [#if isOicr]
                 <ul class="nav nav-tabs" role="tablist" aria-label="[@s.text name="study.redesign.tabs.label" /]">
                   [@ocfTab key="general" index=1 pane="study-generalInformation" label="study.general.generalInformation" complete=((action.isOicrGeneralInformationComplete())!false) active=(indexTab==1 || indexTab==0) /]
-                  [@ocfTab key="alliance" index=2 pane="study-alliance" label="study.general.allianceAlignment" complete=((action.isOicrAllianceAlignmentComplete())!false) active=(indexTab==2) id="allianceTab" shown=isAllianceContribution /]
-                  [@ocfTab key="cgiar" index=3 pane="study-onecgiar" label="study.general.oneCGIARAlignment" complete=((action.isOicrOneCgiarAlignmentComplete())!false) active=(indexTab==3) /]
+                  [#if withAllianceAlignment]
+                    [@ocfTab key="alliance" index=2 pane="study-alliance" label="study.general.allianceAlignment" complete=((action.isOicrAllianceAlignmentComplete())!false) active=(indexTab==2) id="allianceTab" shown=isAllianceContribution /]
+                  [/#if]
+                  [#if withCrossCutting]
+                    [@ocfTab key="cgiar" index=3 pane="study-onecgiar" label="study.general.oneCGIARAlignment" complete=((action.isOicrOneCgiarAlignmentComplete())!false) active=(indexTab==3) /]
+                  [/#if]
                   [@ocfTab key="comms" index=4 pane="study-communications" label="study.general.communications" complete=((action.isOicrCommunicationsComplete())!false) active=(indexTab==4) /]
-                  <li class="ocf-tabs__note" data-ocf-alliance-note[#if isAllianceContribution] hidden[/#if]>[@s.text name="study.redesign.allianceTabNote" /]</li>
+                  [#if withAllianceAlignment]
+                    <li class="ocf-tabs__note" data-ocf-alliance-note[#if isAllianceContribution] hidden[/#if]>[@s.text name="study.redesign.allianceTabNote" /]</li>
+                  [/#if]
                 </ul>
               [/#if]
 

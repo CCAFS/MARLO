@@ -195,15 +195,27 @@ public class ProjectExpectedStudiesValidator extends BaseValidator {
     this.updateGeneralInformationStatus(action, projectExpectedStudy, oicrGeneral, saving);
     this.recordTabMissingCount(action, "general", oicrGeneral);
 
-    int oicrAlliance = action.getMissingFields().length();
-    this.validateAllianceAlignment(action, project, projectExpectedStudy, saving);
-    this.updateAllianceAlignmentStatus(action, projectExpectedStudy, oicrAlliance, saving);
-    this.recordTabMissingCount(action, "alliance", oicrAlliance);
+    // A2-2743: without oicr_alliance_alignment_active (off for AICCRA-FSRP IV only, see its migration) the form has no
+    // Alliance Alignment tab, so its fields are not validated; the stored answers stay untouched.
+    if (!action.hasSpecificities(APConstants.OICR_ALLIANCE_ALIGNMENT_ACTIVE)) {
+      action.setOicrAllianceAlignmentComplete(true);
+    } else {
+      int oicrAlliance = action.getMissingFields().length();
+      this.validateAllianceAlignment(action, project, projectExpectedStudy, saving);
+      this.updateAllianceAlignmentStatus(action, projectExpectedStudy, oicrAlliance, saving);
+      this.recordTabMissingCount(action, "alliance", oicrAlliance);
+    }
 
-    int oicrOneCgiar = action.getMissingFields().length();
-    this.validateOneCgiarAlignment(action, project, projectExpectedStudy, saving);
-    this.updateOneCgiarAlignmentStatus(action, projectExpectedStudy, oicrOneCgiar, saving);
-    this.recordTabMissingCount(action, "cgiar", oicrOneCgiar);
+    // A2-2743: without oicr_cross_cutting_alignment_active the form has no Cross-cutting alignment (One CGIAR
+    // Alignment) tab, so its contribution, Impact Area and Global Targets are not validated; the stored ones stay.
+    if (!action.hasSpecificities(APConstants.OICR_CROSS_CUTTING_ALIGNMENT_ACTIVE)) {
+      action.setOicrOneCgiarAlignmentComplete(true);
+    } else {
+      int oicrOneCgiar = action.getMissingFields().length();
+      this.validateOneCgiarAlignment(action, project, projectExpectedStudy, saving);
+      this.updateOneCgiarAlignmentStatus(action, projectExpectedStudy, oicrOneCgiar, saving);
+      this.recordTabMissingCount(action, "cgiar", oicrOneCgiar);
+    }
 
     int oicrCommunication = action.getMissingFields().length();
     this.validateCommunications(action, project, projectExpectedStudy, saving);
