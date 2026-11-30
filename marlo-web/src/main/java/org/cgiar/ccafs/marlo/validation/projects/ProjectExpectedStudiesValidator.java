@@ -16,6 +16,7 @@
 package org.cgiar.ccafs.marlo.validation.projects;
 
 import org.cgiar.ccafs.marlo.action.BaseAction;
+import org.cgiar.ccafs.marlo.action.projects.ProjectExpectedStudiesAction;
 import org.cgiar.ccafs.marlo.config.APConstants;
 import org.cgiar.ccafs.marlo.data.manager.AllianceLeverManager;
 import org.cgiar.ccafs.marlo.data.manager.AllianceLeversSdgContributionManager;
@@ -192,18 +193,34 @@ public class ProjectExpectedStudiesValidator extends BaseValidator {
     int oicrGeneral = action.getMissingFields().length();
     this.validateGeneralInformation(action, project, projectExpectedStudy, saving);
     this.updateGeneralInformationStatus(action, projectExpectedStudy, oicrGeneral, saving);
+    this.recordTabMissingCount(action, "general", oicrGeneral);
 
-    int oicrAlliance = action.getMissingFields().length();
-    this.validateAllianceAlignment(action, project, projectExpectedStudy, saving);
-    this.updateAllianceAlignmentStatus(action, projectExpectedStudy, oicrAlliance, saving);
+    // A2-2743: without oicr_alliance_alignment_active (off for AICCRA-FSRP IV only, see its migration) the form has no
+    // Alliance Alignment tab, so its fields are not validated; the stored answers stay untouched.
+    if (!action.hasSpecificities(APConstants.OICR_ALLIANCE_ALIGNMENT_ACTIVE)) {
+      action.setOicrAllianceAlignmentComplete(true);
+    } else {
+      int oicrAlliance = action.getMissingFields().length();
+      this.validateAllianceAlignment(action, project, projectExpectedStudy, saving);
+      this.updateAllianceAlignmentStatus(action, projectExpectedStudy, oicrAlliance, saving);
+      this.recordTabMissingCount(action, "alliance", oicrAlliance);
+    }
 
-    int oicrOneCgiar = action.getMissingFields().length();
-    this.validateOneCgiarAlignment(action, project, projectExpectedStudy, saving);
-    this.updateOneCgiarAlignmentStatus(action, projectExpectedStudy, oicrOneCgiar, saving);
+    // A2-2743: without oicr_cross_cutting_alignment_active the form has no Cross-cutting alignment (One CGIAR
+    // Alignment) tab, so its contribution, Impact Area and Global Targets are not validated; the stored ones stay.
+    if (!action.hasSpecificities(APConstants.OICR_CROSS_CUTTING_ALIGNMENT_ACTIVE)) {
+      action.setOicrOneCgiarAlignmentComplete(true);
+    } else {
+      int oicrOneCgiar = action.getMissingFields().length();
+      this.validateOneCgiarAlignment(action, project, projectExpectedStudy, saving);
+      this.updateOneCgiarAlignmentStatus(action, projectExpectedStudy, oicrOneCgiar, saving);
+      this.recordTabMissingCount(action, "cgiar", oicrOneCgiar);
+    }
 
     int oicrCommunication = action.getMissingFields().length();
     this.validateCommunications(action, project, projectExpectedStudy, saving);
     this.updateCommunicationsStatus(action, projectExpectedStudy, oicrCommunication, saving);
+    this.recordTabMissingCount(action, "comms", oicrCommunication);
     // this.validateAllianceOICRid(action, projectExpectedStudy);
 
 
@@ -405,6 +422,27 @@ public class ProjectExpectedStudiesValidator extends BaseValidator {
       action.getInvalidFields().put("input-expectedStudy.projectExpectedStudyInfo.allianceOicr",
         InvalidFieldsMessages.EMPTYFIELD);
     }
+  }
+
+  /**
+   * A2-2743: number of missing fields a tab added after startIndex, for the tab's badge in the OICR form. Counted on
+   * the same span hasNewMissingFields reads, so a badge and the tab's check mark always agree.
+   *
+   * @param action the action collecting the missing fields
+   * @param tab the tab key read by projectStudy.ftl
+   * @param startIndex length of the missing fields before the tab was validated
+   */
+  private void recordTabMissingCount(BaseAction action, String tab, int startIndex) {
+    if (!(action instanceof ProjectExpectedStudiesAction)) {
+      return;
+    }
+    int count = 0;
+    for (String field : action.getMissingFields().substring(startIndex).split(";")) {
+      if (!field.trim().isEmpty()) {
+        count++;
+      }
+    }
+    ((ProjectExpectedStudiesAction) action).getTabMissingCounts().put(tab, count);
   }
 
   private boolean hasNewMissingFields(BaseAction action, int startIndex) {
