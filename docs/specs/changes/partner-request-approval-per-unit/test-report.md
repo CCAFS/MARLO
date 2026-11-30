@@ -11,7 +11,7 @@
 |---|---|
 | Spec ID | CHG-PARTUNIT-001 |
 | Spec path | `docs/specs/changes/partner-request-approval-per-unit/` |
-| Branch / HEAD | `revive-local-partner-request-approval` at `6ad0405401` (+ this report's uncommitted test files) |
+| Branch / HEAD | `revive-local-partner-request-approval`; tests and this report committed at `ebb6e1a5c6` (code under test: `3944ce7b1c` and earlier) |
 | Date | 2026-11-30 |
 | Approval mode | pre-approved (owner: "sigue con los pasos recomendados") |
 | Leader | Opus (T1) |

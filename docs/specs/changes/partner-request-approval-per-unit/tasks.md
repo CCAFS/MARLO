@@ -352,7 +352,7 @@ ship in PR 1.
 
 ## 9. PR Strategy
 
-~1,450 LOC (design budget), above the ~400 threshold. Two PRs on the same branch, merged in order:
+~1,450 LOC (design budget at specify time; raised during execution to ~3,100 with probes counted apart — `execution.md` § 1), above the ~400 threshold. Two PRs on the same branch, merged in order:
 
 | PR | Tasks | Review first | Out of scope for this PR |
 |---|---|---|---|
