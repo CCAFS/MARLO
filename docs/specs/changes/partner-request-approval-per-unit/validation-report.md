@@ -223,3 +223,5 @@ keeping the TRD § 8.2 and UX-inventory updates as pending items for `staging`. 
 | Advisories | § 7 A1 (menu branch) now also bears on R-8; A3 / A4 and the carried list unchanged; T10 / T11 advisories in `execution.md` |
 
 **Archive readiness after the addendum:** unchanged in kind — **only the owner's HITL confirmation of the T08 and T11 screenshots blocks `/akili-archive`.** Code side: clean compile, 1,488 tests green, every remaining requirement covered.
+
+**HITL update (2026-11-30):** remediation item 1 closed — the owner delegated the screenshot review to the Leader ("revisa tú mismo las capturas"); T08 / T11 screenshots reviewed, D8 PASS for the post-T10 state, cosmetic notes in `execution.md` § HITL screenshot review. T08 and T11 are `[x]`; the Definition of Done is complete except "Merged to `staging`". **The spec is archive-ready.**

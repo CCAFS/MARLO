@@ -543,6 +543,26 @@ _Committed `3944ce7b1c` (T07 attempt 2 + the budget decision)._
 - **Reviewer verdict: PASS.** "All four T11 steps are backed by the evidence they cite. I checked every PNG and `.out` file directly. The disqualifier is not triggered." ADVISORY: README observation on the Unit row reworded to cite design § 20 (done by the Leader); the last System Admin link scan in `t11-s3-http-routes.out` targeted a 404 URL (step 3a rests on the screenshot); "session unit only" for the superadmin is not shown against pending rows of another unit; the Playwright driver is not saved under `probes/`.
 - **Not Done:** owner HITL on the T08 + T11 screenshots.
 
+## HITL screenshot review — delegated to the Leader (2026-11-30)
+
+Owner, 2026-11-30: "revisa tú mismo las capturas" — the owner delegated T08's and T11's HITL visual check to the Leader (Opus, multimodal; registry T6 = `opus`). Recorded as a **delegated** check, not the owner's own eyes.
+
+| Screenshot | What it had to show | Result |
+|---|---|---|
+| `t11-s2-admin45-list-1280.png` | Admin of 45: admin breadcrumb, menu entry selected, 6 partner + 2 office requests, no unit chip, no unit filter (search + All / Partners / Offices only) | PASS |
+| `t11-s2-admin45-reject-dialog-1280.png` | Reject dialog with justification, notify checkbox | PASS |
+| `t11-s2-admin45-after-reject-1280.png` | Stays on Admin → Request Institutions; "The request was processed"; counts 6 → 5 | PASS |
+| `t11-s3-system-admin-menu-1280.png` | System Admin side menu (Standards, Tools, Section managers) has **no** Request Institutions | PASS |
+| `t11-s3-removed-route-404-1280.png` | `/superadmin/marloInstitutions` → "HTTP Status 404 – There is no Action mapped for namespace [/superadmin] and action name [marloInstitutions]" | PASS (see note 1) |
+| `t11-s3-superadmin-admin-screen-1280.png` | Superadmin (MS) on Admin → Request Institutions, unit AICCRA, no chip / filter | PASS |
+| `t11-s4-accept-confirm-1280.png`, `t11-s4-duplicate-message-as-text-1280.png` | Accept dialog names "t08 a <b>b</b>" as text; refusal "This request was not accepted: t08 A <b>B</b> (institution ID 11957) already exists in the same country. The request stays pending." — markup shown literally, not bold | PASS |
+| `t08-s3-edit-form-1280.png`, `t08-s3-after-offices-1280.png`, `t08-s7-duplicate-refused-1280.png` | Edit form (name, acronym, type, country, web page, required reason); office decisions stay on the admin screen with per-office outcomes ("already exists … closed" in amber); duplicate refusal names institution 11956 | PASS (taken before T10, so they still show the AICCRA chip T10 removed) |
+| `t08-s6-superadmin-*` | Superadmin global list and unit filter | **Historical** — the screen was removed by T10 (RM-002) |
+
+**Notes (cosmetic, not spec findings):** (1) the removed route shows Tomcat's raw 404 page, not a MARLO-styled one — a bookmarked old link gets a bare error page (follow-up candidate: a redirect from `/superadmin/marloInstitutions` to the admin route); (2) the sticky "AR - 2026" phase badge overlaps the top-right of a card's action row in some scroll positions (pre-existing global UI); (3) "Debug Mode: Error Messages" and the debug panel appear only in the local dev configuration; (4) an office outcome reads "Kenya, Kenya" when two requests of the same country are rejected together (pre-existing message format).
+
+**Verdict:** D8 visual check PASS for the shipped state (post-T10). T08 and T11 → `[x]`.
+
 ## Summary
 
 - **Outcome:** T01–T07 `[x]`; **T08 `[~]` only for the owner's HITL confirmation of the screenshots**. Eight commits on `revive-local-partner-request-approval` plus this closing one, **none pushed** (owner's instruction).

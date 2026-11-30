@@ -271,7 +271,7 @@
 
 ### CHG-PARTUNIT-001-T08 — Live proof on a throwaway DB, and the docs
 
-- **Status:** [~] (all evidence in, PASS; owner HITL confirmation of the screenshots pending) · **Size:** M · **Depends on:** T01–T07 · **Module:** — (local stack, docs)
+- **Status:** [x] (PASS; HITL screenshot review delegated by the owner to the Leader, 2026-11-30 — `execution.md`) · **Size:** M · **Depends on:** T01–T07 · **Module:** — (local stack, docs)
 - **Requirements:** every AC with a live or visual part: FN-001, FN-002/003, FN-004/005, FN-006/007, FN-009, FN-011, SEC-001 (both), SEC-003, SEC-004, SEC-005, UI-001…UI-004, RM-001; D7 config load; D8.
 - **Design refs:** § 18 gate map (D7, D8), § 15, P-30, P-35.
 - **Scope (steps, each with a screenshot or log excerpt in `execution.md`):**
@@ -340,7 +340,7 @@
 
 ### CHG-PARTUNIT-001-T11 — Live re-check after T10 (added 2026-11-30)
 
-- **Status:** [~] (PASS; owner HITL on the screenshots pending) · **Size:** S · **Depends on:** T10 · **Module:** — (local stack)
+- **Status:** [x] (PASS; HITL screenshot review delegated by the owner to the Leader, 2026-11-30) · **Size:** S · **Depends on:** T10 · **Module:** — (local stack)
 - **Requirements:** RM-002, FN-005 (amended), UI-001, UI-002, D7, D8.
 - **Scope (local MARLO on the throwaway `partunit_probe`, `marlo-dev.properties` backed up and restored as in T08):** (1) the stack starts; (2) admin of 45: admin screen lists 45, no unit chip, no unit filter, one decision stays on the admin screen; (3) superadmin: System Admin shows no *Request Institutions*; `/superadmin/marloInstitutions.do` serves no review screen (record the status); Admin → *Request Institutions* lists the session unit and a decision works; (4) the duplicate message still renders as text. Screenshots ~1280 px after JS init; evidence under `probes/t11-*`.
 - **Verification:** the four steps' evidence. **Disqualifier:** any step against a non-throwaway DB; a screenshot before JS init.
@@ -416,9 +416,9 @@ admin reaches the routes through the UI. PR descriptions follow `cognitive-doc-d
 
 ## 10. Definition of Done
 
-- [ ] All acceptance criteria verified (suites + T08 evidence, owner-confirmed screenshots).
+- [x] All acceptance criteria verified (suites + T08 / T11 evidence; screenshots reviewed by the Leader on the owner's delegation, 2026-11-30).
 - [x] Compile gate, Checkstyle delta 0, full suite with `-am` green.
 - [x] P-18 verified by the T03 probe (or the Pivot resolved with the owner).
 - [x] Docs updated (T08).
-- [ ] Each task marked done with verification notes in `execution.md`.
+- [x] Each task marked done with verification notes in `execution.md`.
 - [ ] Merged to `staging`.
