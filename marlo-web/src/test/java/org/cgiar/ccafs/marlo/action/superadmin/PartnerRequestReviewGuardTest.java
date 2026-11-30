@@ -196,6 +196,8 @@ public class PartnerRequestReviewGuardTest {
   // The scenario of the user: what the T01 query answers, the session unit, the namespace and the superadmin flag
   private Set<Long> administered;
   private final List<Long> roleQueries = new ArrayList<>();
+  // When set, the role query throws it, as a database failure would (G4)
+  private RuntimeException roleQueryFailure;
   private GlobalUnit sessionUnit;
   private String namespace;
   private boolean superAdmin;
@@ -205,6 +207,9 @@ public class PartnerRequestReviewGuardTest {
   private RoleManager roles() {
     return EmailSendDoubles.answering(RoleManager.class, "findAdministeredUnitIds", args -> {
       this.roleQueries.add((Long) args[0]);
+      if (this.roleQueryFailure != null) {
+        throw this.roleQueryFailure;
+      }
       return new HashSet<>(this.administered);
     });
   }
@@ -253,6 +258,7 @@ public class PartnerRequestReviewGuardTest {
     this.manager.answers.put("findPendingForReview", args -> new ArrayList<PartnerRequest>());
     this.administered = new HashSet<>();
     this.roleQueries.clear();
+    this.roleQueryFailure = null;
     this.sessionUnit = null;
     this.namespace = "/";
     this.superAdmin = false;
@@ -1469,6 +1475,273 @@ public class PartnerRequestReviewGuardTest {
         previous = at;
       }
       assertTrue(name + " exposes success and outcome", block.contains("success,outcome"));
+    }
+  }
+
+  // ---- /akili-test G2: the request-less refusal the real manager returns, on every entry point ---------------------
+  // SEC-001, SEC-002, OPS-001. managerRefusesUnit47() hands the actions a refusal that CARRIES the request; the real
+  // manager hands them PartnerRequestOutcome.notAuthorized(id, unitId), with no request and no institution. An action
+  // that reached into the request of a refusal (for the log, the mail or the answer) would throw only here.
+
+  /** The user administers 45 only; the manager refuses request 31 of unit 47 exactly as refuseUnit() builds it. */
+  private PartnerRequestOutcome managerRefusesUnit47WithoutTheRequest() {
+    this.administered.add(45L);
+    this.sessionUnit = unit(45L, true);
+    PartnerRequestOutcome refusal = PartnerRequestOutcome.notAuthorized(31L, 47L);
+    assertEquals("the fixture is the request-less refusal", null, refusal.getRequest());
+    assertEquals("the fixture is the request-less refusal", null, refusal.getInstitution());
+    this.manager.answers.put("acceptPartnerRequest", args -> refusal);
+    this.manager.answers.put("rejectPartnerRequest", args -> refusal);
+    this.manager.answers.put("editPartnerRequest", args -> refusal);
+    this.manager.answers.put("acceptOfficeRequests", args -> Arrays.asList(refusal));
+    this.manager.answers.put("rejectOfficeRequests", args -> Arrays.asList(refusal));
+    return refusal;
+  }
+
+  @Test
+  public void testRequestLessRefusalOfAcceptOfficesIsNotAuthorizedWithOneWarnAndNothingSent() throws Exception {
+    this.managerRefusesUnit47WithoutTheRequest();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setCountryOfficePOJO(officeSelection(this.institution, "31"));
+
+    assertEquals("success", action.addCountryOffices());
+
+    assertEquals(Arrays.asList("acceptOfficeRequests"), this.decisionCalls());
+    Object[] passed = this.decisionArguments();
+    assertEquals(Arrays.asList(31L), passed[0]);
+    assertEquals(INSTITUTION_ID, passed[1]);
+    assertUnits(scopeOf(passed), 45L);
+    assertEquals("notAuthorized", action.getOutcome());
+    assertFalse(action.isSuccess());
+    Map<String, String> expected = new LinkedHashMap<>();
+    expected.put("31", "notAuthorized");
+    assertEquals(expected, action.getOutcomes());
+    assertOneRefusalLine("addCountryOffices");
+    assertNothingPublished(action.getOutcome() + action.isSuccess() + action.getOutcomes());
+  }
+
+  @Test
+  public void testRequestLessRefusalOfRejectOfficesIsNotAuthorizedWithOneWarnAndNothingSent() throws Exception {
+    this.managerRefusesUnit47WithoutTheRequest();
+    DrivenAction action = this.action("POST", parameters("Reason", "true"));
+    action.prepare();
+    action.setCountryOfficePOJO(officeSelection(this.institution, "31"));
+
+    assertEquals("success", action.rejectCountryOffices());
+
+    assertEquals(Arrays.asList("rejectOfficeRequests"), this.decisionCalls());
+    Object[] passed = this.decisionArguments();
+    assertEquals(Arrays.asList(31L), passed[0]);
+    assertEquals(INSTITUTION_ID, passed[1]);
+    assertEquals("Reason", passed[2]);
+    assertUnits(scopeOf(passed), 45L);
+    assertEquals("notAuthorized", action.getOutcome());
+    assertFalse(action.isSuccess());
+    Map<String, String> expected = new LinkedHashMap<>();
+    expected.put("31", "notAuthorized");
+    assertEquals(expected, action.getOutcomes());
+    assertOneRefusalLine("rejectCountryOffices");
+    assertNothingPublished(action.getOutcome() + action.isSuccess() + action.getOutcomes());
+  }
+
+  @Test
+  public void testRequestLessRefusalOfRejectPartnerIsNotAuthorizedWithOneWarnAndNothingSent() throws Exception {
+    this.managerRefusesUnit47WithoutTheRequest();
+    DrivenReject reject = new DrivenReject("POST", rejectFields("31", "true"));
+    reject.prepare();
+
+    assertEquals("success", reject.execute());
+
+    assertEquals(Arrays.asList("rejectPartnerRequest"), this.manager.calls);
+    Object[] passed = this.manager.arguments.get(0);
+    assertEquals(31L, passed[0]);
+    assertUnits(scopeOf(passed), 45L);
+    assertEquals("notAuthorized", reject.getOutcome());
+    assertFalse(reject.isSuccess());
+    assertOneRefusalLine("rejectPartnerRequest");
+    assertNothingPublished(reject.getOutcome() + reject.isSuccess());
+  }
+
+  @Test
+  public void testRequestLessRefusalOfEditPartnerIsNotAuthorizedWithOneWarnAndNothingSent() throws Exception {
+    this.managerRefusesUnit47WithoutTheRequest();
+    DrivenEdit edit = new DrivenEdit("POST", editFields("31"));
+    edit.prepare();
+
+    assertEquals("success", edit.execute());
+
+    assertEquals(Arrays.asList("editPartnerRequest"), this.manager.calls);
+    Object[] passed = this.manager.arguments.get(0);
+    assertEquals(31L, passed[0]);
+    assertUnits(scopeOf(passed), 45L);
+    assertEquals("notAuthorized", edit.getOutcome());
+    assertFalse(edit.isSuccess());
+    assertOneRefusalLine("editPartnerRequest");
+    assertNothingPublished(edit.getOutcome() + edit.isSuccess());
+  }
+
+  // ---- /akili-test G3: a superadmin decides every entry point under the 'any' scope (FN-005, NF-002) ---------------
+  // The user ALSO administers 45 in a session of 45, so a scope built from the roles would be units{45}, not 'any'.
+
+  private void superAdminWhoAlsoAdministers45() {
+    this.superAdmin = true;
+    this.administered.add(45L);
+    this.sessionUnit = unit(45L, true);
+    this.manager.answers.put("acceptPartnerRequest",
+      args -> new PartnerRequestOutcome((Long) args[0], Status.NOT_FOUND, null, null));
+    this.manager.answers.put("editPartnerRequest",
+      args -> new PartnerRequestOutcome((Long) args[0], Status.NOT_FOUND, null, null));
+    this.manager.answers.put("acceptOfficeRequests",
+      args -> Arrays.asList(new PartnerRequestOutcome(31L, Status.NOT_FOUND, null, null)));
+    this.manager.answers.put("rejectOfficeRequests",
+      args -> Arrays.asList(new PartnerRequestOutcome(31L, Status.NOT_FOUND, null, null)));
+  }
+
+  private void assertTheDecisionScopeIsAnyAndNoRoleWasQueried() {
+    ReviewerScope scope = (ReviewerScope) scopeOf(this.decisionArguments());
+    assertTrue("a superadmin decides under the 'any' scope", scope.isAny());
+    assertTrue("a superadmin needs no role query: " + this.roleQueries, this.roleQueries.isEmpty());
+  }
+
+  @Test
+  public void testSuperAdminAddPartnerPassesTheAnyScope() throws Exception {
+    this.superAdminWhoAlsoAdministers45();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setRequestID(31L);
+
+    action.addPartner();
+
+    assertEquals(Arrays.asList("acceptPartnerRequest"), this.decisionCalls());
+    assertEquals(31L, this.decisionArguments()[0]);
+    this.assertTheDecisionScopeIsAnyAndNoRoleWasQueried();
+  }
+
+  @Test
+  public void testSuperAdminAcceptOfficesPassesTheAnyScope() throws Exception {
+    this.superAdminWhoAlsoAdministers45();
+    DrivenAction action = this.action("POST");
+    action.prepare();
+    action.setCountryOfficePOJO(officeSelection(this.institution, "31"));
+
+    action.addCountryOffices();
+
+    assertEquals(Arrays.asList("acceptOfficeRequests"), this.decisionCalls());
+    this.assertTheDecisionScopeIsAnyAndNoRoleWasQueried();
+  }
+
+  @Test
+  public void testSuperAdminRejectOfficesPassesTheAnyScope() throws Exception {
+    this.superAdminWhoAlsoAdministers45();
+    DrivenAction action = this.action("POST", parameters("Reason", "false"));
+    action.prepare();
+    action.setCountryOfficePOJO(officeSelection(this.institution, "31"));
+
+    action.rejectCountryOffices();
+
+    assertEquals(Arrays.asList("rejectOfficeRequests"), this.decisionCalls());
+    this.assertTheDecisionScopeIsAnyAndNoRoleWasQueried();
+  }
+
+  @Test
+  public void testSuperAdminEditPassesTheAnyScope() throws Exception {
+    this.superAdminWhoAlsoAdministers45();
+    DrivenEdit edit = new DrivenEdit("POST", editFields("31"));
+    edit.prepare();
+
+    edit.execute();
+
+    assertEquals(Arrays.asList("editPartnerRequest"), this.manager.calls);
+    this.assertTheDecisionScopeIsAnyAndNoRoleWasQueried();
+  }
+
+  // ---- /akili-test G4: a failed role query fails closed and is logged on BaseAction (SEC-001, design 7.2) ----------
+
+  /** Records what the BaseAction logger writes; the caller must detach it. */
+  private ListAppender<ILoggingEvent> recordBaseActionLog(Logger baseLogger) {
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    baseLogger.addAppender(appender);
+    return appender;
+  }
+
+  /** The one ERROR of the failed query: on the BaseAction logger, naming the user, carrying the cause. */
+  private static void assertOneRoleQueryError(ListAppender<ILoggingEvent> baseLog, RuntimeException cause) {
+    List<ILoggingEvent> errors = new ArrayList<>();
+    for (ILoggingEvent event : baseLog.list) {
+      if (event.getLevel() == Level.ERROR) {
+        errors.add(event);
+      }
+    }
+    assertEquals("exactly one ERROR for the failed query: " + baseLog.list, 1, errors.size());
+    ILoggingEvent error = errors.get(0);
+    assertEquals("logged on the BaseAction logger, not the root", BaseAction.class.getName(), error.getLoggerName());
+    assertTrue(error.getFormattedMessage(), error.getFormattedMessage().contains("user 9"));
+    assertEquals("the cause is attached", cause.getMessage(), error.getThrowableProxy().getMessage());
+  }
+
+  @Test
+  public void testFailedRoleQueryRefusesAddPartnerAndLogsOneErrorOnBaseAction() throws Exception {
+    Logger baseLogger = (Logger) LoggerFactory.getLogger(BaseAction.class);
+    Level baseLevel = baseLogger.getLevel();
+    baseLogger.setLevel(Level.TRACE);
+    ListAppender<ILoggingEvent> baseLog = this.recordBaseActionLog(baseLogger);
+    try {
+      this.roleQueryFailure = new IllegalStateException("role query down");
+      this.sessionUnit = unit(47L, true);
+      this.managerDecidesByScopeForUnit47();
+      DrivenAction action = this.action("POST");
+      action.prepare();
+      action.setRequestID(20L);
+
+      assertEquals("success", action.addPartner());
+
+      assertEquals("the query was attempted for the user", Arrays.asList(9L), this.roleQueries);
+      assertEquals(Arrays.asList("acceptPartnerRequest"), this.decisionCalls());
+      ReviewerScope scope = (ReviewerScope) scopeOf(this.decisionArguments());
+      assertFalse("fail closed: never 'any'", scope.isAny());
+      assertTrue("fail closed: the scope is empty", scope.isEmpty());
+      assertEquals("notAuthorized", action.getOutcome());
+      assertTrue("a refusal sends no mail", this.mail.sent.isEmpty());
+      assertOneRoleQueryError(baseLog, this.roleQueryFailure);
+      this.loggedLine(Level.WARN, "addPartner refused: user 9 may not decide request 20 of unit 47");
+    } finally {
+      baseLogger.detachAppender(baseLog);
+      baseLogger.setLevel(baseLevel);
+    }
+  }
+
+  @Test
+  public void testFailedRoleQueryRefusesRejectPartnerAndLogsOneErrorOnBaseAction() throws Exception {
+    Logger baseLogger = (Logger) LoggerFactory.getLogger(BaseAction.class);
+    Level baseLevel = baseLogger.getLevel();
+    baseLogger.setLevel(Level.TRACE);
+    ListAppender<ILoggingEvent> baseLog = this.recordBaseActionLog(baseLogger);
+    try {
+      this.roleQueryFailure = new IllegalStateException("role query down");
+      PartnerRequest copy = request(20L, unit(47L, true), user(11L, "Secret", "ana@unit.test"), "Kenya", "Acme");
+      this.manager.answers.put("rejectPartnerRequest", args -> ((ReviewerScope) args[3]).permits(copy.getCrp())
+        ? new PartnerRequestOutcome((Long) args[0], Status.DONE, copy, null)
+        : PartnerRequestOutcome.notAuthorized((Long) args[0], 47L));
+      DrivenReject reject = new DrivenReject("POST", rejectFields("20", "true"));
+      reject.prepare();
+
+      assertEquals("success", reject.execute());
+
+      assertEquals(Arrays.asList(9L), this.roleQueries);
+      assertEquals(Arrays.asList("rejectPartnerRequest"), this.manager.calls);
+      ReviewerScope scope = (ReviewerScope) scopeOf(this.manager.arguments.get(0));
+      assertFalse("fail closed: never 'any'", scope.isAny());
+      assertTrue("fail closed: the scope is empty", scope.isEmpty());
+      assertEquals("notAuthorized", reject.getOutcome());
+      assertFalse(reject.isSuccess());
+      assertTrue("a refusal sends no mail even when asked to notify", this.mail.sent.isEmpty());
+      assertOneRoleQueryError(baseLog, this.roleQueryFailure);
+      this.loggedLine(Level.WARN, "rejectPartnerRequest refused: user 9 may not decide request 20 of unit 47");
+    } finally {
+      baseLogger.detachAppender(baseLog);
+      baseLogger.setLevel(baseLevel);
     }
   }
 }
