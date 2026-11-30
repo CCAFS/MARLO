@@ -2492,8 +2492,12 @@ public class ProjectExpectedStudiesAction extends BaseAction {
           .setReferencesFile(this.expectedStudy.getProjectExpectedStudyInfo().getReferencesFile());
       }
 
-      // Setup new expected year
-      if ((this.expectedStudy.getProjectExpectedStudyInfo().getStatus() != null)
+      // Setup new expected year. Only when the form posts one: no study form does today, and prepare() fills it from
+      // the stored year for an Extended (4) study, which wrote that year back over the one chosen in the form
+      // (A2-2743, "Continue in {year}")
+      if ((ServletActionContext.getRequest() != null)
+        && (ServletActionContext.getRequest().getParameter("newExpectedYear") != null)
+        && (this.expectedStudy.getProjectExpectedStudyInfo().getStatus() != null)
         && (this.expectedStudy.getProjectExpectedStudyInfo().getStatus().getId() != null)
         && (this.expectedStudy.getProjectExpectedStudyInfo().getStatus().getId() == 4) && (this.newExpectedYear != 0)) {
         this.expectedStudy.getProjectExpectedStudyInfo().setYear(this.newExpectedYear);

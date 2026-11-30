@@ -33,7 +33,9 @@ import org.cgiar.ccafs.marlo.data.model.GeneralStatus;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Project;
 import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudy;
+import org.cgiar.ccafs.marlo.data.model.Phase;
 import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyInfo;
+import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyTag;
 import org.cgiar.ccafs.marlo.data.model.ProjectInfo;
 import org.cgiar.ccafs.marlo.data.model.SectionStatus;
 import org.cgiar.ccafs.marlo.data.model.StudyType;
@@ -59,6 +61,8 @@ import org.slf4j.LoggerFactory;
 public class ProjectExpectedStudiesListAction extends BaseAction {
 
   private static final long serialVersionUID = 5533305942651533875L;
+  // The year and tag an OICR had before "Continue", kept for the list's Undo ("expectedID:year:tagID")
+  private static final String CONTINUE_UNDO_KEY = "studyContinueUndo";
   private final Logger logger = LoggerFactory.getLogger(ProjectExpectedStudiesListAction.class);
 
   // Managers
@@ -212,6 +216,84 @@ public class ProjectExpectedStudiesListAction extends BaseAction {
       }
     }
 
+    return SUCCESS;
+  }
+
+  /**
+   * A2-2743: "Continue in {year}" on the cluster list. An OICR this cluster owns, from an earlier report year and
+   * still On-going (2) or Extended (4), moves to the current report year, the change the form makes when the year is
+   * set by hand. The tag follows validateOICRTag (ProjectExpectedStudiesAction): the maturity does not change here,
+   * so a "New OICR" (1) becomes "Updated OICR (same level of maturity)" (2); 2, 3 and no tag stay as they are.
+   * The previous year and tag stay in the session for undoContinueStudy(). The info manager saves the phase and
+   * replicates it forward, as the form's save does.
+   */
+  public String continueStudy() {
+    final ProjectExpectedStudy study = this.findOwnedStudy(projectOldStudies);
+    final Phase phase = this.getActualPhase();
+    final ProjectExpectedStudyInfo info = (study == null) ? null : study.getProjectExpectedStudyInfo(phase);
+    final int cycleYear = this.getCurrentCycleYear();
+    final Long statusId = ((info == null) || (info.getStatus() == null)) ? null : info.getStatus().getId();
+    if ((info == null) || (info.getYear() == null) || (info.getYear().intValue() >= cycleYear) || (statusId == null)
+      || ((statusId.longValue() != 2L) && (statusId.longValue() != 4L))) {
+      return SUCCESS;
+    }
+
+    final Long previousTagId = (info.getTag() == null) ? null : info.getTag().getId();
+    this.getSession().put(CONTINUE_UNDO_KEY,
+      expectedID + ":" + info.getYear() + ":" + ((previousTagId == null) ? "" : previousTagId.toString()));
+
+    final boolean manualTag =
+      this.canAccessSuperAdmin() && this.hasSpecificities(APConstants.OICR_TAG_FIELD_MANUAL_MANAGE_ACTIVE);
+    ProjectExpectedStudyTag tag = info.getTag();
+    if (!manualTag && (previousTagId != null) && (previousTagId.longValue() == 1L)) {
+      tag = this.projectExpectedStudyTagManager.getProjectExpectedStudyTagById(2L);
+    }
+    this.projectExpectedStudyInfoManager.saveYearAndTag(info, cycleYear, tag);
+    return SUCCESS;
+  }
+
+  /**
+   * The OICR among the given ones whose id is expectedID, if this cluster owns it and the user can edit it in an
+   * open phase. canEdit alone is not enough: EditExpectedStudyInterceptor grants it to an admin in a closed phase.
+   */
+  private ProjectExpectedStudy findOwnedStudy(List<ProjectExpectedStudy> studies) {
+    final Phase phase = this.getActualPhase();
+    if ((project == null) || (studies == null) || !this.isCanEdit() || (phase == null)
+      || !Boolean.TRUE.equals(phase.getEditable())) {
+      return null;
+    }
+    for (final ProjectExpectedStudy study : studies) {
+      if ((study != null) && (study.getId() != null) && (study.getId().longValue() == expectedID)
+        && (study.getProject() != null) && project.getId().equals(study.getProject().getId())) {
+        return study;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Undo of continueStudy(), from the list's toast: restores the year and tag it saved in the session, for that same
+   * OICR only, while it is still in the current report year.
+   */
+  public String undoContinueStudy() {
+    final Object saved = this.getSession().remove(CONTINUE_UNDO_KEY);
+    final String[] parts = (saved == null) ? new String[0] : saved.toString().split(":", -1);
+    if ((parts.length != 3) || !parts[0].equals(String.valueOf(expectedID))) {
+      return SUCCESS;
+    }
+    final ProjectExpectedStudy study = this.findOwnedStudy(projectStudies);
+    final Phase phase = this.getActualPhase();
+    final ProjectExpectedStudyInfo info = (study == null) ? null : study.getProjectExpectedStudyInfo(phase);
+    if ((info == null) || (info.getYear() == null) || (info.getYear().intValue() != this.getCurrentCycleYear())) {
+      return SUCCESS;
+    }
+    try {
+      final ProjectExpectedStudyTag tag = parts[2].isEmpty() ? null
+        : this.projectExpectedStudyTagManager.getProjectExpectedStudyTagById(Long.parseLong(parts[2]));
+      this.projectExpectedStudyInfoManager.saveYearAndTag(info, Integer.valueOf(parts[1]), tag);
+    } catch (final NumberFormatException e) {
+      logger.warn("Could not undo the continue of OICR {}: {}", expectedID, saved);
+    }
     return SUCCESS;
   }
 
