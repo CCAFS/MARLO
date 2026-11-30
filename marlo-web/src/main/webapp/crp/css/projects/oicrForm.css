@@ -383,21 +383,8 @@
   color: var(--dlf-muted);
 }
 
-/* ---------- Save bar: jump to the first field to fix ---------- */
-
-.dlf .ocf-issues {
-  height: 30px;
-  margin: 0;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--dlf-warn-bg);
-  font: 600 12.5px Figtree, sans-serif;
-  color: var(--dlf-warn);
-  cursor: pointer;
-}
-.dlf .ocf-issues:hover,
-.dlf .ocf-issues:focus { background: #FBEACB; color: var(--dlf-warn); }
+/* ---------- Save bar: the state and the buttons; the shared last-edit message is left out ---------- */
+.dlf.ocf #lastUpdateMessage { display: none !important; }
 
 /* ══════════ General Information ══════════ */
 
@@ -621,7 +608,7 @@
 .dlf .ocf-marker { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .dlf .ocf-general .ocf-marker .ocf-label { margin: 0; }
 .dlf .ocf-seg--sm .ocf-seg__opt {
-  height: 28px !important;
+  height: 30px !important;
   padding: 0 10px !important;
   border: 0;
   background: none;
@@ -633,23 +620,40 @@
 .dlf .ocf-seg--sm .ocf-seg__opt.is-on { background: #fff; font-weight: 600; color: var(--dlf-ink); box-shadow: 0 1px 3px rgba(31, 42, 55, .12); }
 
 /* Other cross-cutting dimensions: the Yes / No / N/A radios drawn as a segmented control */
-.dlf .ocf-radioSeg { display: inline-flex; align-items: center; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 9px; background: var(--dlf-chip); }
+/* Same look as the deliverable form's Yes / No (deliverableForm.css .onoffswitch): a chosen Yes is brand blue, a
+   chosen No (or N/A) dark grey, both with white text */
+.dlf .ocf-radioSeg { display: inline-flex; align-items: center; align-self: flex-start; gap: 2px; padding: 4px; border-radius: 10px; background: var(--dlf-chip); }
 .dlf .ocf-radioSeg .radioFlat { position: relative; margin: 0; padding: 0; }
 .dlf .ocf-radioSeg .radioFlat .radio-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
 .dlf .ocf-radioSeg .radioFlat .radio-label {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 60px;
   height: 30px;
   margin: 0;
   padding: 0 14px;
-  border-radius: 6px;
-  font: 500 13px Figtree, sans-serif;
+  border-radius: 7px;
+  font: 500 13.5px Figtree, sans-serif;
   color: var(--dlf-ink-soft);
   cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
 }
+/* Hover darkens only the options not chosen: a chosen one keeps its white text */
+.dlf .ocf-radioSeg .radioFlat .radio-input:not(:disabled):not(:checked) + .radio-label:hover { color: var(--dlf-ink); }
 .dlf .ocf-radioSeg .radioFlat .radio-label::before,
 .dlf .ocf-radioSeg .radioFlat .radio-label::after { display: none; content: none; }
-.dlf .ocf-radioSeg .radioFlat .radio-input:checked + .radio-label { background: #fff; font-weight: 600; color: var(--dlf-ink); box-shadow: 0 1px 3px rgba(31, 42, 55, .12); }
+.dlf .ocf-radioSeg .radioFlat .radio-input:checked + .radio-label {
+  background: var(--dlf-ink-soft);
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(31, 42, 55, .3);
+}
+.dlf .ocf-radioSeg .radioFlat .radio-input[value="true"]:checked + .radio-label,
+.dlf .ocf-radioSeg .radioFlat .radio-input[value="Yes"]:checked + .radio-label {
+  background: var(--dlf-brand);
+  box-shadow: 0 1px 3px rgba(2, 119, 162, .3);
+}
 .dlf .ocf-radioSeg .radioFlat .radio-input:focus-visible + .radio-label { box-shadow: var(--dlf-focus-ring); }
 .dlf .ocf-radioSeg .radioFlat .radio-input:disabled + .radio-label { cursor: default; }
 .dlf .ocf-radioSeg .commentNumberContainer { display: none; }

@@ -8,14 +8,14 @@
   "${baseUrlCdn}/crp/js/feedback/feedbackAutoImplementation.js?20260929",
   [#-- A2-2743: the shared form redesign script (save bar state) and what the OICR form adds --]
   "${baseUrlMedia}/js/projects/deliverables/deliverableFormRedesign.js?20261105",
-  "${baseUrlMedia}/js/projects/oicrForm.js?20261129-1"
+  "${baseUrlMedia}/js/projects/oicrForm.js?20261129-4"
   ]
 /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/projectStudies.css?20230106",
   [#-- A2-2743: the deliverable form redesign (.dlf) plus what the OICR form adds (.ocf) --]
   "${baseUrl}/crp/css/projects/deliverableForm.css?20261105-1",
-  "${baseUrlMedia}/css/projects/oicrForm.css?20261129-3"
+  "${baseUrlMedia}/css/projects/oicrForm.css?20261130"
   ]
 /]
 
@@ -53,7 +53,9 @@
 [/#if]
 <input type="hidden"  name="expectedStudy.id" value="${(expectedStudy.id)!}" />
 [#assign isOicr = (expectedStudy.projectExpectedStudyInfo.studyType.id == 1)!false /]
-[#assign indexTab = 0]
+[#-- The tab a save came from (ProjectExpectedStudiesAction keeps it across the redirect); oicrForm.js reopens the
+     tab named in the URL on a reload --]
+[#assign indexTab = (action.indexTab)!0]
 
 <section class="container">
     <div class="row">
@@ -75,6 +77,7 @@
               [#break /]
             [/#if]
           [/#list]
+          [#if (indexTab == 2 && !isAllianceContribution) || indexTab gt 4][#assign indexTab = 1 /][/#if]
 
           <div class="dlf ocf[#if !editable] is-readonly[/#if]" data-ocf>
 
@@ -168,19 +171,8 @@
               </div>
             </div>
 
-            [#-- Save bar: save state, the fields to fix and the shared last-edit message on the left, the buttons on
-                 the right. deliverableFormRedesign.js moves the message out of the buttons include and tracks
-                 unsaved changes. --]
-            [#assign issueTotal = 0 /]
-            [#assign issueTabs = [] /]
-            [#list [["general", "study.general.generalInformation"], ["alliance", "study.general.allianceAlignment"], ["cgiar", "study.general.oneCGIARAlignment"], ["comms", "study.general.communications"]] as tab]
-              [#assign tabMissing = (action.tabMissingCounts[tab[0]])!0 /]
-              [#if tab[0] == "alliance" && !isAllianceContribution][#assign tabMissing = 0 /][/#if]
-              [#if tabMissing gt 0]
-                [#assign issueTotal = issueTotal + tabMissing /]
-                [#assign issueTabs = issueTabs + [action.getText(tab[1])] /]
-              [/#if]
-            [/#list]
+            [#-- Save bar: the save state on the left, the buttons on the right. deliverableFormRedesign.js tracks unsaved
+                 changes; the shared last-edit message of the buttons include is left out (oicrForm.css). --]
             <div class="dlf-saveBar">
               <div class="dlf-saveBar__info">
                 [#if editable && !(transaction??)]
@@ -190,12 +182,6 @@
                       data-saved="[@s.text name="project.deliverable.redesign.saveBar.saved" /]"
                       data-unsaved="[@s.text name="project.deliverable.redesign.saveBar.unsaved" /]">[@s.text name="project.deliverable.redesign.saveBar.saved" /]</span>
                   </span>
-                  [#if isOicr && issueTotal gt 0]
-                    <button type="button" class="ocf-issues" data-ocf-issues>
-                      [#if issueTotal == 1][@s.text name="study.redesign.saveBar.issue" /][#else][@s.text name="study.redesign.saveBar.issues"][@s.param]${issueTotal?c}[/@s.param][/@s.text][/#if]
-                      · ${issueTabs?join(", ")}
-                    </button>
-                  [/#if]
                 [/#if]
               </div>
               <div class="dlf-saveBar__actions">

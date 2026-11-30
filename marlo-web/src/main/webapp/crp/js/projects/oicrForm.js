@@ -481,24 +481,36 @@ $(document).ready(function() {
   setTimeout(refreshBlank, 1500);
   refreshBlank();
 
-  // ---- Save bar: jump to the first tab with fields to fix ----
-  $root.on('click', '[data-ocf-issues]', function() {
-    var $tab = $root.find('[data-ocf-tab]').filter(function() {
-      return $(this).css('display') !== 'none' && $(this).find('.ocf-tab__missing').length;
-    }).first();
-    if(!$tab.length) {
-      return;
+  // ---- Save bar: no last-edit message (deliverableFormRedesign.js moves it in; the design has none) ----
+  $root.find('#lastUpdateMessage').remove();
+
+  // ---- The open tab: posted with the form (ProjectExpectedStudiesAction reopens it after a save) and named in the
+  // URL, so a reload opens it too ----
+  var $tabLinks = $root.find('.ocf-tabs a[data-toggle="tab"][index]');
+  $tabLinks.on('shown.bs.tab', function() {
+    $('#indexTab').val($(this).attr('index'));
+    var key = $(this).closest('[data-ocf-tab]').attr('data-ocf-tab');
+    if(window.history && window.history.replaceState) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search
+          + '#tab-' + key);
     }
-    $tab.find('a[data-toggle="tab"]').tab('show');
-    var $pane = $root.find($tab.find('a').attr('href'));
-    // A redrawn control (maturity, scopes, markers) hides the field that carries the error: its card stands for it
-    var $field = $pane.find('.fieldError, .missingSelect2, .missingInput').not('[id*="template"] *').first();
-    if($field.length && !$field.is(':visible')) {
-      $field = $field.parents('.dlf-field, .dlf-card').filter(':visible').first();
-    }
-    ($field.length ? $field : $tab)[0].scrollIntoView({
-        block: 'center',
-        behavior: 'smooth'
-    });
   });
+  // "#tab-alliance", not "#tab=alliance": global.js reads the hash as a jQuery selector and an invalid one throws,
+  // which stops every ready handler after it. A valid one that matches no element does not scroll either.
+  var hashTab = (/^#tab-([a-z]+)$/.exec(window.location.hash) || [])[1];
+  var $hashLink = $root.find('[data-ocf-tab="' + hashTab + '"]').filter(function() {
+    return $(this).css('display') !== 'none';
+  }).find('a[data-toggle="tab"]');
+  if($hashLink.length) {
+    $hashLink.tab('show');
+  } else {
+    // The tab the server opened (after a save): name it in the URL as well, so a reload stays on it
+    var $activeLink = $tabLinks.closest('li.active').find('a[data-toggle="tab"]');
+    $('#indexTab').val($activeLink.attr('index') || 1);
+    var activeKey = $activeLink.closest('[data-ocf-tab]').attr('data-ocf-tab');
+    if(activeKey && activeKey !== 'general' && window.history && window.history.replaceState) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search
+          + '#tab-' + activeKey);
+    }
+  }
 });

@@ -291,6 +291,8 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   private Project project;
   private long projectID;
   private long expectedID;
+  // A2-2743: the form tab to open (1 General ... 4 Communications), posted with the form and kept across the save
+  private int indexTab;
   // A2-2743: missing required fields per form tab (general, alliance, cgiar, comms), for the tab badges
   private final Map<String, Integer> tabMissingCounts = new HashMap<>();
   private long subIdoPrimaryId;
@@ -676,6 +678,10 @@ public class ProjectExpectedStudiesAction extends BaseAction {
     return this.expectedID;
   }
 
+  public int getIndexTab() {
+    return this.indexTab;
+  }
+
 
   public ProjectExpectedStudy getExpectedStudy() {
     return this.expectedStudy;
@@ -899,6 +905,16 @@ public class ProjectExpectedStudiesAction extends BaseAction {
 
 
     this.loggedCrp = (GlobalUnit) this.getSession().get(APConstants.SESSION_CRP);
+
+    // The tab a save came from (see save()); read once, so a later visit opens on General again
+    final Object savedTab = this.getSession().remove("studyIndexTab");
+    if (savedTab != null) {
+      try {
+        this.indexTab = Integer.parseInt(savedTab.toString());
+      } catch (final NumberFormatException e) {
+        this.indexTab = 0;
+      }
+    }
     this.loggedCrp = this.crpManager.getGlobalUnitById(this.loggedCrp.getId());
     this.setPhaseID(this.getActualPhase().getId());
 
@@ -2322,6 +2338,8 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   public String save() {
 
     ProjectExpectedStudiesAction.getIsSaving().put("" + expectedID, "1");
+    // Reopen the tab the user saved from: prepare() takes it back from the session on the page after the redirect
+    this.getSession().put("studyIndexTab", this.indexTab);
 
 
     final User user = this.getCurrentUser();
@@ -4700,6 +4718,10 @@ public class ProjectExpectedStudiesAction extends BaseAction {
 
   public void setExpectedID(long expectedID) {
     this.expectedID = expectedID;
+  }
+
+  public void setIndexTab(int indexTab) {
+    this.indexTab = indexTab;
   }
 
   public void setExpectedStudy(ProjectExpectedStudy expectedStudy) {
