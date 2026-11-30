@@ -13,14 +13,15 @@
 **Source:** `proposal.md` (approved by the owner 2026-11-27, Q-1 to Q-4 resolved as recommended)
 **Depends on:** `archive/2026-11-20-changes--revive-local-partner-request-approval` (`CHG-PARTREQ-001`) and `archive/2026-11-20-changes--partner-request-routing-specificity` (`CHG-PARTROUTE-001`), both in `staging` at `a54160ab47`
 **Related PRD sections:** docs/prd.md — partner and institution management (control lists)
-**Related UX/UI Design sections:** docs/ux-ui/design.md — screen inventory `admin/marloInstitutions.ftl`, `superadmin/marloInstitutions.ftl`
+**Related UX/UI Design sections:** docs/ux-ui/design.md — screen inventory `admin/marloInstitutions.ftl`, `superadmin/marloInstitutions.ftl` (the latter removed by T10, 2026-11-30)
 **Related TRD sections:** docs/trd/trd.md §8.2 (authorization layers), §8.3 (edit gates)
 **Companion ai-context docs:** `reports/ai-context/struts-critical-routing-catalog.md`, `reports/ai-context/interceptor-validator-playbook.md`, `reports/ai-context/role-assignment-email-catalog.md` §17, `docs/specs/domain/admin/agent-context.md` § *Partner Requests*
 
 > **Answer first.** The admin of a Global Unit lists, edits, accepts and rejects the partner and country-office
 > requests **of that unit**, and an accept creates the institution at once. Who may decide is checked **per
 > request, against the request's own unit**, so a crafted id or a stale tab cannot reach another unit's request. The
-> superadmin keeps a global list with the unit shown and can still decide anything. An accept is refused when the
+> admin screen is the only review screen: the superadmin's global list is removed (amended 2026-11-30, T10); a
+> superadmin still decides from the admin screen of the unit they work in. An accept is refused when the
 > same institution (same normalized name **and** same headquarters country) already exists. New-request alerts go to
 > the unit's admins, with the support mailbox in copy.
 
@@ -63,11 +64,13 @@ Ledger P-15).
   the same outcomes, locks and messages `CHG-PARTREQ-001` delivered for the superadmin.
 - **CHG-PARTUNIT-001-FN-003 — Accept is final.** Accepting a partner request as a unit admin MUST create the
   institution in the same action, with no further approval step.
-- **CHG-PARTUNIT-001-FN-004 — The superadmin's global list.** Superadmin → *Request Institutions* MUST keep listing
-  the pending requests of every unit, MUST show the unit of each request, and MUST let the superadmin narrow the list
-  to one unit.
-- **CHG-PARTUNIT-001-FN-005 — The superadmin still decides.** A superadmin MUST be able to edit, accept and reject
-  any unit's request, as today (owner decision Q-4).
+- ~~**CHG-PARTUNIT-001-FN-004 — The superadmin's global list.**~~ **Retired 2026-11-30 (owner, T10).** Was: Superadmin
+  → *Request Institutions* MUST keep listing the pending requests of every unit, show the unit of each request, and let
+  the superadmin narrow the list to one unit. Replaced by RM-002.
+- **CHG-PARTUNIT-001-FN-005 — The superadmin still decides** *(amended 2026-11-30, T10)*. A superadmin MUST be able to
+  edit, accept and reject a request of the unit their session is in, from that unit's admin screen, and the decision
+  routes MUST keep accepting a superadmin for any unit's request (owner decision Q-4, narrowed by the removal of the
+  global list).
 - **CHG-PARTUNIT-001-FN-006 — Duplicate guard.** Accepting a partner request MUST be refused, with nothing written,
   when an active institution already exists whose name equals the request's name after normalization (case-insensitive,
   leading and trailing spaces removed, inner runs of spaces collapsed to one) **and** one of whose headquarters
@@ -96,8 +99,9 @@ Ledger P-15).
 - **CHG-PARTUNIT-001-UI-002 — Same screen.** The admin route MUST render the redesigned review screen of
   `CHG-PARTREQ-001` (dialogs, inline outcomes, accessibility), and every decision taken from it MUST return to the
   admin screen, never redirect to the superadmin one.
-- **CHG-PARTUNIT-001-UI-003 — Unit on the superadmin list.** Each partner request and each office group on the
-  superadmin list MUST show the unit acronym; the unit filter MUST offer only units that have pending requests.
+- ~~**CHG-PARTUNIT-001-UI-003 — Unit on the superadmin list.**~~ **Retired 2026-11-30 (owner, T10)** with the global
+  list it described. Was: each request on the superadmin list shows the unit acronym; a unit filter offers only units
+  with pending requests.
 - **CHG-PARTUNIT-001-UI-004 — Duplicate message.** The duplicate refusal MUST show an i18n message naming the
   existing institution's name and id, on the screen the reviewer is on.
 
@@ -115,8 +119,9 @@ Ledger P-15).
 - **CHG-PARTUNIT-001-SEC-003 — Who may list.** The admin list MUST be reachable only by a superadmin or a user who
   administers the session unit (SEC-001's definition, not the wider existing admin-area rule); every other user MUST
   be refused before any request is read.
-- **CHG-PARTUNIT-001-SEC-004 — A request without a unit.** A request whose unit is empty MUST be decidable only by a
-  superadmin and MUST appear only on the superadmin list.
+- **CHG-PARTUNIT-001-SEC-004 — A request without a unit** *(amended 2026-11-30, T10)*. A request whose unit is empty
+  MUST NOT be listed on, or decidable by, any unit administrator; only a superadmin's decision route accepts it. No
+  such row exists (every writer stamps the unit, 0 of 5,079 rows locally), so the rule is defensive only.
 - **CHG-PARTUNIT-001-SEC-005 — POST-only kept.** Every decision route MUST keep refusing a non-POST with nothing
   written (`CHG-PARTREQ-001` SEC-002), for admins and superadmins alike.
 
@@ -146,6 +151,11 @@ Ledger P-15).
 - **CHG-PARTUNIT-001-RM-001 — The unused admin view.** `crp/views/admin/marloInstitutions.ftl`, which is no longer
   rendered (`agent-context.md` § *JSON contract and UI*), MUST be removed or replaced by the shared screen, so one
   view serves both routes.
+- **CHG-PARTUNIT-001-RM-002 — The superadmin review screen** *(added 2026-11-30, T10)*. The System Admin →
+  *Request Institutions* menu entry, the `/superadmin/marloInstitutions` and `/superadmin/addPartner` routes, the
+  superadmin shell, and the unit chip and unit filter that only the global list used MUST be removed. The admin
+  screen (`/admin/{crp}/marloInstitutions`) is the single review screen. Owner, 2026-11-30: every active unit has
+  active administrators (`partroute_local`: AICCRA and AICCRA_III, admin area on, one administrator each).
 
 ## 4. Out-of-Scope
 
@@ -162,7 +172,7 @@ Ledger P-15).
 | Persona | Effect |
 |---|---|
 | Unit admin (`CRP-Admin` of the unit) | New duty: reviews the unit's partner and office requests; receives the new-request alerts |
-| Superadmin | Keeps the global list, now with the unit shown; fallback reviewer |
+| Superadmin | Fallback reviewer from the admin screen of the unit they work in; the global list is removed (T10) |
 | Requester | Unchanged forms; the decision email may now name a unit admin as approver |
 | MARLO support mailbox | In copy of new-request alerts instead of the main recipient (main recipient only for units with no admin) |
 
@@ -200,13 +210,13 @@ Ledger P-15).
 - THEN the decision is applied
 - AND, the other way round, an admin of 45 whose session points to 47 is refused for a request of 47
 
-### FN-004 / FN-005 / UI-003 — The superadmin's global list
+### FN-005 / RM-002 — The superadmin from the admin screen *(replaces the FN-004 / UI-003 scenario, 2026-11-30)*
 
-- GIVEN pending requests of 45 and 47
-- WHEN a superadmin opens Superadmin → *Request Institutions*
-- THEN both units' requests are listed, each with its unit acronym
-- AND narrowing to 47 shows only 47's requests
-- AND the superadmin can decide a request of either unit
+- GIVEN a superadmin working in unit 45, and pending requests of 45
+- WHEN they open Admin → *Request Institutions*
+- THEN the requests of 45 are listed and they can decide them
+- BUT System Admin MUST NOT show *Request Institutions*, and `/superadmin/marloInstitutions` MUST NOT serve a review
+  screen
 
 ### FN-006 / FN-007 / UI-004 / OPS-002 — Duplicate guard
 
@@ -249,7 +259,7 @@ Ledger P-15).
 - GIVEN a pending request with an empty unit
 - WHEN an admin of any unit posts a decision for it
 - THEN it is refused with nothing written
-- AND it is listed and decidable on the superadmin list only
+- AND it appears on no admin list (amended 2026-11-30: the superadmin list is removed)
 
 ### SEC-005 — POST-only
 
@@ -270,7 +280,7 @@ Ledger P-15).
 
 - GIVEN the change is complete
 - WHEN the views are searched
-- THEN one review template serves both routes and `crp/views/admin/marloInstitutions.ftl` no longer exists as a separate copy
+- THEN one review template serves the review route and `crp/views/admin/marloInstitutions.ftl` no longer exists as a separate copy (amended 2026-11-30: a single route remains, RM-002)
 
 ## 7. Defect classes and their gates
 
@@ -327,3 +337,4 @@ Ledger P-15).
 - 2026-11-27 — Judgment round 1 (J-1 … J-24, owner: "corrige y re-juzga, incluye los avisos"). SEC-001 narrowed to "administers": active membership and `crp_admin_active` added (J-7, J-10); SEC-003 and UI-001 now use that definition instead of the wider admin-area rule (J-4); § 2 counts restated under the guard's accent-sensitive normalization: 57 / 42 instead of 61 / 45 (J-6); the duplicate key stays accent-sensitive, as FN-006 names case and spaces only (J-24). Closure sweep: forward `grep -n "61\|45 of\|16 of\|existing admin rule\|may administer" requirements.md design.md proposal.md` — requirements § 2, SEC-003, Q-6 row and the Q-6 log line updated; the remaining hits are the 61/16 history kept inside the corrected sentences; design P-15, § 3, DD-6 carry 57 / 42; `proposal.md` carries none of these numbers. Backward: `grep -n "SEC-001\|SEC-003\|UI-001" design.md` — § 5 menu, § 7.1, § 9, DD-1 consistent.
 - 2026-11-27 — Judgment round 2 (RA-2 / RB-4, RA-4): § 4 Out-of-Scope "45 existing" → 42, missed by round 1's sweep because its pattern was `45 of`; UI-001 text now names SEC-001's definition; the Q-1 row records the narrowing and its pending approval. Closure sweep, widened: forward `grep -n "45\b\|61\|16 of\|may administer\|existing admin rule" requirements.md design.md` — every remaining hit is either the 61 / 16 history inside corrected sentences, unit id 45 (AICCRA) or unrelated (`:5610`-style line numbers); backward: `grep -n "UI-001\|Q-1" design.md` — § 5 menu and § 9 consistent.
 - 2026-11-27 — Phase 2 gate: the owner approved the design and the SEC-001 narrowing ("continúa con la fase 3, apruebo la ampliación de SEC-001").
+- 2026-11-30 — **T10: the superadmin review screen is removed** (owner: "creo que se puede quitar sin problema … todas las unidades tienen administradores asignados y activos"; "sí, avanza con T10"). FN-004 and UI-003 retired, FN-005 and SEC-004 amended, RM-002 added, the FN-004 / UI-003 scenario replaced, RM-001 scenario narrowed to one route. Basis: in `partroute_local` the only active units (AICCRA, AICCRA_III) have the admin area on and one active administrator with email each; the 15 other units with historical requests are inactive, last request 2019–2021, none pending. Risks recorded: a single administrator per unit (absence), the forks that share this code (icipe/FSRP, MARLO + REAP) must be checked before this reaches them, the local copy may differ from production. Also supersedes `CHG-PARTREQ-001` FN-011 (superadmin menu entry) and the superadmin half of `CHG-PARTROUTE-001` UI-001. Closure sweep: see `execution.md` § T10 amendment.

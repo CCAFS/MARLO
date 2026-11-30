@@ -316,6 +316,39 @@
 
 ---
 
+### CHG-PARTUNIT-001-T10 — Remove the superadmin review screen (added 2026-11-30)
+
+- **Status:** [ ] · **Size:** M · **Depends on:** T01–T09 · **Module:** marlo-web (+ docs)
+- **Origin:** owner decision 2026-11-30 ("sí, avanza con T10"); requirements: FN-004 and UI-003 retired, FN-005 and SEC-004 amended, RM-002 added; design § 20.
+- **Requirements:** RM-002, FN-005 (amended), SEC-004 (amended), RM-001 (one route), UI-001 / UI-002 unchanged, NF-002 (everything else holds).
+- **Scope:**
+  - Remove: the System Admin → *Request Institutions* entry (`menu-superadmin.ftl`); the `/superadmin/marloInstitutions` and `/superadmin/addPartner` actions (`struts-superadmin.xml`); the superadmin shell `global/views/superadmin/marloInstitutions.ftl`; the `/superadmin` branch of `PartnerRequestAction`'s listing scope; the unit chip (`unitChip`, `unitOf` if unused afterwards), the `data-prq-unit` attributes, the `prqUnitFilter` flag and the unit filter select (macro, `reviewBody.ftl`, `marloInstitutions.js`, `marloInstitutions.css`); the now-unused i18n keys `…ui.filter.unit`, `…ui.filter.unit.all` (check no other use first).
+  - Keep: the admin route and shell; `ReviewerScope.any()` for superadmin decisions; the four JSON routes; the manager and DAO (`findPendingForReview(any())` stays a valid API); each card's "Unit" detail row.
+  - Cache-bust: bump `?<date>` on the JS and CSS includes in the admin shell.
+  - Tests: update or remove the tests that pin the superadmin listing / shell / chips / filter (`PartnerRequestReviewGuardTest`, `PartnerRequestReviewViewsTest`, `PartnerRequestReviewTemplatesParseTest` — drop the superadmin shell from the parse list); add static pins: the System Admin menu has no *Request Institutions* entry, `struts-superadmin.xml` has no `marloInstitutions` / `addPartner` action, no template references `prqUnitFilter` / `data-prq-unit`, the admin shell still includes `reviewBody`; an action test: the `/superadmin` namespace now lists nothing (`units({})`), a superadmin on `/admin` lists the session unit and decides under `any()`.
+  - Docs: `docs/specs/domain/admin/agent-context.md` § *Partner Requests* and `reports/ai-context/struts-critical-routing-catalog.md` — remove the superadmin screen and routes.
+- **Verification:** compile gate; full suite with `-am`; i18n gate; cache-bust grep; `grep -rn "marloInstitutions" marlo-web/src/main/resources/struts-superadmin.xml` → nothing.
+- **Falsifier:** restore the System Admin entry or the superadmin route → its pin red; restore the `/superadmin` listing branch → the "lists nothing" test red.
+- **Red run:** `predicted — greenfield artifact (observed in T10)`.
+- **Disqualifier:** a pin that greps a whole file where an action or menu block is meant; removing a test without replacing the property it guarded when that property still holds.
+- **Consumers:** `ValidPhaseStackCoverageTest`, `ErrorStatusLogStackCoverageTest` (read struts files); any other reference to the superadmin shell or `prqUnitFilter`.
+- **Review:** `full` — it removes routes and changes who can reach a screen.
+- **Done when:** falsifiers observed and quoted; suites green.
+- **Skills:** `marlo-verify`, `tdd`.
+
+---
+
+### CHG-PARTUNIT-001-T11 — Live re-check after T10 (added 2026-11-30)
+
+- **Status:** [ ] · **Size:** S · **Depends on:** T10 · **Module:** — (local stack)
+- **Requirements:** RM-002, FN-005 (amended), UI-001, UI-002, D7, D8.
+- **Scope (local MARLO on the throwaway `partunit_probe`, `marlo-dev.properties` backed up and restored as in T08):** (1) the stack starts; (2) admin of 45: admin screen lists 45, no unit chip, no unit filter, one decision stays on the admin screen; (3) superadmin: System Admin shows no *Request Institutions*; `/superadmin/marloInstitutions.do` serves no review screen (record the status); Admin → *Request Institutions* lists the session unit and a decision works; (4) the duplicate message still renders as text. Screenshots ~1280 px after JS init; evidence under `probes/t11-*`.
+- **Verification:** the four steps' evidence. **Disqualifier:** any step against a non-throwaway DB; a screenshot before JS init.
+- **Review:** `checklist`. **Done when:** evidenced; owner HITL on the new screenshots (with T08's).
+- **Skills:** `marlo-verify`.
+
+---
+
 ## 4. Dependency Graph
 
 ```
@@ -334,7 +367,7 @@ ship in PR 1.
 | FN-002 / FN-003 AC: one institution + HQ; requester emailed with admin in CC; AND IT MUST NOT require further approval; AND the other four decisions behave as for a superadmin | T02, T04 (existing cases under the admin scope), T08 step 3 |
 | SEC-001 / SEC-002 / OPS-001 AC: nothing written, no email; "not allowed" with no request data; exactly one WARN with unit 47; BUT the session unit does not matter | T02 (manager), T04 (D1, D9), T08 step 4 |
 | SEC-001 AC "session unit does not decide": 47-admin in session 45 allowed; 45-admin in session 47 refused | T04 (D2 pair) |
-| FN-004 / FN-005 / UI-003 AC: both units listed with acronym; filter to 47; superadmin decides either | T02 (`any()`), T04 (`/superadmin`), T07, T08 step 6 |
+| ~~FN-004 / UI-003~~ (retired 2026-11-30) · FN-005 / RM-002 AC: superadmin decides from the admin screen; no System Admin entry, no superadmin route | T02 (`any()`), T04 (`/superadmin`), T07, T08 step 6 |
 | FN-006 / FN-007 / UI-004 / OPS-002 AC: refused, pending, message names institution and id; one INFO; BUT other country accepted; AND inactive accepted; AND IT MUST NOT offer override | T03, T04 (message, INFO), T07 (no override control), T08 steps 2, 7 |
 | FN-008 AC: mixed batch → 45 applied, 47 refused | T02, T07 (visible ids only) |
 | FN-009 AC: To admin, CC support, admin link; no admin → support alone; BUT notifications off → none | T01 (administrators), T06, T08 steps 8, 10 |

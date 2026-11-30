@@ -13,7 +13,7 @@
 > of U, U's admin area is switched on, and they hold in U the `CRP-Admin` role or a role granted `crp:{0}:admin:*`.
 > It is read from the database, not from Shiro or the session. Superadmins may do everything. Decisions are checked
 > twice: in the action, and in the manager after the row is locked. The listing scope is a `ReviewerScope` derived
-> from the Struts namespace (`/admin` = the session unit, `/superadmin` = every unit), never from input, and the DAO
+> from the Struts namespace (`/admin` = the session unit, `/superadmin` = every unit), never from input, and the DAO *(T10: `/superadmin` listing removed — § 20.)*
 > refuses a missing scope. Accept locks the country row, then reads, with a locking join, the active institutions
 > headquartered there, and refuses when one has the same normalized name. One review template serves both routes.
 
@@ -48,7 +48,7 @@ flowchart LR
 | Manager | Decision methods take a `ReviewerScope` and refuse another unit's request after the lock; accept gains the duplicate guard; listing by scope |
 | Actions | Build the scope once per request; listing scope from the namespace; refuse an admin listing before any read; two new outcome strings; one log line per refusal |
 | Routes | Admin listing and a new admin accept route; the four JSON routes swap `superAdminValidation` for `partnerRequestReviewer`, declared in the `json` package |
-| Views | One shared review body; two shells; unit chips and a unit filter; escaped notes |
+| Views | One shared review body; two shells; unit chips and a unit filter; escaped notes | **[Superseded by T10, 2026-11-30 — § 20.]**
 | Emails | Alert recipients and links, including the two per-unit text overrides |
 
 ## 2. Module Footprint
@@ -81,12 +81,12 @@ flowchart LR
 | `action/json/project/RequestCountryOfficeAction.java` | Constructor gains `RoleManager`; same recipients; review link |
 | `utils/PartnerRequestEmails.java` | `newOffice` takes a review URL |
 | `webapp/WEB-INF/global/views/partnerRequests/reviewBody.ftl` (new) | Today's `#prqPage` body, moved; notes keep `${message}` — already HTML-escaped by Struts' auto-escaping (P-35); `?html` is forbidden there |
-| `webapp/WEB-INF/global/views/superadmin/marloInstitutions.ftl` | Shell: superadmin menu + `reviewBody`, unit filter on |
+| `webapp/WEB-INF/global/views/superadmin/marloInstitutions.ftl` | Shell: superadmin menu + `reviewBody`, unit filter on | **[Deleted by T10 — § 20.]**
 | `webapp/WEB-INF/crp/views/admin/marloInstitutions.ftl` | Replaced by a shell: main menu + admin menu + `reviewBody` (RM-001) |
 | `webapp/WEB-INF/crp/views/admin/menu-admin.ftl` | Re-enable the entry in the reachable branch (P-29), condition in § 5 |
-| `webapp/WEB-INF/global/macros/institutionRequestMacro.ftl` | Accept form posts to the page's base; unit chip on partner cards and office groups; `data-prq-unit` on cards and office rows |
-| `webapp/global/js/superadmin/marloInstitutions.js` | Unit filter; office batches post only visible checked rows |
-| `webapp/global/css/superadmin/marloInstitutions.css` | Unit chip and filter select (J-9) |
+| `webapp/WEB-INF/global/macros/institutionRequestMacro.ftl` | Accept form posts to the page's base; unit chip on partner cards and office groups; `data-prq-unit` on cards and office rows | **[T10: unit chip and `data-prq-unit` removed — § 20.]**
+| `webapp/global/js/superadmin/marloInstitutions.js` | Unit filter; office batches post only visible checked rows | **[T10: unit filter removed — § 20.]**
+| `webapp/global/css/superadmin/marloInstitutions.css` | Unit chip and filter select (J-9) | **[T10: chip and filter styles removed — § 20.]**
 | `global.properties` | `…ui.outcome.duplicate`, filter label, chip label; `…mail.newOffice` gains the link |
 | `custom/aicrra.properties:2232`, `custom/aiccra3.properties:2233` | Their `…mail.newOffice` overrides gain the same link placeholder (J-2, P-27) |
 | Both FTL shells | Cache-busting param on the JS and CSS includes bumped to `?20261127` (or the day of the change) |
@@ -114,7 +114,7 @@ cannot express the key (two tables, `TEXT` name) and would fail on the 42 existi
 |---|---|---|---|---|
 | `{crp}/marloInstitutions` | `/admin` | `i18nFile`, `requireUser`, `crpAdminStack` | `execute` | Drop `superAdminValidation`; `input` renders the admin shell; refusal → `BaseAction.NOT_AUTHORIZED` = `"403"` (global result, P-37) |
 | `{crp}/addPartner` | `/admin` | `i18nFile`, `requireUser`, `crpAdminStack` | `addPartner` | **New.** `success` → redirect `${crpSession}/marloInstitutions` with `edit=true`, `phaseID`; `input` → admin shell |
-| `marloInstitutions`, `addPartner` | `/superadmin` | `superAdminStack` | — | Unchanged |
+| `marloInstitutions`, `addPartner` | `/superadmin` | `superAdminStack` | — | Unchanged | **[Removed by T10 — § 20.]**
 | four JSON routes | `/`, package `json` | `logErrorStatus`, `requireUser`, `validPhase`, **`partnerRequestReviewer`**, `defaultStack`, `SecurityControl` | — | Guard swap; results unchanged |
 
 `crpAdminStack` contains `validSessionCrp` (switches the session to the URL's `{crp}` for a member, P-28) and
@@ -134,10 +134,10 @@ All three `statusName` copies gain both values (P-13); their `default → failed
 
 ## 5. Frontend Composition
 
-- **One body, two shells (RM-001, UI-002).** `reviewBody.ftl` holds today's `#prqPage` block. Each shell sets `prqReviewBase` (`superadmin` or `admin/${crpSession}`) and `prqUnitFilter` (superadmin only) before including it. *Added at execution (T05 gate, owner-approved 2026-11-27):* the admin shell includes the body only when `action.isPartnerRequestReviewer()` and otherwise shows a "not authorized" notice, because the `input` result (a type-conversion error) renders the view without `execute()`'s 403 (SEC-003).
+- **One body, two shells (RM-001, UI-002).** `reviewBody.ftl` holds today's `#prqPage` block. Each shell sets `prqReviewBase` (`superadmin` or `admin/${crpSession}`) and `prqUnitFilter` (superadmin only) before including it. *Added at execution (T05 gate, owner-approved 2026-11-27):* the admin shell includes the body only when `action.isPartnerRequestReviewer()` and otherwise shows a "not authorized" notice, because the `input` result (a type-conversion error) renders the view without `execute()`'s 403 (SEC-003). **[Superseded by T10, 2026-11-30 — § 20.]**
 - **Accept form** posts to `${prqReviewBase}/addPartner`. JSON decisions keep `baseURL + '/<route>.do'` (P-11).
-- **Unit chips (UI-003).** A partner card header shows its unit acronym. An office group (keyed by institution, may hold rows of several units) shows one chip per distinct unit of its rows; each office row also carries its unit in its details (P-22) and `data-prq-unit`.
-- **Unit filter (UI-003, superadmin only).** A select built by the JS from the distinct `data-prq-unit` values present, so it offers only units with pending requests. Choosing a unit hides partner cards and office **rows** of other units; an office group with no visible row is hidden; the group's batch actions send only the ids of visible, checked rows. Combines with the existing search and kind filter.
+- **Unit chips (UI-003).** A partner card header shows its unit acronym. An office group (keyed by institution, may hold rows of several units) shows one chip per distinct unit of its rows; each office row also carries its unit in its details (P-22) and `data-prq-unit`. **[Removed by T10 — § 20.]**
+- **Unit filter (UI-003, superadmin only).** A select built by the JS from the distinct `data-prq-unit` values present, so it offers only units with pending requests. Choosing a unit hides partner cards and office **rows** of other units; an office group with no visible row is hidden; the group's batch actions send only the ids of visible, checked rows. Combines with the existing search and kind filter. **[Removed by T10 — § 20.]**
 - **Admin menu (UI-001).** `menu-admin.ftl` re-enables the entry in the branch that renders (P-29) with `visible` = the superadmin entry's own condition — `institutions` specificity clause and `!hasSpecificities('partner_requests_to_clarisa')` (P-31) — **and** `action.isPartnerRequestReviewer()` (J-4, J-19).
 - **Escaping (J-8, corrected at round 2).** Struts 6.8 enables FreeMarker auto-escaping with the HTML output format for every template (P-35), so `${message}` in the notes list is already escaped, including the catalog name inside the duplicate text. Nothing is added; `?html` MUST NOT be used (a parse error under that policy). The round-1 XSS concern was a false premise.
 - **Cache-busting:** both shells bump `marloInstitutions.js` and `.css`.
@@ -208,7 +208,7 @@ does; tests override it, P-33):
 
 | Namespace | Listing scope |
 |---|---|
-| `/superadmin` | `ReviewerScope.any()` — every unit, null-unit rows included |
+| `/superadmin` | `ReviewerScope.any()` — every unit, null-unit rows included | **[Removed by T10 — § 20.]**
 | `/admin` | if the user is a superadmin or the session unit ∈ administered units: `units({session unit})`; **otherwise** the action reads no partner request, lists nothing and `execute()` returns `BaseAction.NOT_AUTHORIZED` (`"403"`, P-37) (SEC-003). The country and institution-type catalogs `prepare()` loads are reference data, not requests |
 | anything else (JSON routes on `/`) | `units({})` — nothing is listed |
 
@@ -248,7 +248,7 @@ refusals.
 | Admin area | `crpAdminStack` (`validSessionCrp`, `accessibleStage`, `accessibleAdmin`) | membership, `crp_admin_active`, wide admin check (existing) | — |
 | Admin listing | `PartnerRequestAction.prepare` | superadmin, or session unit ∈ administered (§ 7.1), before any read | SEC-003 |
 | Admin menu entry | `BaseAction.isPartnerRequestReviewer()` | same | UI-001 |
-| Superadmin listing | `superAdminStack` | superadmin | FN-004 |
+| Superadmin listing | `superAdminStack` | superadmin | FN-004 | **[Removed by T10 — § 20.]**
 | JSON decisions, coarse | `partnerRequestReviewer` (package `json`) | superadmin, or administered set non-empty; else 403 | SEC-001 |
 | Every decision, fine | `ReviewerScope` in the manager | request's unit ∈ administered, or superadmin | SEC-001, SEC-002, SEC-004, FN-008 |
 | POST-only | each decision action | unchanged | SEC-005 |
@@ -292,7 +292,7 @@ in § 7.3.
 ## 15. Backwards Compatibility & Rollout
 
 - No data change; pending requests appear in their unit's list on deploy (FN-011).
-- Superadmins keep their screen and powers.
+- Superadmins keep their screen and powers. **[T10: the screen is removed; the decision powers stay — § 20.]**
 - Rollback: revert the commits.
 - Release note: unit administrators gain a duty (only where `crp_admin_active` is on); alerts change recipient; duplicate accepts are refused.
 
@@ -430,3 +430,31 @@ constructors, `newOffice`, struts routes, alert recipients).
 | R-4 | Administrators without an email | Not recipients; fallback when none remain |
 | R-5 | Decision emails follow the sender's session-unit switches inside `SendMailS` (§ 7.5) | Rare (stale tab, multi-unit admin); `isEnabled(requestUnit)` still applies first |
 | R-6 | Lock waits for writers of the same country during an accept (§ 7.3); at an index edge (empty or adjacent country) two different-country accepts may also wait, or one may lose a deadlock and end as `failed` (corrected at T03, analysis not probed) | Accepted; transactions are short, the loser can retry; T04 confirms the exception reaches the `failed` outcome, not a 500 |
+
+## 20. Amendment T10 — the superadmin review screen is removed (2026-11-30)
+
+Owner decision (requirements Decision Log 2026-11-30): every active unit has active administrators, so the global
+list adds no case the admin screen does not cover. Requirements: FN-004 and UI-003 retired, FN-005 and SEC-004
+amended, RM-002 added.
+
+| Removed | Kept |
+|---|---|
+| System Admin → *Request Institutions* entry (`menu-superadmin.ftl`) | Admin → *Request Institutions* (`menu-admin.ftl`, § 5 condition) — now also the superadmin's entry |
+| `/superadmin/marloInstitutions`, `/superadmin/addPartner` (`struts-superadmin.xml`) | `/admin/{crp}/marloInstitutions`, `/admin/{crp}/addPartner`; the four JSON routes and `partnerRequestReviewer` |
+| `global/views/superadmin/marloInstitutions.ftl` (shell) | `reviewBody.ftl` (one body, now included by the admin shell only — RM-001) |
+| The `/superadmin` row of § 7.4 (listing with `any()`) | `/admin` row unchanged: a superadmin lists the session unit (`units({session unit})`); other namespaces list nothing |
+| Unit chip, `data-prq-unit`, unit filter select (macro, JS, CSS) and their i18n labels (`ui.filter.unit`, `ui.filter.unit.all`) | Each card's "Unit" detail row (pre-existing, P-22) |
+| Tests pinning the superadmin listing, shell, chips and filter | `ReviewerScope.any()` for superadmin **decisions** (FN-005: decision routes accept a superadmin for any unit's request); manager, DAO and the G3 pin |
+
+**Superadmin after T10.** Decides through the decision routes for any unit (scope `any()`), and lists from the admin
+screen of the session unit. A unit with the admin area off, or without administrators, would have no screen — the
+basis for removal is that none exists today (R-7). `PartnerRequestDAO.findPendingForReview(any())` stays a valid API
+(covered by the T02 probe) though no screen calls it.
+
+**Risks added.** R-7: a future unit without an administrator, or with `crp_admin_active` off, has no review screen —
+mitigation: check before enabling a unit; the decision routes still accept a superadmin. R-8: the forks that share
+this code (icipe/FSRP, MARLO + REAP) must run the same check before this reaches them.
+
+**Gate map.** D3 (listing leak): the `/superadmin` case removed from the action tests; D7: the route pins assert the
+two superadmin routes and the System Admin entry are gone; D8: the live re-check (T11) shows the admin screen without
+chips or filter and no System Admin entry.

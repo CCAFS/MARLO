@@ -506,6 +506,13 @@ _Committed `3944ce7b1c` (T07 attempt 2 + the budget decision)._
 - **runtime events:** none.
 - **Running totals:** tasks 9 (T09 added by the owner) · LOC +115 / −11 · review rounds 16 (one beyond ~15, accepted with the task — § Post-validation decisions). Validation remediation item 5 (A2) closed.
 
+## T10 amendment — remove the superadmin review screen (2026-11-30)
+
+- **Decision (owner):** "yo creo que se puede quitar sin problema" → Leader checked `partroute_local`: the only active units (AICCRA 45, AICCRA_III 47) have the admin area on and one active administrator with email each; the 15 other units with historical requests are inactive (last request 2019–2021, none pending) → owner: "creo que es fácil quitarlo porque todas las unidades tienen administradores asignados y activos" → "sí, avanza con T10".
+- **Spec edits (Pivot-level: an approved requirement's meaning changes, owner-approved):** `requirements.md` — answer-first; FN-004 and UI-003 retired (struck, text kept as "Was:"); FN-005 and SEC-004 amended; RM-002 added; persona row; the FN-004 / UI-003 scenario replaced by FN-005 / RM-002; SEC-004 and RM-001 scenarios narrowed; Related UX line; Decision Log entry. `design.md` — new § 20 (removed vs kept, superadmin after T10, R-7 / R-8, gate map) and supersession markers on the answer-first, § 1 views row, § 2 rows (superadmin shell, macro, JS, CSS), § 4 superadmin route row, § 5 bullets (two shells, chips, filter), § 7.4 `/superadmin` row, § 9 superadmin listing row, § 15. `tasks.md` — T10 (remove), T11 (live re-check); § 5 coverage row.
+- **Closure sweep:** forward `grep -n "superadmin list\|global list\|unit filter\|FN-004\|UI-003" requirements.md` → every hit is the retired text, the amendment itself, or history; `design.md` → 13 supersession markers + § 20; remaining historical mentions (requirements § 7 D8 row, § 8 checklist, T07 / T08 task text, judgment, execution history) describe what was delivered at the time and stay. Backward: `grep -n "FN-004\|UI-003" tasks.md` → T08's requirement list (historical, done) and the § 5 coverage row (updated); `test-report.md` and `validation-report.md` cite FN-004 / UI-003 as delivered — they are superseded by the post-T10 test and validation re-runs.
+- **Budget:** T10 + T11 add ≈ 2–3 review rounds and ≈ 150–250 changed LOC (mostly deletions) beyond the extended budget — accepted with the owner's approval of the change.
+
 ## Summary
 
 - **Outcome:** T01–T07 `[x]`; **T08 `[~]` only for the owner's HITL confirmation of the screenshots**. Eight commits on `revive-local-partner-request-approval` plus this closing one, **none pushed** (owner's instruction).
