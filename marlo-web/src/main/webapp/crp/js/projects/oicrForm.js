@@ -396,17 +396,18 @@ $(document).ready(function() {
   }
   function liveRows($rows) {
     return $rows.filter(function() {
-      var named = $(this).find('[name]').first().attr('name') || '';
+      var named = $(this).find(':input[name]').first().attr('name') || '';
       return named.indexOf('_TEMPLATE_') !== 0;
     });
   }
+  // :input only: each field's feedback bubble is an img.qaComment carrying the same name, and it comes first
   var blankRules = {
     refs: {
       rows: function() {
         return liveRows($root.find('.ocf-refs .referenceList > .multiInput'));
       },
       blank: function($row) {
-        return isBlank($row.find('[name$=".reference"]').val()) && isBlank($row.find('[name$=".link"]').val());
+        return isBlank($row.find(':input[name$=".reference"]').val()) && isBlank($row.find(':input[name$=".link"]').val());
       },
       remove: '.removeElement'
     },
@@ -415,10 +416,10 @@ $(document).ready(function() {
         return liveRows($root.find('.quantificationsList > .quantification'));
       },
       blank: function($row) {
-        var type = $row.find('[name$="quantificationType.id"]').val();
-        var number = $.trim($row.find('[name$=".number"]').val() || '');
+        var type = $row.find(':input[name$="quantificationType.id"]').val();
+        var number = $.trim($row.find(':input[name$=".number"]').val() || '');
         return (!type || type === '-1') && (!number || Number(number) === 0)
-          && isBlank($row.find('[name$=".targetUnit"]').val()) && isBlank($row.find('[name$=".comments"]').val());
+          && isBlank($row.find(':input[name$=".targetUnit"]').val()) && isBlank($row.find(':input[name$=".comments"]').val());
       },
       remove: '.removeQuantification'
     },
@@ -427,7 +428,7 @@ $(document).ready(function() {
         return liveRows($root.find('.linksList > .studyLink'));
       },
       blank: function($row) {
-        return isBlank($row.find('[name$=".link"]').val());
+        return isBlank($row.find(':input[name$=".link"]').val());
       },
       remove: '.removeLink'
     },
