@@ -349,6 +349,39 @@
 
 ---
 
+### CHG-PARTUNIT-001-T12 — Live re-check of decisions and alerts after T09 / T10 (added 2026-11-30)
+
+- **Status:** [~] (steps 1–2 and the partner alert PASS; the office alert redone in T13b — Reviewer FAIL on the probe parameter) · **Size:** S · **Depends on:** T09, T10, T11 · **Module:** — (local stack)
+- **Origin:** the Leader's post-T11 coverage check (owner: "sí, hazla"): T10 changed the office-batch JS (filter removed), T11 exercised only a partner reject and a refused duplicate accept, and the alert code changed in T09 after T08's live mail check.
+- **Requirements:** FN-002 / FN-003 (accept creates the institution), FN-008 (office batch), FN-009 (alerts after T09), UI-002 (stays on the admin screen).
+- **Scope (local MARLO on `partunit_probe`, `marlo-dev.properties` backed up and restored):** (1) admin of 45 accepts a non-duplicate partner request → one institution + HQ row (SQL before / after), stays on the admin screen; (2) admin of 45 selects office rows of one group and runs *Accept selected* and, on another group, *Reject selected* → only the checked rows decided (SQL), stays on the admin screen; (3) a user of 45 submits a partner request and a country-office request → `email_logs` rows: To = the unit's administrators, CC = support, link `/admin/<unit>/marloInstitutions.do`, wording "Review the request in the Institutions list". Screenshots ~1280 px after JS init; evidence `probes/t12-*`.
+- **Disqualifier:** any step against a non-throwaway DB; a screenshot before JS init; step 3 judged from code instead of `email_logs`.
+- **Review:** `checklist`. **Done when:** the three steps evidenced; screenshots reviewed (owner's delegation to the Leader stands).
+- **Skills:** `marlo-verify`.
+
+---
+
+### CHG-PARTUNIT-001-T13 — Keep the review screen's messages out of the global message layer (added 2026-11-30)
+
+- **Status:** [x] · **Size:** S · **Depends on:** T10 · **Module:** marlo-web (webapp + tests)
+- **Origin:** the Leader's T12 screenshot review (owner: "sí, avanza con T13 y T12 juntas"). The admin shell includes `main-menu.ftl`, which includes `global/pages/generalMessages.ftl` on every page; `global.js` `showNotificationMessages()` turns any action message not prefixed `message:` into the misleading toast "The Information was correctly saved. Please keep in mind that the fields highlighted below are missing or incorrect." (seen after every accept, `t08-s3-after-accept`, `t12-s1-after-accept`), and renders action **errors** from that hidden list with `.html()` after `generalMessages.ftl` printed them with `escape="false"`. The duplicate refusal (UI-004) puts a catalog institution name — which can come from a requester's text — into an action error, so the admin route may carry a stored-XSS path. The removed superadmin shell did not include `main-menu.ftl`.
+- **Requirements:** UI-002 (inline outcomes, no misleading notices), UI-004 (message shown escaped), SEC-002 spirit (no unsafe rendering), NF-002.
+- **Scope:** `generalMessages.ftl` gains an **opt-in** switch (e.g. `[#if !(prqOwnMessages!false)]` around the hidden list that feeds `global.js`) — default behaviour unchanged for every other page; the admin shell sets the switch before including `main-menu.ftl`, so the review screen shows its outcomes only through its own escaped inline notes (`reviewBody.ftl`). No change to `global.js` and no site-wide escaping change (the site-wide `escape="false"` is recorded as a separate follow-up). Tests: static pins — the admin shell sets the switch before `main-menu.ftl`; `generalMessages.ftl` keeps rendering the list when the switch is absent; the parse test still parses both.
+- **Verification:** compile gate; full suite; live check in T13b.
+- **Falsifier:** remove the switch from the admin shell → the pin red (and, live, the toast returns — T13b).
+- **Review:** `full` — touches a site-wide shared template (opt-in) and a security-relevant rendering path.
+- **Skills:** `marlo-verify`.
+
+---
+
+### CHG-PARTUNIT-001-T13b — Live check of T13 and redo of T12 step 3's office alert (added 2026-11-30)
+
+- **Status:** [ ] · **Size:** S · **Depends on:** T13, T12 · **Module:** — (local stack)
+- **Scope (local MARLO on `partunit_probe`, properties backed up and restored):** (1) **red first** — with the switch removed from the admin shell (hot-copied FTL, no commit): after an accept, the misleading toast appears; with an active institution named e.g. `T13 <img src=x onerror="window.__xss=1">` and a duplicate refusal naming it, record whether the toast injects the element / sets `window.__xss` (the XSS question, answered with evidence); (2) **green** — switch restored: no toast after accept, the duplicate refusal shows the name as text, no injected element, `window.__xss` undefined; (3) **T12 step 3 redo** — a country-office request submitted with the real parameter (`countriesID=<ISO2>`, as `projectPartners.ftl` sends) → a `partner_requests` row created (count before / after) and an `email_logs` row with a non-empty `(<ISO>)` in the subject, To = administrators, CC = support, admin link. Screenshots after JS init; evidence `probes/t13-*`; README §§ T12 (corrected) and T13.
+- **Review:** `checklist`. **Skills:** `marlo-verify`.
+
+---
+
 ## 4. Dependency Graph
 
 ```

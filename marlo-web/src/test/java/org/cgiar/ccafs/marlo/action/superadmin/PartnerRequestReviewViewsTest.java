@@ -46,6 +46,7 @@ public class PartnerRequestReviewViewsTest {
   private static final Path STYLES = Paths.get("src/main/webapp/global/css/superadmin/marloInstitutions.css");
   private static final Path SUPERADMIN_STRUTS = Paths.get("src/main/resources/struts-superadmin.xml");
   private static final Path ADMIN_SHELL = WEB_INF.resolve("crp/views/admin/marloInstitutions.ftl");
+  private static final Path GENERAL_MESSAGES = WEB_INF.resolve("global/pages/generalMessages.ftl");
   private static final Path MACRO = WEB_INF.resolve("global/macros/institutionRequestMacro.ftl");
   private static final Path ADMIN_MENU = WEB_INF.resolve("crp/views/admin/menu-admin.ftl");
   private static final String INCLUDE_BODY =
@@ -165,5 +166,30 @@ public class PartnerRequestReviewViewsTest {
     assertFalse(admin.contains("partnersList"));
     assertFalse(admin.contains("officesRequest"));
     assertFalse(admin.contains("id=\"prqPage\""));
+  }
+
+  @Test
+  public void adminShellKeepsItsOutcomesOutOfTheGlobalMessageLayerBeforeTheMenuInclude() throws IOException {
+    String admin = read(ADMIN_SHELL);
+    String assign = "[#assign prqOwnMessages = true /]";
+    String menu = "[#include \"/WEB-INF/global/pages/main-menu.ftl\" /]";
+    assertEquals(1, count(admin, assign));
+    assertEquals(1, count(admin, menu));
+    assertTrue("the switch is set before main-menu.ftl includes generalMessages.ftl",
+      admin.indexOf(assign) < admin.indexOf(menu));
+  }
+
+  @Test
+  public void generalMessagesRendersTheHiddenListUnlessThePageOptsOut() throws IOException {
+    String text = read(GENERAL_MESSAGES);
+    String guard = "[#if !(prqOwnMessages!false)]";
+    assertEquals("one opt-in guard, default off", 1, count(text, guard));
+    int guardAt = text.indexOf(guard);
+    int listAt = text.indexOf("<ul class=\"messages\" style=\"display: none;\">");
+    int endAt = text.indexOf("[/#if]", listAt);
+    assertTrue("the guard opens before the hidden list", guardAt >= 0 && guardAt < listAt);
+    assertTrue("the guard closes after the hidden list", endAt > text.indexOf("</ul>", listAt));
+    int errorsAt = text.lastIndexOf("[@s.iterator value=\"actionErrors\"]");
+    assertTrue("both iterators stay inside the guard", errorsAt > guardAt && errorsAt < endAt);
   }
 }

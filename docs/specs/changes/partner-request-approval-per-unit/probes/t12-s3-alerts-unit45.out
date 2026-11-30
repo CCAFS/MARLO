@@ -1,0 +1,14 @@
+== T12 step 3: alerts for unit AICCRA (45), submitted as req45; evidence = email_logs (to/cc/bbc as recorded)
+   unit administrators (SQL, same definition as findUnitAdministrators): ['<unit-admin-email>', 'probe-t08-admin45@example.invalid']
+   POST partnerSave -> 302 ['/marlo-web/projects/AICCRA/partnerSave.do?projectID=102076&fundingSourceID=0&expectedID=0&messageSent=true']
+   POST requestCountryOffice -> 200 {"sucess":{"result":"1"}}
+   email_logs id=18287 unit=45 source=/requestCountryOffice succes=1
+      subject='[AICCRA] Add office location () to T12 probe host accept'
+      to='<unit-admin-email>, probe-t08-admin45@example.invalid'
+      cc='<support-mailbox>' bbc='NULL'
+      links to review screen=['http://localhost:8080/marlo-web/admin/AICCRA/marloInstitutions.do'] | 'Review the request in the Institutions list'=True
+   email_logs id=18288 unit=45 source=/projects/AICCRA/partnerSave succes=1
+      subject='[AICCRA] Partner verification - T12 probe alert partner'
+      to='<unit-admin-email>, probe-t08-admin45@example.invalid'
+      cc='<support-mailbox>' bbc='NULL'
+      links to review screen=['http://localhost:8080/marlo-web/admin/AICCRA/marloInstitutions.do'] | 'Review the request in the Institutions list'=True

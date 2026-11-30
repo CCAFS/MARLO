@@ -128,4 +128,9 @@ public class PartnerRequestReviewTemplatesParseTest {
   public void theAdminMenuParses() throws IOException {
     assertParses("crp/views/admin/menu-admin.ftl");
   }
+
+  @Test
+  public void theGlobalMessagesTemplateParses() throws IOException {
+    assertParses("global/pages/generalMessages.ftl");
+  }
 }

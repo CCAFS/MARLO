@@ -563,6 +563,25 @@ Owner, 2026-11-30: "revisa tú mismo las capturas" — the owner delegated T08's
 
 **Verdict:** D8 visual check PASS for the shipped state (post-T10). T08 and T11 → `[x]`.
 
+### CHG-PARTUNIT-001-T12 — Live re-check of decisions and alerts (attempt 1 — Reviewer FAIL on step 3's office alert)
+
+- Steps 1, 2a, 2b and the partner alert PASS (`probes/t12-*`; institution 12000 + HQ 13011; office batch decided only checked rows 5382/5383 accepted, 5385/5387 rejected, 5384/5386 pending; `email_logs` 18288 To administrators, CC support, admin link). **Reviewer FAIL:** the office-alert probe posted `countries=113` instead of `countriesID=<ISO2>` (`RequestCountryOfficeAction.prepare()` reads `APConstants.COUNTRIES_REQUEST_ID`), so no office request was saved and the alert subject shows an empty country list. Redo in T13b. Advisory recorded: `RequestCountryOfficeAction.execute()` reports success and alerts even with no country (pre-existing, follow-up).
+- **Leader's screenshot review (owner's delegation) found a product defect:** after every accept the admin screen shows the misleading global toast "The Information was correctly saved. Please keep in mind that the fields highlighted below are missing or incorrect." (`t08-s3-after-accept`, `t12-s1-after-accept`) — the admin shell includes `main-menu.ftl` → `generalMessages.ftl`, whose hidden list feeds `global.js`; the same list prints action errors with `escape="false"`, and the duplicate refusal carries a catalog name → possible stored XSS. → T13 / T13b (owner: "sí, avanza con T13 y T12 juntas").
+- spawns: implementer 43 calls, 148,647 tokens, ended complete; reviewer 24 calls, 66,989 tokens, complete (FAIL).
+
+### CHG-PARTUNIT-001-T13 — Keep the review screen's messages out of the global message layer
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1) |
+| Date | 2026-11-30 |
+| spawns | implementer 11 calls, 101,685 tokens, ended partial (live render deferred to T13b); reviewer 23 calls, 62,758 tokens, complete |
+
+- **Files:** `global/pages/generalMessages.ftl` (hidden `<ul class="messages">` wrapped in `[#if !(prqOwnMessages!false)]`, default off — other pages unchanged); `crp/views/admin/marloInstitutions.ftl` (`[#assign prqOwnMessages = true /]` before the `main-menu.ftl` include); `PartnerRequestReviewViewsTest` (+2 pins: switch before the include; guard wraps both iterators, default off); `PartnerRequestReviewTemplatesParseTest` (+ `generalMessages.ftl`). All LF.
+- **Verification:** full suite 1491 / 0; Checkstyle delta 0. Falsifier: assign removed → `expected:<1> but was:<0>`; restored → green. **Leader re-run VERIFIED:** compile exit 0, `Compiling 2433` / `1066` / `154`; `Tests run: 1491, Failures: 0, Errors: 0, Skipped: 0`.
+- **Reviewer PASS:** "T13 does what its spec scope asks for, and only that … With the switch on, the toast cannot fire." `reviewBody.ftl` notes are auto-escaped (P-35); no JS error with no `#message`; FreeMarker scope correct.
+- **ADVISORY:** the XSS sink is the server-side `[@s.property escape="false" /]` itself (an `<img onerror>` in a `display:none` element still loads) — T13b's red step must test on page load, not tied to the toast; **site-wide follow-up:** `generalMessages.ftl:13-14` renders every action message and error unescaped on every page that includes it — a stored-XSS path wherever a message carries user text; needs its own bugfix spec (escape both iterators, then check messages that rely on markup — the `message:` / `draft:` prefixes, `<br>` / `<b>` in strings); the switch name is `prq`-specific; the "renders without the switch" pin is textual (behaviour proven live in T13b).
+
 ## Summary
 
 - **Outcome:** T01–T07 `[x]`; **T08 `[~]` only for the owner's HITL confirmation of the screenshots**. Eight commits on `revive-local-partner-request-approval` plus this closing one, **none pushed** (owner's instruction).

@@ -20,6 +20,9 @@
 ]/]
 
 [#include "/WEB-INF/global/pages/header.ftl" /]
+[#-- The review body shows its outcomes in its own escaped inline notes: keep them out of the global message layer
+     (main-menu.ftl includes generalMessages.ftl), which would toast a misleading notice and print errors unescaped. --]
+[#assign prqOwnMessages = true /]
 [#include "/WEB-INF/global/pages/main-menu.ftl" /]
 
 [#-- Admin shell of the shared review screen (CHG-PARTUNIT-001 UI-002, RM-001). The body is the one the superadmin sees;

@@ -113,3 +113,21 @@ Sessions: `probe-t08-admin45` and the superadmin (logged in by HTTP, session coo
 **Observation 1 (settled by design).** Each request's detail block on the admin screen keeps its read-only *Unit: AICCRA* row (`institutionRequestMacro.ftl`, key `marloRequestInstitution.ui.unit`). This is intended: `design.md` § 20 lists "Each card's 'Unit' detail row (pre-existing, P-22)" under *Kept*; only the chip and the filter were removed.
 
 **Owner confirmation (HITL) of the T11 screenshots, together with T08's, is pending** and is not part of this evidence.
+
+## T12 -- live re-check of decisions and alerts after T09 / T10, `partunit_probe`
+
+Same setup as T08 / T11 (`marlo-dev.properties` pointed at `partunit_probe`, restored and `cmp`-verified; server stopped).
+Browser: Playwright, 1280 px, driven after `networkidle` plus a wait for the page JS; session logged in as `probe-t08-admin45`.
+Fixtures (`t12-fixtures.py`, ids in `t12-ids.json`, marked `PROBE-T12` / `T12 probe`): partner request pair 5380 / 5381
+(unit 45, France, no active institution of that name); office hosts 11998 (accept) and 11999 (reject), three requested
+countries each (Kenya, France, United Kingdom): requests 5382-5384 and 5385-5387.
+
+| Step | Result | Evidence |
+|---|---|---|
+| 1 Accept a non-duplicate partner request: one institution, one HQ location, request closed as accepted, page stays on the admin route with the success message | PASS: institutions 10999 -> 11000, locations 11317 -> 11318 (institution 12000, location 13011, `is_headquater=1`); 5381 `is_active=0 acepted=1 institution_id=12000`, original 5380 closed | `t12-s1-accept-confirm-1280.png`, `t12-s1-after-accept-1280.png`, `t12-s1-s2-db-state.out` |
+| 2a *Accept selected* with 2 of 3 rows checked | PASS: 5382 / 5383 `acepted=1`, locations 13012 / 13013 created, 5384 (unchecked) still pending; admin route | `t12-s2-accept-selected-checked-1280.png`, `t12-s2-accept-selected-confirm-1280.png`, `t12-s2-after-accept-selected-1280.png` |
+| 2b *Reject selected* with 2 of 3 rows checked (requester notification unticked) | PASS: 5385 / 5387 `is_active=0 acepted=0`, 5386 (unchecked) still pending; admin route | `t12-s2-reject-selected-checked-1280.png`, `t12-s2-reject-selected-dialog-1280.png`, `t12-s2-after-reject-selected-1280.png` |
+| 3 Alerts from a partner request and a country-office request of a unit-45 user, judged from `email_logs` | PASS: ids 18287 / 18288, To = the unit's administrators, CC = support, BCC NULL, link `/admin/AICCRA/marloInstitutions.do`, text "Review the request in the Institutions list" | `t12-s3-alerts-unit45.out` (script `t12-s3-alerts-probe.py`; real addresses redacted) |
+
+Notes: the step 3 office request targeted host 11998, which by then already had Kenya as an office from step 2a; the alert is sent regardless.
+Step 3 left two pending unit-45 requests behind (the partner `T12 probe alert partner` and one office request on 11998).
