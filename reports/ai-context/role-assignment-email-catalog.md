@@ -559,8 +559,10 @@ CC empty (step 10). `SendMailS` writes the intended recipients to `email_logs`; 
 delivery goes only to the notification mailbox.
 
 **Review link.** Both alerts link `<base URL>/admin/<unit acronym>/marloInstitutions.do` (the unit's own admin screen),
-built by `PartnerRequestEmails.reviewUrl(baseUrl, unit)`; a superadmin reaches the same requests on
-`/superadmin/marloInstitutions.do`. Email 2 gained its link line and URL argument `{5}`.
+built by `PartnerRequestEmails.reviewUrl(baseUrl, unit)`. A superadmin reviews from the admin screen of the session
+unit and decides through the JSON routes; the former `/superadmin` screen is removed (design § 20). A unit with its admin
+area off has no review screen (R-7): its support alert still carries the link, but `accessibleStage` refuses `/admin`
+routes for that unit, so the link opens the not-authorized page. Email 2 gained its link line and URL argument `{5}`.
 
 Greeting name: for 1 and 2 `marloRequestInstitution.mail.supportName` ("MARLO support team"); for 3 to 6 the
 requester's first name (or `externalUserName`). Emails 3 and 4: a request with no recipient mail logs a warning and sends nothing. Emails 5 and 6: a request with no

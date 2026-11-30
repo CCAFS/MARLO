@@ -8,7 +8,7 @@ files after reading it.
 **Covers:** the liaison institution model (PMU, components, regions, partners), the `crp_cu` parameter, the
 **Management**, **Regional Mapping** and **PPA Partners** screens as far as they touch it, **every path that
 creates a `users` row** — see § *User creation* — and the **partner / country-office request flow and its
-review screen** (`marloInstitutions`, one screen for unit administrators and superadmins) — see § *Partner requests*.
+review screen** (`marloInstitutions`, one admin screen per unit; a superadmin uses it too) — see § *Partner requests*.
 
 **Does not cover** — no agent context exists yet for these admin actions, so inspect the source directly:
 `activityManager`, `siteIntegration`, `crpPhases`, `projectPhases`, `allianceLeversManagement`, `locations`,
@@ -278,8 +278,8 @@ As built by `changes/revive-local-partner-request-approval` (CHG-PARTREQ-001),
 `changes/partner-request-approval-per-unit` (CHG-PARTUNIT-001). A user who cannot find an institution asks for it.
 **Where a partner request goes depends on its Global Unit** — see § *Routing mode*: in MARLO mode (the default) the
 request is reviewed **inside MARLO**, with no CLARISA call on the review path, by the **administrators of its own
-Global Unit** on `/admin/{crp}/marloInstitutions.do`, or by a **superadmin** on `/superadmin/marloInstitutions.do`
-(every unit); in CLARISA mode the request is POSTed to CLARISA at submit and never stored. Country-office requests are
+Global Unit** on `/admin/{crp}/marloInstitutions.do` (a **superadmin** uses the same screen for the session unit and
+can decide any unit's request; the `/superadmin` review screen was removed by T10, RM-002); in CLARISA mode the request is POSTed to CLARISA at submit and never stored. Country-office requests are
 always local. Email texts: `reports/ai-context/role-assignment-email-catalog.md` §17.
 
 ### Who administers a unit (CHG-PARTUNIT-001 SEC-001)
@@ -315,7 +315,7 @@ checked, never the session unit and never `getCrpID()` (a request parameter can 
 
 **Two readers, one lag (design §9, DD-2, DD-3, R-4).** The **submit** reads the unit's *stored* parameters
 (`readClarisaMode()`, `PartnersSaveAction.java:605-617`, called at `:511`; exposed to the page by `isClarisaMode()`,
-`:292`), so a switch applies to the very next submission. The **templates** (`menu-superadmin.ftl` entry,
+`:292`), so a switch applies to the very next submission. The **templates** (`menu-admin.ftl` entry,
 `projectPartners.ftl` office link) use `action.hasSpecificities('partner_requests_to_clarisa')`, which reads the
 **session**: they follow a switch only at the next login, unit switch or crp refresh. A stale template only shows or
 hides a link; it cannot send data. The session can also hold another unit's `true` after a unit switch (design P-4),
@@ -395,15 +395,14 @@ unique index (two tables, `TEXT` name, 42 existing same-name groups: DD-6).
 
 | Route | File | Interceptors, in order |
 |---|---|---|
-| `/superadmin/marloInstitutions`, `addPartner` | `struts-superadmin.xml` | `superAdminStack` (`logErrorStatus`, `i18nFile`, `requireUser`, `validPhase`, `superAdminValidation`, …) |
 | `/admin/{crp}/marloInstitutions` | `struts-admin.xml` | `i18nFile`, `requireUser`, `crpAdminStack` (`superAdminValidation` was **dropped**); `input` renders the admin shell `crp/views/admin/marloInstitutions.ftl`; a refused user gets the global `403` result (`BaseAction.NOT_AUTHORIZED`), which the app renders with HTTP 200 and the "Forbidden!" page (design P-37) |
 | `/admin/{crp}/addPartner` (**new**, `PartnerRequestAction.addPartner`) | `struts-admin.xml` | `i18nFile`, `requireUser`, `crpAdminStack`; `success` redirects to `${crpSession}/marloInstitutions` with `edit=true` and `phaseID`; `input` renders the admin shell |
 | `rejectPartnerRequest`, `editPartnerRequest`, `acceptOfficesRequest`, `rejectOfficesRequest` | `struts-json.xml` | `logErrorStatus`, `requireUser` (401), `validPhase` (404), **`partnerRequestReviewer`** (403, replaces `superAdminValidation`), `defaultStack`, `SecurityControl` |
 
 `crpAdminStack` holds `validSessionCrp` (switches the session to the URL's `{crp}` for a member) and `accessibleStage`
 (refuses every `/admin` route unless the unit's `crp_admin_active` is `true`). `superAdminValidation` =
-`SuperAdminInterceptor` → `canAccessSuperAdmin()` = `Permission.FULL_PRIVILEGES`: a **global** privilege, still the guard
-of the two `/superadmin` routes. `partnerRequestReviewer` = `PartnerRequestReviewerInterceptor` (declared **inside the
+`SuperAdminInterceptor` → `canAccessSuperAdmin()` = `Permission.FULL_PRIVILEGES`: a **global** privilege, no longer the
+guard of any review route (T10 removed the two `/superadmin` ones). `partnerRequestReviewer` = `PartnerRequestReviewerInterceptor` (declared **inside the
 `json` package**, `@Inject RoleManager`): superadmin, or a user whose `findAdministeredUnitIds` is non-empty, else 403;
 it hands the session to the action first (it runs before `defaultStack`) and a query failure refuses. It is only the
 **coarse** gate; the **fine** one is the manager's `ReviewerScope` per request (a crafted POST for a request of another
@@ -423,13 +422,10 @@ batch reports `done` if any id was done, else `skippedExisting`, else the first 
 (`statusOfError`) derives them from the HTTP status. Texts: `marloRequestInstitution.ui.outcome.*`, rendered by
 `marloInstitutions.ftl` as `data-outcome-*` attributes on `#prqPage`.
 
-**One template, two routes (RM-001).** `global/views/partnerRequests/reviewBody.ftl` is the shared body, included by
-`global/views/superadmin/marloInstitutions.ftl` (superadmin shell) and `crp/views/admin/marloInstitutions.ftl` (admin
-shell). Each request shows a **unit chip** (`data-prq-unit`); the superadmin page adds the **unit filter**
-(`#prqUnitSelect`, label "Filter requests by unit", hash `#unit=<acronym>`), the admin page lists one unit and has no filter.
-A mixed office group (rows of two units) shows both chips and one checkbox per row; the admin of one unit sees only the
-rows of its unit. An accept `addPartner` form posts to the **same namespace** it was served from. The unit chip's text
-tag in `institutionRequestMacro.ftl` once ended `/>` instead of `/]` (square-bracket FreeMarker syntax): the shell then
+**One template, one route (RM-001, RM-002).** `global/views/partnerRequests/reviewBody.ftl` is the body, included by the
+admin shell `crp/views/admin/marloInstitutions.ftl` only (the superadmin shell was deleted by T10). The page lists one
+unit, so it has no unit chip and no unit filter; each card keeps its "Unit" detail row. An accept `addPartner` form posts to the **same namespace** it was served from. A tag of the (since
+removed) unit chip in `institutionRequestMacro.ftl` once ended `/>` instead of `/]` (square-bracket FreeMarker syntax): the shell then
 threw at render time (T07 rework `3944ce7b1c`, found by T08). The screen is the `.prq` block (`global/css/superadmin/marloInstitutions.css`); `prqDialog` in
 `global/js/superadmin/marloInstitutions.js` owns every dialog (role, focus trap, Escape, focus back to the opener).
 Reject / accept-offices post by AJAX and show an inline note; `addPartner` is a full-page POST and redirect, answered
@@ -437,12 +433,13 @@ with an action message. The old read-only CRP-admin view is **replaced** by the 
 entry (`menu-admin.ftl`) shows when `isPartnerRequestReviewer()` (superadmin, or the session unit is one the user
 administers) and the unit is not in CLARISA mode.
 
-### Listing scope (FN-001, FN-004, SEC-003, SEC-004)
+### Listing scope (FN-001, FN-005, SEC-003, SEC-004)
 
 `PartnerRequestAction.prepare()` takes the scope from the **invoked namespace** (seam `invokedNamespace()`):
-`/superadmin` → `any()` (every unit, requests without a unit included); `/admin` → the session unit
+`/admin` → the session unit
 (`getCurrentGlobalUnit()`, never `getCrpID()`) when the user is a superadmin or administers it, **otherwise nothing is read
-and `execute()` returns the 403 result**; anything else → nothing. The DAO (`findPendingForReview`) keeps the
+and `execute()` returns the 403 result**; anything else, `/superadmin` included → nothing. `any()` is used only by
+superadmin **decisions**; `findPendingForReview(any())` stays a valid API that no screen calls. The DAO (`findPendingForReview`) keeps the
 partner-copy / office-row filters and throws on a null scope. A user with only a `DM` role gets no menu entry, the "Forbidden!" page on the route, and
 "You are not allowed to review these requests." (no cards, no accept form) when the `input` view is reached with a
 type-conversion error such as `addPartner.do?requestID=abc` (T05 gate amendment).

@@ -453,7 +453,9 @@ basis for removal is that none exists today (R-7). `PartnerRequestDAO.findPendin
 
 **Risks added.** R-7: a future unit without an administrator, or with `crp_admin_active` off, has no review screen —
 mitigation: check before enabling a unit; the decision routes still accept a superadmin. R-8: the forks that share
-this code (icipe/FSRP, MARLO + REAP) must run the same check before this reaches them.
+this code (icipe/FSRP, MARLO + REAP) must run the same check before this reaches them. The check also covers the admin menu: its
+*Request Institutions* entry exists only in the `[#else]` branch of `menu-admin.ftl` (P-29), so a fork whose
+`isAiccra()` returns false shows no review entry at all after T10 (the route still works if typed) — T10 review advisory.
 
 **Gate map.** D3 (listing leak): the `/superadmin` case removed from the action tests; D7: the route pins assert the
 two superadmin routes and the System Admin entry are gone; D8: the live re-check (T11) shows the admin screen without

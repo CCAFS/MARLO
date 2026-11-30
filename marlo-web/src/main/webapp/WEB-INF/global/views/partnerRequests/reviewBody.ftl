@@ -1,12 +1,12 @@
 [#ftl]
 [#-- Review screen of the partner and office requests, shared by both routes (CHG-PARTUNIT-001 RM-001, UI-002).
-     The shell that includes it sets prqReviewBase ("superadmin" or "admin/<crp>") and, for the superadmin, prqUnitFilter.
+     The shell that includes it sets prqReviewBase ("admin/<crp>").
      Struts auto-escapes every ${...} of this template with the HTML output format: an extra HTML escape built-in would be a parse error there. --]
 [#import "/WEB-INF/global/macros/institutionRequestMacro.ftl" as institutionRequest /]
 [#assign partnerCount = (partners?size)!0 /]
 [#assign officeCount = (countryOfficesList?size)!0 /]
 
-<div class="prq" id="prqPage" data-unit-filter="${(prqUnitFilter!false)?c}"
+<div class="prq" id="prqPage"
   data-outcome-done="[@institutionRequest.attrText key='marloRequestInstitution.ui.outcome.done' /]"
   data-outcome-alreadyhandled="[@institutionRequest.attrText key='marloRequestInstitution.ui.outcome.alreadyHandled' /]"
   data-outcome-notfound="[@institutionRequest.attrText key='marloRequestInstitution.ui.outcome.notFound' /]"
@@ -25,8 +25,7 @@
   data-text-offices-many="[@institutionRequest.attrText key='marloRequestInstitution.ui.summary.offices.many' /]"
   data-text-of="[@institutionRequest.attrText key='marloRequestInstitution.ui.filter.of' /]"
   data-text-filtered-partners="[@institutionRequest.attrText key='marloRequestInstitution.ui.filter.summary.partners' /]"
-  data-text-filtered-offices="[@institutionRequest.attrText key='marloRequestInstitution.ui.filter.summary.offices' /]"
-  data-text-unit-all="[@institutionRequest.attrText key='marloRequestInstitution.ui.filter.unit.all' /]">
+  data-text-filtered-offices="[@institutionRequest.attrText key='marloRequestInstitution.ui.filter.summary.offices' /]">
 
   [#-- A div, not a <header>: marlo-redesign.css gives every <header> the brand header's bottom border --]
   <div class="prq-head">
@@ -60,13 +59,6 @@
       <button type="button" class="prq-seg__btn" data-prq-seg="partners" aria-pressed="false">[@s.text name="marloRequestInstitution.ui.filter.partners" /] <span class="prq-seg__count" data-prq-seg-count="partners">${partnerCount?c}</span></button>
       <button type="button" class="prq-seg__btn" data-prq-seg="offices" aria-pressed="false">[@s.text name="marloRequestInstitution.ui.filter.offices" /] <span class="prq-seg__count" data-prq-seg-count="offices">${officeCount?c}</span></button>
     </div>
-    [#-- Unit filter (superadmin only): the options are built by marloInstitutions.js from the units present in the cards --]
-    [#if (prqUnitFilter!false)]
-      <div class="prq-unitFilter" data-prq-unit-filter hidden>
-        <label class="sr-only" for="prqUnitSelect">[@s.text name="marloRequestInstitution.ui.filter.unit" /]</label>
-        <select class="prq-select" id="prqUnitSelect" data-prq-unit-select></select>
-      </div>
-    [/#if]
     <button type="button" class="prq-btn prq-btn--ghost prq-toolbar__clear" data-prq-clear hidden>[@s.text name="marloRequestInstitution.ui.filter.clear" /]</button>
   </div>
 

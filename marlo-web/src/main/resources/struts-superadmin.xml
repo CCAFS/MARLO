@@ -132,34 +132,6 @@
 			</result>
 		</action>
 
-		<!-- Partners & Country offices requested -->
-		<action name="marloInstitutions"
-			class="org.cgiar.ccafs.marlo.action.superadmin.PartnerRequestAction">
-			<interceptor-ref name="superAdminStack" />
-			<result name="input">/WEB-INF/global/views/superadmin/marloInstitutions.ftl
-			</result>
-			<result name="success" type="redirectAction">
-				<param name="actionName">marloInstitutions</param>
-				<param name="edit">true</param>
-				<param name="phaseID">${phaseID}</param>
-			</result>
-		</action>
-
-		<action name="addPartner" method="addPartner"
-			class="org.cgiar.ccafs.marlo.action.superadmin.PartnerRequestAction">
-			<interceptor-ref name="superAdminStack" />
-			<result name="input">/WEB-INF/global/views/superadmin/marloInstitutions.ftl
-			</result>
-			<result name="success" type="redirectAction">
-				<param name="actionName">marloInstitutions</param>
-				<param name="edit">true</param>
-				<param name="phaseID">${phaseID}</param>
-			</result>
-		</action>
-
-		<!-- End Partners & Country offices requested -->
-
-
 		<!-- Bulk Replication Actions -->
 
 		<action name="deliverablesReplication"

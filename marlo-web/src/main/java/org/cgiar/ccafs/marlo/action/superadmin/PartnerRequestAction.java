@@ -79,8 +79,6 @@ public class PartnerRequestAction extends BaseAction {
   /** Status string of a decision that ended in an exception. */
   static final String OUTCOME_FAILED = "failed";
   private static final String OUTCOME_TEXT_PREFIX = "marloRequestInstitution.ui.outcome.";
-  /** The namespace of the superadmin review page: it lists the requests of every unit. */
-  private static final String NAMESPACE_SUPERADMIN = "/superadmin";
   /** The namespace of the unit administrator's review page: it lists the requests of the session unit only. */
   private static final String NAMESPACE_ADMIN = "/admin";
 
@@ -322,17 +320,14 @@ public class PartnerRequestAction extends BaseAction {
   }
 
   /**
-   * The requests this page lists, from the namespace it was invoked under (CHG-PARTUNIT-001 FN-004, SEC-003): the
-   * superadmin page lists every unit; the administrator page lists the session unit, taken from the session and never
-   * from {@code getCrpID()}, which a request parameter can set; any other route lists nothing.
+   * The requests this page lists, from the namespace it was invoked under (CHG-PARTUNIT-001 FN-005, SEC-003, RM-002):
+   * the administrator page lists the session unit, taken from the session and never from {@code getCrpID()}, which a
+   * request parameter can set (a superadmin lists the session unit too); any other route lists nothing.
    *
    * @return the listing scope; null when the user may not list the session unit's requests at all.
    */
   private ReviewerScope listingScope() {
     String namespace = this.invokedNamespace();
-    if (NAMESPACE_SUPERADMIN.equals(namespace)) {
-      return ReviewerScope.any();
-    }
     if (NAMESPACE_ADMIN.equals(namespace)) {
       GlobalUnit sessionUnit = this.getCurrentGlobalUnit();
       if (!this.scope.isAny() && !this.scope.permits(sessionUnit)) {

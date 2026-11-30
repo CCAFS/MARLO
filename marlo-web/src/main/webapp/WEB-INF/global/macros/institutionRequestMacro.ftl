@@ -1,5 +1,5 @@
 [#ftl]
-[#-- Review cards of the superadmin Institutions screen (CHG-PARTREQ-001, the .prq scope of its stylesheet). --]
+[#-- Review cards of the partner request review screen (CHG-PARTREQ-001, the .prq scope of its stylesheet). --]
 [#-- Every value that can be null goes through (x)!: a request may have no type, no country or no requester. --]
 
 [#-- Text of a key, escaped for an HTML attribute --]
@@ -29,11 +29,6 @@
   [#return name /]
 [/#function]
 
-[#-- The unit (Global Unit) a request came from: its acronym, else its name; empty when the request has none --]
-[#function unitOf request={}]
-  [#return ((request.crp.acronym)!(request.crp.name))!"" /]
-[/#function]
-
 [#-- A label and its value inside a card --]
 [#macro readRow labelKey value="" muted=false]
   <div class="prq-ro__row">
@@ -42,11 +37,6 @@
       [#if value?has_content]${value}[#else][@s.text name="marloRequestInstitution.ui.notProvided" /][/#if]
     </dd>
   </div>
-[/#macro]
-
-[#-- Unit chip of a card; nothing for a request without a unit --]
-[#macro unitChip unit=""]
-  [#if unit?has_content]<span class="prq-badge prq-badge--unit"><span class="sr-only">[@s.text name="marloRequestInstitution.ui.unit" /]: </span>${unit}</span>[/#if]
 [/#macro]
 
 [#-- Who asked, from where and when: shared by the partner and the office cards --]
@@ -175,12 +165,12 @@
   </div>
 [/#macro]
 
-[#macro partnersList partners={} canEdit=false  namespace="/" defaultAction="" prqReviewBase="superadmin"]
+[#macro partnersList partners={} canEdit=false  namespace="/" defaultAction="" prqReviewBase=""]
   [#if partners?has_content]
     <ul class="prq-list" data-prq-list="partners">
       [#list partners as partner]
         [#local id = partner.id?c /]
-        <li id="partnerRequestItem-${id}" class="prq-card prq-card--partner partnerRequestItem" data-request-id="${id}" data-prq-unit="${unitOf(partner)}" data-prq-name="${(partner.partnerName)!""}" data-prq-search="${(partner.partnerName)!""} ${(partner.acronym)!""} ${(partner.partnerInfo)!""} ${personName((partner.createdBy)!{})} ${(partner.externalUserName)!""} ${(partner.requestSource)!""} ${(partner.locElement.name)!""}">
+        <li id="partnerRequestItem-${id}" class="prq-card prq-card--partner partnerRequestItem" data-request-id="${id}" data-prq-name="${(partner.partnerName)!""}" data-prq-search="${(partner.partnerName)!""} ${(partner.acronym)!""} ${(partner.partnerInfo)!""} ${personName((partner.createdBy)!{})} ${(partner.externalUserName)!""} ${(partner.requestSource)!""} ${(partner.locElement.name)!""}">
           <div class="loading" style="display:none"></div>
           <div class="prq-card__head">
             <div class="prq-card__title">
@@ -195,7 +185,6 @@
               [/#if]
             </div>
             <div class="prq-card__badges">
-              [@unitChip unit=unitOf(partner) /]
               <span class="prq-badge prq-badge--pending">[@s.text name="marloRequestInstitution.ui.badge.pending" /]</span>
               [#if (partner.modified)!false]<span class="prq-badge prq-badge--edited">[@s.text name="marloRequestInstitution.ui.badge.edited" /]</span>[/#if]
             </div>
@@ -231,7 +220,7 @@
   [@emptyState titleKey="marloRequestInstitution.ui.empty.partners" show=!partners?has_content /]
 [/#macro]
 
-[#macro officesRequest partners={} canEdit=false  namespace="/" defaultAction="" prqReviewBase="superadmin"]
+[#macro officesRequest partners={} canEdit=false  namespace="/" defaultAction="" prqReviewBase=""]
   [#if partners?has_content]
     <ul class="prq-list" data-prq-list="offices">
       [#list partners as partner]
@@ -249,14 +238,6 @@
                 [/#if]
               </div>
               <div class="prq-card__badges">
-                [#-- One chip per distinct unit among the rows of the group --]
-                [#local groupUnits = [] /]
-                [#list partner.partnerRequest as officeRequest]
-                  [#if unitOf(officeRequest)?has_content && !groupUnits?seq_contains(unitOf(officeRequest))]
-                    [#local groupUnits = groupUnits + [unitOf(officeRequest)] /]
-                  [/#if]
-                [/#list]
-                [#list groupUnits as groupUnit][@unitChip unit=groupUnit /][/#list]
                 <span class="prq-badge prq-badge--pending">[@s.text name="marloRequestInstitution.ui.badge.pending" /]</span>
                 <span class="prq-badge prq-badge--count">[@s.text name="marloRequestInstitution.ui.offices.requestedCount"][@s.param]${(partner.partnerRequest?size)!0}[/@s.param][/@s.text]</span>
               </div>
@@ -279,7 +260,7 @@
                 <ul class="prq-offices">
                   [#list partner.partnerRequest as officeRequest]
                     [#local officeId = officeRequest.id?c /]
-                    <li class="prq-office officeCountryRequest" data-prq-unit="${unitOf(officeRequest)}" data-prq-search="${(officeRequest.locElement.name)!""} ${personName((officeRequest.createdBy)!{})} ${(officeRequest.externalUserName)!""} ${(officeRequest.requestSource)!""}">
+                    <li class="prq-office officeCountryRequest" data-prq-search="${(officeRequest.locElement.name)!""} ${personName((officeRequest.createdBy)!{})} ${(officeRequest.externalUserName)!""} ${(officeRequest.requestSource)!""}">
                       <label class="prq-office__pick" for="officeRequest-${officeId}">
                         <input type="checkbox" class="prq-checkbox officeRequest" name="${customName}.partnerRequest.id" id="officeRequest-${officeId}" value="${officeId}" />
                         <span class="prq-office__country">[@flagCountry request=officeRequest /]</span>

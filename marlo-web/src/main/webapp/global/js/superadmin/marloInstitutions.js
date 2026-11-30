@@ -1,5 +1,5 @@
 /*
- * Review screen of the superadmin Institutions page (CHG-PARTREQ-001).
+ * Review screen of the partner and office requests (CHG-PARTREQ-001, CHG-PARTUNIT-001).
  * - prqDialog owns every dialog of the page (role, focus in, Tab trap, Escape, focus back to the opener).
  * - Decisions are POSTs; the JSON "outcome" (and the HTTP status of a refused call) selects an inline note.
  * - Every string comes from the data- attributes the FreeMarker view renders on #prqPage (i18n).
@@ -143,10 +143,9 @@ $(document).ready(function() {
   var pending = null; // what the open dialog will decide
   var KINDS = ['partners', 'offices'];
   var SEARCH_DELAY = 150;
-  var filter = {q: '', seg: 'all', unit: ''}; // q is the normalised query; the field keeps what was typed
+  var filter = {q: '', seg: 'all'}; // q is the normalised query; the field keeps what was typed
   var searchTimer = null;
   var $search = $('#prqSearch');
-  var $unitSelect = $('[data-prq-unit-select]');
 
   /* ---------- text, notes and counts ---------- */
 
@@ -244,7 +243,6 @@ $(document).ready(function() {
         $list.siblings('[data-prq-empty]').prop('hidden', false);
       }
     });
-    buildUnitSelect();
     applyFilter();
   }
 
@@ -273,45 +271,7 @@ $(document).ready(function() {
   }
 
   function filterActive() {
-    return filter.q !== '' || filter.seg !== 'all' || filter.unit !== '';
-  }
-
-  // Unit filter (superadmin): the options are the distinct units of the cards and office rows in the page
-  function unitsPresent() {
-    var seen = {};
-    var units = [];
-    $page.find('[data-prq-unit]').each(function() {
-      var unit = $.trim($(this).attr('data-prq-unit'));
-      if (unit !== '' && !seen[unit]) {
-        seen[unit] = true;
-        units.push(unit);
-      }
-    });
-    return units.sort(function(a, b) {
-      return a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0);
-    });
-  }
-
-  // Rebuilds the select from the units still pending; a unit that ran out of requests drops out of the list
-  function buildUnitSelect() {
-    if (!$unitSelect.length || $page.attr('data-unit-filter') !== 'true') {
-      filter.unit = ''; // no select on this screen (the unit administrator's): a unit in the URL hash is ignored
-      return;
-    }
-    var units = unitsPresent();
-    if ($.inArray(filter.unit, units) < 0) {
-      filter.unit = '';
-    }
-    $unitSelect.empty().append($('<option></option>').val('').text(text('text-unit-all')));
-    $.each(units, function(i, unit) {
-      $unitSelect.append($('<option></option>').val(unit).text(unit));
-    });
-    $unitSelect.val(filter.unit);
-    $('[data-prq-unit-filter]').prop('hidden', units.length === 0);
-  }
-
-  function unitMatches($el) {
-    return filter.unit === '' || $.trim($el.attr('data-prq-unit')) === filter.unit;
+    return filter.q !== '' || filter.seg !== 'all';
   }
 
   // Shows the cards that match the query and the kind, and keeps every count consistent with them.
@@ -328,18 +288,6 @@ $(document).ready(function() {
       $('[data-prq-list="' + kind + '"]').children('li').each(function() {
         var $card = $(this);
         var ok = true;
-        if (kind === 'offices') {
-          // Rows of other units are hidden; a group left with no visible row is hidden with them
-          var rowsShown = 0;
-          $card.find('.officeCountryRequest').each(function() {
-            var show = unitMatches($(this));
-            $(this).prop('hidden', !show);
-            rowsShown += show ? 1 : 0;
-          });
-          ok = rowsShown > 0 || $card.find('.officeCountryRequest').length === 0;
-        } else {
-          ok = unitMatches($card);
-        }
         var hay = tokens.length ? searchTextOf($card) : '';
         $.each(tokens, function(j, token) {
           ok = ok && hay.indexOf(token) > -1;
@@ -388,9 +336,6 @@ $(document).ready(function() {
     if (filter.seg !== 'all') {
       parts.push('seg=' + filter.seg);
     }
-    if (filter.unit !== '') {
-      parts.push('unit=' + encodeURIComponent(filter.unit));
-    }
     try {
       window.history.replaceState(null, '', window.location.pathname + window.location.search
           + (parts.length ? '#' + parts.join('&') : ''));
@@ -418,8 +363,6 @@ $(document).ready(function() {
           typed = decodeURIComponent(pair.slice(1).join('='));
         } else if (pair[0] === 'seg' && (pair[1] === 'partners' || pair[1] === 'offices')) {
           filter.seg = pair[1];
-        } else if (pair[0] === 'unit') {
-          filter.unit = decodeURIComponent(pair.slice(1).join('='));
         }
       } catch (err) {
         typed = '';
@@ -475,15 +418,8 @@ $(document).ready(function() {
     commitFilter();
   });
 
-  $unitSelect.on('change', function() {
-    filter.unit = $unitSelect.val() || '';
-    commitFilter();
-  });
-
   $page.on('click', '[data-prq-clear]', function() {
     filter.seg = 'all';
-    filter.unit = '';
-    $unitSelect.val('');
     $search.val('');
     commitFilter();
     $search.focus();
@@ -730,9 +666,6 @@ $(document).ready(function() {
     var offices = [];
     $card.find('.officeRequest:checked').each(function() {
       var $row = $(this).closest('.officeCountryRequest');
-      if ($row.prop('hidden')) {
-        return; // a row hidden by the unit filter is never part of a batch
-      }
       offices.push({
         id: this.value,
         $row: $row,
@@ -902,7 +835,6 @@ $(document).ready(function() {
     $badge.text($badge.text().replace(/\d+/, left));
 
     // The card may no longer match the query (its rows changed): counts and the filter are reapplied
-    buildUnitSelect();
     applyFilter();
     var $first = null;
     var cardLeaves = left === 0;
@@ -998,7 +930,6 @@ $(document).ready(function() {
   });
 
   readHash();
-  buildUnitSelect();
   applyFilter();
   showQueuedNotes();
   findSameness();

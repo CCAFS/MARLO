@@ -1255,15 +1255,17 @@ public class PartnerRequestReviewGuardTest {
   }
 
   @Test
-  public void testSuperAdminNamespaceListsEveryUnit() throws Exception {
+  public void testSuperAdminNamespaceListsNothingBecauseThatScreenIsRemoved() throws Exception {
     this.namespace = "/superadmin";
     this.superAdmin = true;
+    this.sessionUnit = unit(45L, true);
+    this.administered.add(45L);
     DrivenAction action = this.action("GET");
 
     action.prepare();
 
     assertEquals(Arrays.asList("findPendingForReview"), this.manager.calls);
-    assertTrue(((ReviewerScope) this.manager.arguments.get(0)[0]).isAny());
+    assertUnits(this.manager.arguments.get(0)[0]);
   }
 
   @Test

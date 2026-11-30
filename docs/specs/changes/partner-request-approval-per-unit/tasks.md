@@ -318,7 +318,7 @@
 
 ### CHG-PARTUNIT-001-T10 — Remove the superadmin review screen (added 2026-11-30)
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01–T09 · **Module:** marlo-web (+ docs)
+- **Status:** [x] · **Size:** M · **Depends on:** T01–T09 · **Module:** marlo-web (+ docs)
 - **Origin:** owner decision 2026-11-30 ("sí, avanza con T10"); requirements: FN-004 and UI-003 retired, FN-005 and SEC-004 amended, RM-002 added; design § 20.
 - **Requirements:** RM-002, FN-005 (amended), SEC-004 (amended), RM-001 (one route), UI-001 / UI-002 unchanged, NF-002 (everything else holds).
 - **Scope:**

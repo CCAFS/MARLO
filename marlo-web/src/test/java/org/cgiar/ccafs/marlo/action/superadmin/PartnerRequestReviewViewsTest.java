@@ -31,16 +31,20 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * CHG-PARTUNIT-001-T07 (RM-001, UI-001, UI-002, UI-003, SEC-003): static pins of the review templates. They prove the
- * wiring of the templates (one shared body, two shells, the admin menu condition), not what the browser renders; the
- * rendered behaviour is checked by hand in T08. The expected strings are literals of this test, never read from the
- * files under test.
+ * CHG-PARTUNIT-001-T07 / T10 (RM-001, RM-002, UI-001, UI-002, SEC-003): static pins of the review templates. They prove
+ * the wiring of the templates (one shared body, the admin shell, the admin menu condition, no superadmin screen), not
+ * what the browser renders; the rendered behaviour is checked by hand in T08 and T11. The expected strings are
+ * literals of this test, never read from the files under test.
  */
 public class PartnerRequestReviewViewsTest {
 
   private static final Path WEB_INF = Paths.get("src/main/webapp/WEB-INF");
   private static final Path BODY = WEB_INF.resolve("global/views/partnerRequests/reviewBody.ftl");
   private static final Path SUPERADMIN_SHELL = WEB_INF.resolve("global/views/superadmin/marloInstitutions.ftl");
+  private static final Path SUPERADMIN_MENU = WEB_INF.resolve("global/views/superadmin/menu-superadmin.ftl");
+  private static final Path SCRIPT = Paths.get("src/main/webapp/global/js/superadmin/marloInstitutions.js");
+  private static final Path STYLES = Paths.get("src/main/webapp/global/css/superadmin/marloInstitutions.css");
+  private static final Path SUPERADMIN_STRUTS = Paths.get("src/main/resources/struts-superadmin.xml");
   private static final Path ADMIN_SHELL = WEB_INF.resolve("crp/views/admin/marloInstitutions.ftl");
   private static final Path MACRO = WEB_INF.resolve("global/macros/institutionRequestMacro.ftl");
   private static final Path ADMIN_MENU = WEB_INF.resolve("crp/views/admin/menu-admin.ftl");
@@ -103,7 +107,6 @@ public class PartnerRequestReviewViewsTest {
     String body = read(BODY);
     assertEquals(1, count(body, "id=\"prqPage\""));
     assertEquals(2, count(body, "prqReviewBase=prqReviewBase"));
-    assertTrue(body.contains("data-prq-unit-select"));
   }
 
   @Test
@@ -112,25 +115,55 @@ public class PartnerRequestReviewViewsTest {
   }
 
   @Test
-  public void cardsAndOfficeRowsCarryTheirUnit() throws IOException {
+  public void cardsKeepTheUnitDetailRowButNoChipNorUnitAttribute() throws IOException {
     String macro = read(MACRO);
-    assertEquals(2, count(macro, "data-prq-unit=\"${unitOf("));
-    assertTrue(macro.contains("[@unitChip unit=unitOf(partner) /]"));
-    assertTrue(macro.contains("groupUnits?seq_contains("));
+    assertEquals("each card keeps its Unit detail row", 1,
+      count(macro, "[@readRow labelKey=\"marloRequestInstitution.ui.unit\" value=(request.crp.acronym)!\"\" /]"));
+    assertFalse(macro.contains("unitChip"));
+    assertFalse(macro.contains("data-prq-unit"));
+    assertFalse(macro.contains("unitOf("));
+    assertFalse(macro.contains("groupUnits"));
   }
 
   @Test
-  public void bothShellsIncludeTheSharedBodyAndTheOldAdminViewNoLongerDuplicatesIt() throws IOException {
-    String superadmin = read(SUPERADMIN_SHELL);
-    String admin = read(ADMIN_SHELL);
-    assertEquals(1, count(superadmin, INCLUDE_BODY));
-    assertEquals(1, count(superadmin, "[#assign prqReviewBase = \"superadmin\" /]"));
-    assertEquals(1, count(superadmin, "[#assign prqUnitFilter = true /]"));
-    assertFalse("the unit filter is the superadmin's", admin.contains("prqUnitFilter"));
-    for (String shell : Arrays.asList(superadmin, admin)) {
-      assertFalse(shell.contains("partnersList"));
-      assertFalse(shell.contains("officesRequest"));
-      assertFalse(shell.contains("id=\"prqPage\""));
+  public void noTemplateScriptOrStyleOfTheScreenKeepsTheUnitFilter() throws IOException {
+    for (Path file : Arrays.asList(BODY, MACRO, ADMIN_SHELL, SCRIPT, STYLES)) {
+      String text = read(file);
+      assertFalse(file + " keeps prqUnitFilter", text.contains("prqUnitFilter"));
+      assertFalse(file + " keeps data-prq-unit", text.contains("data-prq-unit"));
+      assertFalse(file + " keeps the unit filter control", text.contains("prq-unitFilter"));
+      assertFalse(file + " keeps the unit filter flag", text.contains("data-unit-filter"));
     }
+  }
+
+  @Test
+  public void theSuperadminReviewScreenIsGone() throws IOException {
+    assertFalse("the superadmin shell is deleted", Files.exists(SUPERADMIN_SHELL));
+    assertFalse("the superadmin shell is not referenced by any admin view",
+      read(ADMIN_SHELL).contains("views/superadmin/marloInstitutions.ftl"));
+    int live = 0;
+    for (String line : read(SUPERADMIN_MENU).split("\n")) {
+      if (line.contains("'action': 'marloInstitutions'") && !line.trim().startsWith("[#--")) {
+        live++;
+      }
+    }
+    assertEquals("the System Admin menu has no Request Institutions entry", 0, live);
+  }
+
+  @Test
+  public void theSuperadminStrutsPackageDeclaresNeitherReviewRoute() throws IOException {
+    String xml = read(SUPERADMIN_STRUTS);
+    assertFalse("no marloInstitutions action", xml.contains("<action name=\"marloInstitutions\""));
+    assertFalse("no addPartner action", xml.contains("<action name=\"addPartner\""));
+    assertFalse("no result renders the deleted shell", xml.contains("views/superadmin/marloInstitutions.ftl"));
+  }
+
+  @Test
+  public void theAdminShellIsTheOnlyShellAndKeepsTheSharedBody() throws IOException {
+    String admin = read(ADMIN_SHELL);
+    assertEquals(1, count(admin, INCLUDE_BODY));
+    assertFalse(admin.contains("partnersList"));
+    assertFalse(admin.contains("officesRequest"));
+    assertFalse(admin.contains("id=\"prqPage\""));
   }
 }

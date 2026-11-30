@@ -120,8 +120,8 @@ public class PartnerRequestReviewTemplatesParseTest {
   }
 
   @Test
-  public void theSuperadminShellParses() throws IOException {
-    assertParses("global/views/superadmin/marloInstitutions.ftl");
+  public void theSuperadminMenuParses() throws IOException {
+    assertParses("global/views/superadmin/menu-superadmin.ftl");
   }
 
   @Test

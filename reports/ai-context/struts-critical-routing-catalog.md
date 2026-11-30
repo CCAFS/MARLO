@@ -25,7 +25,6 @@ Operational routing catalog for MARLO internal flows using Struts Actions (`.do`
 | Admin | `admin` / `/admin` | `{crp}/homepageBannerManagement` | `HomepageBannerManagementAction` | `crpAdminStack` | `/WEB-INF/crp/views/admin/homepageBannerManagement.ftl` |
 | Admin | `admin` / `/admin` | `{crp}/marloInstitutions` | `PartnerRequestAction` | `i18nFile`, `requireUser`, `crpAdminStack` (no `superAdminValidation`) | `input`: `/WEB-INF/crp/views/admin/marloInstitutions.ftl` (admin shell over `global/views/partnerRequests/reviewBody.ftl`); refusal: global `403` result |
 | Admin | `admin` / `/admin` | `{crp}/addPartner` (method `addPartner`) | `PartnerRequestAction` | `i18nFile`, `requireUser`, `crpAdminStack` | `success`: redirect `${crpSession}/marloInstitutions` (`edit=true`, `phaseID`); `input`: the admin shell |
-| Superadmin | `superadmin` / `/superadmin` | `marloInstitutions`, `addPartner` | `PartnerRequestAction` | `superAdminStack` (unchanged) | `/WEB-INF/global/views/superadmin/marloInstitutions.ftl` (shell over the same body) |
 | Partner request decisions (JSON) | `json` / `/` | `rejectPartnerRequest`, `editPartnerRequest`, `acceptOfficesRequest`, `rejectOfficesRequest` | `RejectPartnerRequestAction`, `EditPartnerRequestAction`, `PartnerRequestAction` (`addCountryOffices`, `rejectCountryOffices`) | `logErrorStatus`, `requireUser`, `validPhase`, **`partnerRequestReviewer`**, `defaultStack`, `SecurityControl` | JSON `{success, outcome, outcomes}` |
 | Data (public) | `data` / `/data` | `homepageBannerImage` | `DownloadHomepageBannerImageAction` | none (public stream) | `stream` result, dynamic `contentType` |
 
@@ -55,7 +54,8 @@ live proof that the configuration loads) and runs **before** `defaultStack`, han
 | `isHttpPost()` in each decision action | GET | `notAllowed`, nothing written |
 
 The session unit is read from the session (`getCurrentGlobalUnit()`), never from `getCrpID()`, which a request
-parameter can set. The `/superadmin/*` routes keep `superAdminStack`. Details and log lines:
+parameter can set. There is **no** `/superadmin` review route (removed by T10, RM-002): a superadmin lists the session
+unit from the admin screen and decides any unit's request through the JSON routes. Details and log lines:
 `docs/specs/domain/admin/agent-context.md` § *Partner Requests*.
 
 ## Public Stream Routes
