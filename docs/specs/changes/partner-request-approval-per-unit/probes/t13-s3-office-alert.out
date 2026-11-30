@@ -1,0 +1,11 @@
+== T13 step 3: office alert, unit AICCRA (45), submitted as req45; host institution 12005 has no location
+   offices of the host before: 0 | GB loc_element: [['80', 'United Kingdom', 'GB']]
+   partner_requests total / office requests of the host (unit 45) before: 5134 0
+   POST requestCountryOffice (countriesID=GB) -> 200 {"sucess":{"result":"1"}}
+   partner_requests total / office requests of the host (unit 45) after: 5135 1
+   new request: id=5396 is_office=1 unit=45 loc_element=80 is_active=1 source='Cluster C102076 - Senegal: Activities led by ILRI'
+   email_logs id=18291 unit=45 source=/requestCountryOffice succes=1
+      subject='[AICCRA] Add office location (GB) to T13 probe office host (no offices)'
+      to='<unit-admin-email>, probe-t08-admin45@example.invalid'
+      cc='<support-mailbox>' bbc='NULL'
+      links to review screen=['http://localhost:8080/marlo-web/admin/AICCRA/marloInstitutions.do'] | 'Review the request in the Institutions list'=True

@@ -127,7 +127,28 @@ countries each (Kenya, France, United Kingdom): requests 5382-5384 and 5385-5387
 | 1 Accept a non-duplicate partner request: one institution, one HQ location, request closed as accepted, page stays on the admin route with the success message | PASS: institutions 10999 -> 11000, locations 11317 -> 11318 (institution 12000, location 13011, `is_headquater=1`); 5381 `is_active=0 acepted=1 institution_id=12000`, original 5380 closed | `t12-s1-accept-confirm-1280.png`, `t12-s1-after-accept-1280.png`, `t12-s1-s2-db-state.out` |
 | 2a *Accept selected* with 2 of 3 rows checked | PASS: 5382 / 5383 `acepted=1`, locations 13012 / 13013 created, 5384 (unchecked) still pending; admin route | `t12-s2-accept-selected-checked-1280.png`, `t12-s2-accept-selected-confirm-1280.png`, `t12-s2-after-accept-selected-1280.png` |
 | 2b *Reject selected* with 2 of 3 rows checked (requester notification unticked) | PASS: 5385 / 5387 `is_active=0 acepted=0`, 5386 (unchecked) still pending; admin route | `t12-s2-reject-selected-checked-1280.png`, `t12-s2-reject-selected-dialog-1280.png`, `t12-s2-after-reject-selected-1280.png` |
-| 3 Alerts from a partner request and a country-office request of a unit-45 user, judged from `email_logs` | PASS: ids 18287 / 18288, To = the unit's administrators, CC = support, BCC NULL, link `/admin/AICCRA/marloInstitutions.do`, text "Review the request in the Institutions list" | `t12-s3-alerts-unit45.out` (script `t12-s3-alerts-probe.py`; real addresses redacted) |
+| 3 Alerts from a partner request and a country-office request of a unit-45 user, judged from `email_logs` | PARTNER alert PASS (id 18288); the office alert (id 18287) is superseded by the T13 redo (wrong parameter, empty country). Both: To = the unit's administrators, CC = support, BCC NULL, link `/admin/AICCRA/marloInstitutions.do`, text "Review the request in the Institutions list" | `t12-s3-alerts-unit45.out` (script `t12-s3-alerts-probe.py`; real addresses redacted) |
 
-Notes: the step 3 office request targeted host 11998, which by then already had Kenya as an office from step 2a; the alert is sent regardless.
-Step 3 left two pending unit-45 requests behind (the partner `T12 probe alert partner` and one office request on 11998).
+Notes: step 3's partner alert (id 18288) stands. Its office alert (id 18287) is **superseded by T13**: that run posted the parameter
+`countries=113`, but `RequestCountryOfficeAction.prepare()` reads `countriesID=<ISO alpha-2>`, so the office subject shows an empty
+country `()`. The corrected office alert is in T13 below (`t13-s3-office-alert.out`); `t12-s3-alerts-probe.py` now sends `countriesID`.
+
+## T13 -- live check of the review shell's own messages, and the office alert redone (`partunit_probe`)
+
+Same setup as T08 / T11 / T12 (`marlo-dev.properties` pointed at `partunit_probe`, restored and `cmp`-verified; server stopped). Browser:
+Playwright, 1280 px, session `probe-t08-admin45`. Fixtures: `t13-fixtures.py` (marked `PROBE-T13` / `T13 probe`).
+
+| Step | Result | Evidence |
+|---|---|---|
+| Red 1a: shell without `[#assign prqOwnMessages = true /]` (edited in the running Cargo webapp only), normal accept | The misleading toast appears: "The Information was correctly saved. Please keep in mind that the fields highlighted below are missing or incorrect." | `t13-red-1a-accept-confirm-1280.png`, `t13-red-1a-after-accept-1280.png`, `t13-red.out` |
+| Red 1b: duplicate refusal for an active institution named `T13 <img src=x onerror="window.__xss=1">` (id 12001) | `window.__xss` undefined; `#generalMessages img[onerror]` = 0; document `img[onerror]` = 0. The hidden `<li id="message" class="error">` holds the name already HTML-escaped (`&lt;img ... &gt;`), so the `escape="false"` sink did not execute it. Second safeguard: `global.js` `showNotificationMessages()` reads an error `<li>` with `.html()`, but the `"error"` case of `notifyErrorMessage` is empty, so no error toast is ever built. Not exploitable on this path; the opt-out still removes the misleading toast and the hidden duplicate of the message | `t13-red-1b-xss-refusal-1280.png`, `t13-red.out` |
+| Green 1a: shell restored (`cmp` identical), normal accept | No misleading toast; `#generalMessages` empty; inline success note | `t13-green-1a-after-accept-1280.png`, `t13-green.out` |
+| Green 1b: same duplicate refusal (request 5393 still pending) | Inline warning note shows the name as text; `window.__xss` undefined; no `img[onerror]` in the DOM | `t13-green-1b-xss-refusal-1280.png`, `t13-green.out` |
+| Step 3 redo: country-office request of a unit-45 user, `countriesID=GB` through `/requestCountryOffice.do` | `partner_requests` 5134 -> 5135 (one office request, id 5396, unit 45, loc_element 80); `email_logs` 18291: subject `[AICCRA] Add office location (GB) to T13 probe office host (no offices)`, To = the unit's administrators, CC = support, BCC NULL, link `/admin/AICCRA/marloInstitutions.do`, "Review the request in the Institutions list" | `t13-s3-office-alert.out` (script `t13-s3-office-alert-probe.py`; real addresses redacted) |
+
+Notes: the XSS fixture institution 12001 stays in `partunit_probe` (with pending request pair 5392 / 5393). Other T13 rows: 12002 / 12003 (accepted
+normal requests, closing pairs 5390 / 5391 and 5394 / 5395), 12005 (office host), office request 5396. Institution id 12004 has no row: it is an
+auto-increment gap, not a missing fixture. "`#generalMessages` empty" means the first `<section id="generalMessages">` of `generalMessages.ftl` (the
+hidden message list); the second section with the same pre-existing id always holds the `displayNone` alert shell. In the red/green PNGs, the
+"Debug Mode" list renders only outside production and is not part of the measured section. The office-alert To list matches the unit-45
+administrators measured in `t12-s3-alerts-unit45.out` on the same database.

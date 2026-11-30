@@ -582,11 +582,65 @@ Owner, 2026-11-30: "revisa tú mismo las capturas" — the owner delegated T08's
 - **Reviewer PASS:** "T13 does what its spec scope asks for, and only that … With the switch on, the toast cannot fire." `reviewBody.ftl` notes are auto-escaped (P-35); no JS error with no `#message`; FreeMarker scope correct.
 - **ADVISORY:** the XSS sink is the server-side `[@s.property escape="false" /]` itself (an `<img onerror>` in a `display:none` element still loads) — T13b's red step must test on page load, not tied to the toast; **site-wide follow-up:** `generalMessages.ftl:13-14` renders every action message and error unescaped on every page that includes it — a stored-XSS path wherever a message carries user text; needs its own bugfix spec (escape both iterators, then check messages that rely on markup — the `message:` / `draft:` prefixes, `<br>` / `<b>` in strings); the switch name is `prq`-specific; the "renders without the switch" pin is textual (behaviour proven live in T13b).
 
+### CHG-PARTUNIT-001-T13b — Live check of T13 and redo of T12 step 3's office alert
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1) — closes T12 |
+| Date | 2026-11-30 |
+| spawns | implementer (live run on `partunit_probe`), ended complete; reviewer 27 calls, 76,918 tokens, complete (PASS) |
+
+- **Red** (switch removed in the running Cargo webapp only): after accepting 5391 the misleading toast appears (`t13-red-1a-*`). The XSS question was answered with evidence: a duplicate refusal naming institution 12001 `T13 <img src=x onerror="window.__xss=1">` left `window.__xss` undefined and 0 `img[onerror]`. The name already arrives HTML-escaped in the hidden `<li>`, and `global.js` has an empty `"error"` branch, so it does **not reproduce** on this path (`t13-red.out`).
+- **Green** (shell restored, `cmp` identical): after accepting 5395 there is no toast and the hidden list is gone. The duplicate refusal (5393) shows the name as text in the inline note, `window.__xss` stays undefined, and the DOM has no `img[onerror]` (`t13-green.out`, `t13-green-1*`).
+- **T12 step 3 redo** (`countriesID=GB` on host 12005, as user req45): `partner_requests` 5134 → 5135 (office request 5396, unit 45, loc_element 80). `email_logs` 18291 has the subject `[AICCRA] Add office location (GB) to T13 probe office host (no offices)`, To = the unit-45 administrators, CC = support, BCC NULL, link `/admin/AICCRA/marloInstitutions.do` and "Review the request in the Institutions list" (`t13-s3-office-alert.out`). `t12-s3-alerts-probe.py` is corrected, and README § T12 now marks office alert 18287 as superseded.
+- **Environment:** `marlo-dev.properties` restored and `cmp`-identical; server stopped; evidence holds only `*@example.invalid` addresses and placeholders.
+- **Reviewer PASS**, no blocking findings. Non-blocking findings applied by the Leader:
+  - README names the second safeguard (the empty `"error"` branch);
+  - README says which of the two `id="generalMessages"` sections was measured;
+  - README accounts for 12003 and for 12004 (an auto-increment gap);
+  - README points the To list at T12's administrator query;
+  - `t13-s3-office-alert-probe.py` now redacts every address that is not `@example.invalid` itself.
+- Recorded and not acted on: the fixed T12 script no longer reproduces T12's original `.out` (this is disclosed).
+
 ## Summary
 
-- **Outcome:** T01–T07 `[x]`; **T08 `[~]` only for the owner's HITL confirmation of the screenshots**. Eight commits on `revive-local-partner-request-approval` plus this closing one, **none pushed** (owner's instruction).
-- **Delivered:** per-unit review of partner and office requests by unit administrators (one database definition of "administers"), the manager's unit check after the row lock, the per-country duplicate guard (P-18 verified live), scoped actions and listing, the `partnerRequestReviewer` interceptor and two admin routes, alerts to the unit's administrators with support in CC, one review screen for both routes with unit chips and a unit filter, and the three operational docs.
-- **Spec amendments (all owner-approved or under the standing "apply the recommended step"):** falsifier (a) of T03 and design § 7.3 / R-6 (observed lock behaviour); the admin-shell guard for the input path (SEC-003); the new-partner alert wording; budget raised three times (~1,450 → ~2,200 → ~2,700 → ~3,100 LOC; rounds 13 → ~15) and probes counted outside the tripwire.
-- **Defects found and fixed in-run:** T02 probe GPL header; T04 vacuous D9 test; T07 FreeMarker parse error (found only by the live run); T08 unmeasured persona claim and three stale doc sentences.
-- **Open for the owner:** confirm the T08 screenshots; decide on push / PRs (PR 1 = T01–T05 should not deploy alone — the duplicate text lands with T07); the advisories recorded per task (none gating).
-- **Kaizen candidates (for `/akili-archive`):** a FreeMarker parse gate for `.ftl` changes; test-heavy budgets (tests ≈ 2.5× the § 16 split); probes outside LOC budgets from the start; scratchpad file-name collisions between Leader and workers.
+- **Outcome:** T01–T13b all `[x]` (T08/T11 closed under the owner's delegation of the screenshot HITL; T12 closed by T13b). Commits on `revive-local-partner-request-approval`, **none pushed** (owner's instruction).
+- **Delivered:**
+  - per-unit review of partner and office requests by unit administrators, with one database definition of "administers";
+  - the manager's unit check after the row lock;
+  - the per-country duplicate guard (P-18 verified live);
+  - scoped actions and listing;
+  - the `partnerRequestReviewer` interceptor and the admin route (the superadmin review screen was removed in T10);
+  - alerts to the unit's administrators with support in CC, falling back to support when the query fails (T09);
+  - one review screen with unit chips and a unit filter, whose outcomes stay out of the global message layer (T13);
+  - the operational docs.
+- **Spec amendments**, all owner-approved or under the standing "apply the recommended step":
+  - T03 falsifier (a) and design § 7.3 / R-6;
+  - the admin-shell guard (SEC-003);
+  - the new-partner alert wording;
+  - T09 (alert fallback);
+  - T10 (remove the superadmin screen, R-7 / R-8);
+  - T12 / T13 / T13b;
+  - the budget, raised to ~3,100 LOC, with probes counted outside the tripwire.
+- **Defects found and fixed in-run:**
+  - T02: missing GPL header on a probe;
+  - T04: a D9 test that could not fail;
+  - T07: a FreeMarker parse error, found only by the live run;
+  - T08: an unmeasured persona claim and stale doc sentences;
+  - T10: two catalog sentences;
+  - T12: wrong probe parameter;
+  - the misleading toast after every accept, found by the screenshot review and fixed by T13.
+- **Follow-ups, not implemented:**
+  - site-wide `generalMessages.ftl` `escape="false"` (own bugfix spec);
+  - `RequestCountryOfficeAction` alerting with an empty country list;
+  - a redirect for the old `/superadmin/marloInstitutions` URL;
+  - a fork check (R-8: administrators + `menu-admin.ftl` `[#else]` branch);
+  - a production query that every active unit has administrators;
+  - TRD § 8.2 and the UX inventory, pending on `staging`.
+- **Kaizen candidates (for `/akili-archive`):**
+  - a FreeMarker parse gate for `.ftl` changes;
+  - test-heavy budgets (tests ≈ 2.5× the § 16 split);
+  - probes outside LOC budgets from the start;
+  - scratchpad file-name collisions between Leader and workers;
+  - probe parameters taken from the real form (T12), not guessed;
+  - screenshot review catches defects that DOM asserts miss (T13).

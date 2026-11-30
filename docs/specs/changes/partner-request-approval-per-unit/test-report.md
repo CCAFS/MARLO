@@ -139,3 +139,13 @@ None required: no failing test and no product defect.
 | T11 (live re-check) | E2E for RM-002 / FN-005: admin and superadmin review from the admin screen, `/superadmin/marloInstitutions.do` → HTTP 404, no chip or filter, duplicate text escaped — `probes/t11-*` (owner HITL pending) |
 
 **Full suite after T10:** `Tests run: 1488, Failures: 0, Errors: 0, Skipped: 0` (Leader re-run, clean compile 2433 / 1066 / 154). No product defect.
+
+## 11. Addendum — after T12, T13 and T13b (2026-11-30)
+
+| Change | Effect on this report |
+|---|---|
+| T12 (live re-check of accept, office batch and alerts after T09 / T10) | E2E for FN-002 / FN-003 (accept → one institution + HQ row), FN-008 (*Accept / Reject selected* decide only the checked rows), UI-002 (stays on the admin route), FN-009 partner alert — `probes/t12-*`. Its office-alert step used a wrong parameter and is superseded by T13b |
+| T13 (review screen's outcomes kept out of the global message layer — product defect found by the screenshot review: a misleading "missing or incorrect" toast after every accept) | +2 pins in `PartnerRequestReviewViewsTest` (switch set before `main-menu.ftl`; guard default off), G1 now also parses `generalMessages.ftl`. Falsifier run: switch removed → red, restored → green |
+| T13b (live red / green) | Red: toast reproduced; stored-XSS question answered — **not reproduced** (name escaped upstream; `global.js` error branch empty). Green: no toast, duplicate name rendered as text, `window.__xss` undefined. FN-009 office alert re-proven with `countriesID=GB`: request 5396 saved, `email_logs` 18291 subject `(GB)`, To administrators, CC support, admin link — `probes/t13-*` |
+
+**Full suite after T13:** `Tests run: 1491, Failures: 0, Errors: 0, Skipped: 0` (Leader re-run, clean compile 2433 / 1066 / 154). The one product defect found (the misleading toast) is fixed and live-verified. Follow-up outside this spec: `generalMessages.ftl` renders every action message and error with `escape="false"` on every other page (own bugfix spec).

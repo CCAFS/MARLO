@@ -351,7 +351,7 @@
 
 ### CHG-PARTUNIT-001-T12 — Live re-check of decisions and alerts after T09 / T10 (added 2026-11-30)
 
-- **Status:** [~] (steps 1–2 and the partner alert PASS; the office alert redone in T13b — Reviewer FAIL on the probe parameter) · **Size:** S · **Depends on:** T09, T10, T11 · **Module:** — (local stack)
+- **Status:** [x] (steps 1–2 and the partner alert PASS in attempt 1; the office alert, FAIL on the probe parameter, redone and PASS in T13b) · **Size:** S · **Depends on:** T09, T10, T11 · **Module:** — (local stack)
 - **Origin:** the Leader's post-T11 coverage check (owner: "sí, hazla"): T10 changed the office-batch JS (filter removed), T11 exercised only a partner reject and a refused duplicate accept, and the alert code changed in T09 after T08's live mail check.
 - **Requirements:** FN-002 / FN-003 (accept creates the institution), FN-008 (office batch), FN-009 (alerts after T09), UI-002 (stays on the admin screen).
 - **Scope (local MARLO on `partunit_probe`, `marlo-dev.properties` backed up and restored):** (1) admin of 45 accepts a non-duplicate partner request → one institution + HQ row (SQL before / after), stays on the admin screen; (2) admin of 45 selects office rows of one group and runs *Accept selected* and, on another group, *Reject selected* → only the checked rows decided (SQL), stays on the admin screen; (3) a user of 45 submits a partner request and a country-office request → `email_logs` rows: To = the unit's administrators, CC = support, link `/admin/<unit>/marloInstitutions.do`, wording "Review the request in the Institutions list". Screenshots ~1280 px after JS init; evidence `probes/t12-*`.
@@ -376,7 +376,7 @@
 
 ### CHG-PARTUNIT-001-T13b — Live check of T13 and redo of T12 step 3's office alert (added 2026-11-30)
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T13, T12 · **Module:** — (local stack)
+- **Status:** [x] · **Size:** S · **Depends on:** T13, T12 · **Module:** — (local stack)
 - **Scope (local MARLO on `partunit_probe`, properties backed up and restored):** (1) **red first** — with the switch removed from the admin shell (hot-copied FTL, no commit): after an accept, the misleading toast appears; with an active institution named e.g. `T13 <img src=x onerror="window.__xss=1">` and a duplicate refusal naming it, record whether the toast injects the element / sets `window.__xss` (the XSS question, answered with evidence); (2) **green** — switch restored: no toast after accept, the duplicate refusal shows the name as text, no injected element, `window.__xss` undefined; (3) **T12 step 3 redo** — a country-office request submitted with the real parameter (`countriesID=<ISO2>`, as `projectPartners.ftl` sends) → a `partner_requests` row created (count before / after) and an `email_logs` row with a non-empty `(<ISO>)` in the subject, To = administrators, CC = support, admin link. Screenshots after JS init; evidence `probes/t13-*`; README §§ T12 (corrected) and T13.
 - **Review:** `checklist`. **Skills:** `marlo-verify`.
 

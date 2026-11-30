@@ -225,3 +225,15 @@ keeping the TRD § 8.2 and UX-inventory updates as pending items for `staging`. 
 **Archive readiness after the addendum:** unchanged in kind — **only the owner's HITL confirmation of the T08 and T11 screenshots blocks `/akili-archive`.** Code side: clean compile, 1,488 tests green, every remaining requirement covered.
 
 **HITL update (2026-11-30):** remediation item 1 closed — the owner delegated the screenshot review to the Leader ("revisa tú mismo las capturas"); T08 / T11 screenshots reviewed, D8 PASS for the post-T10 state, cosmetic notes in `execution.md` § HITL screenshot review. T08 and T11 are `[x]`; the Definition of Done is complete except "Merged to `staging`". **The spec is archive-ready.**
+
+## 14. Addendum — after T12, T13 and T13b (2026-11-30)
+
+| Item | Result |
+|---|---|
+| T12 — live re-check of decisions and alerts after T09 / T10 | Steps 1–2 and the partner alert PASS; office-alert step FAIL (probe parameter) → redone in T13b. `[x]` |
+| T13 — misleading global toast on the admin review screen (UI-002 / UI-004) | Fixed with an opt-in switch in `generalMessages.ftl` set only by the admin shell; other pages unchanged. Reviewer PASS (full); 1,491 tests green |
+| T13b — live red / green and office-alert redo | Reviewer PASS; toast gone, duplicate name escaped, stored XSS not reproduced on this path; office alert To administrators / CC support / admin link with a non-empty country |
+| Shared / constitutional files | Still none touched; pending items for `staging` unchanged (TRD § 8.2, UX inventory) |
+| New follow-ups (not in scope) | Site-wide `generalMessages.ftl` `escape="false"` (bugfix spec); `RequestCountryOfficeAction` succeeds and alerts with no country |
+
+**Archive readiness:** all tasks T01–T13b `[x]`; code side clean compile, 1,491 tests green, every requirement covered. **The spec is archive-ready**; nothing is pushed.

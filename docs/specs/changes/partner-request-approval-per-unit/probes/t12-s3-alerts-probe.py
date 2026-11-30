@@ -1,3 +1,6 @@
+# NOTE: the office step of the first run (t12-s3-alerts-unit45.out) sent the wrong parameter (`countries=113`; the action reads
+# `countriesID=<ISO alpha-2>`), so its office alert had an empty "()" country. Superseded for the office alert by
+# t13-s3-office-alert-probe.py / t13-s3-office-alert.out; this script now sends countriesID.
 import sys,os,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -8,7 +11,7 @@ ck,_,_=login("req45","AICCRA")
 m0=int(one("SELECT IFNULL(MAX(id),0) FROM email_logs"))
 st,raw,hd=http_("POST","/projects/AICCRA/partnerSave.do",{"activityPartner.partner.name":"T12 probe alert partner","activityPartner.partner.institutionType.id":"31","activityPartner.partner.acronym":"T12A","locationId":"78","activityPartner.partner.websiteLink":"https://t12.example","projectID":project,"context":"project","phaseID":PH,"save":""},cookie=ck)
 print("   POST partnerSave ->",st,[v for k,v in hd if k.lower()=="location"])
-st,raw,hd=http_("POST","/requestCountryOffice.do",{"projectID":project,"institutionID":"11998","countries":"113","phaseID":PH},cookie=ck)
+st,raw,hd=http_("POST","/requestCountryOffice.do",{"projectID":project,"institutionID":"11998","countriesID":"GB","phaseID":PH},cookie=ck)
 print("   POST requestCountryOffice ->",st,re.sub(r"\s+"," ",raw)[:120])
 time.sleep(5)
 for r in sql("SELECT id,IFNULL(to_email,'NULL'),IFNULL(cc_email,'NULL'),IFNULL(bbc_email,'NULL'),IFNULL(global_unit_id,'NULL'),IFNULL(source_action,''),subject,succes_email FROM email_logs WHERE id>%d ORDER BY id"%m0):
