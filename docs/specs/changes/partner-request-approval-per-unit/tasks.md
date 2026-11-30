@@ -340,7 +340,7 @@
 
 ### CHG-PARTUNIT-001-T11 — Live re-check after T10 (added 2026-11-30)
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T10 · **Module:** — (local stack)
+- **Status:** [~] (PASS; owner HITL on the screenshots pending) · **Size:** S · **Depends on:** T10 · **Module:** — (local stack)
 - **Requirements:** RM-002, FN-005 (amended), UI-001, UI-002, D7, D8.
 - **Scope (local MARLO on the throwaway `partunit_probe`, `marlo-dev.properties` backed up and restored as in T08):** (1) the stack starts; (2) admin of 45: admin screen lists 45, no unit chip, no unit filter, one decision stays on the admin screen; (3) superadmin: System Admin shows no *Request Institutions*; `/superadmin/marloInstitutions.do` serves no review screen (record the status); Admin → *Request Institutions* lists the session unit and a decision works; (4) the duplicate message still renders as text. Screenshots ~1280 px after JS init; evidence under `probes/t11-*`.
 - **Verification:** the four steps' evidence. **Disqualifier:** any step against a non-throwaway DB; a screenshot before JS init.

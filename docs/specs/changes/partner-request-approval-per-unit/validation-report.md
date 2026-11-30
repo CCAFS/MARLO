@@ -209,3 +209,17 @@ needs a code change or another review round. Afterwards run:
 
 keeping the TRD § 8.2 and UX-inventory updates as pending items for `staging`. Release note for the PRs: PR 1
 (T01–T05) must not deploy without PR 2 (the duplicate text lands with T07); nothing has been pushed.
+
+## 13. Addendum — after T09, T10 and T11 (2026-11-30)
+
+| Item | Result |
+|---|---|
+| T09 — alerts fall back to support on a failed administrators query (remediation 5) | PASS (Reviewer); 1485 tests |
+| T10 — superadmin review screen removed (owner decision; requirements amended: FN-004 / UI-003 retired, FN-005 / SEC-004 amended, RM-002 added; design § 20) | PASS on attempt 3 (two FAILs on stale doc sentences, code conformed from attempt 1); 1488 tests, clean compile |
+| T11 — live re-check | PASS (Reviewer); `/superadmin/marloInstitutions.do` → 404; admin screen the only review screen; owner HITL pending |
+| Spec amendment closure | Recorded in `execution.md` § T10 amendment (forward and backward sweeps) |
+| Shared / constitutional files | Still none touched. **Pending for `staging`:** `docs/ux-ui/design.md` screen inventory still lists `superadmin/marloInstitutions.ftl` (now deleted) — add to the TRD § 8.2 / UX items at archive |
+| New risks | R-7 (a future unit without administrators or with the admin area off has no review screen), R-8 (forks: check administrators **and** the `menu-admin.ftl` `[#else]`-branch dependency before this reaches them) |
+| Advisories | § 7 A1 (menu branch) now also bears on R-8; A3 / A4 and the carried list unchanged; T10 / T11 advisories in `execution.md` |
+
+**Archive readiness after the addendum:** unchanged in kind — **only the owner's HITL confirmation of the T08 and T11 screenshots blocks `/akili-archive`.** Code side: clean compile, 1,488 tests green, every remaining requirement covered.

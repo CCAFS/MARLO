@@ -94,3 +94,22 @@ unit 47 answer `notAuthorized`, fingerprint unchanged, five WARN lines. The muta
   already exists" (existing `SKIPPED_EXISTING` behaviour).
 
 **Owner confirmation (HITL) of the screenshots is pending** and is not part of this evidence.
+
+## T11 -- live re-check after T10 (superadmin review screen removed), `partunit_probe`
+
+Same setup as T08 (`marlo-dev.properties` pointed at `partunit_probe`, restored and `cmp`-verified afterwards; server stopped).
+Fixtures added: two pending unit-45 request pairs marked `PROBE-T11` (`t11-fixtures.py`): originals 5376 / 5378, copies 5377 / 5379.
+Sessions: `probe-t08-admin45` and the superadmin (logged in by HTTP, session cookie handed to the browser; login never printed). Screenshots 1280 px, taken after `networkidle` plus a wait for the page JS.
+
+| Step | Result | Evidence |
+|---|---|---|
+| 1 Stack starts (Struts config loads) | PASS | `t11-s1-startup.out` |
+| 2 Admin of 45: list shows only unit 45 (6 partner + 2 office requests), no unit chip, no unit filter (filters: search and All / Partners / Offices only); a decision stays on the admin screen | PASS, with observation 1 | `t11-s2-admin45-list-1280.png`, `t11-s2-admin45-reject-dialog-1280.png`, `t11-s2-admin45-after-reject-1280.png`; DB `t11-db-state.out` (5377 `is_active=0`, `acepted=0`) |
+| 3a System Admin shows no *Request Institutions* | PASS | `t11-s3-system-admin-menu-1280.png` (entries: Target Units, Locations, Notifications, Emails on track, PTF Parameters, Bulk Replication, Global Unit Management, MARLO Messages Management) |
+| 3b `/superadmin/marloInstitutions.do` | PASS: HTTP 404, Tomcat "There is no Action mapped for namespace [/superadmin] and action name [marloInstitutions]" (also for `?crp=AICCRA`) | `t11-s3-http-routes.out`, `t11-s3-removed-route-404-1280.png` |
+| 3c Superadmin: Admin -> *Request Institutions* lists the session unit (45) only, a decision works and returns to the admin route | PASS | `t11-s3-superadmin-admin-screen-1280.png`, `t11-s3-superadmin-reject-dialog-1280.png`, `t11-s3-superadmin-after-reject-1280.png`; `t11-db-state.out` (5379 `is_active=0`, `acepted=0`) |
+| 4 Duplicate message renders as text (`t08 A <b>B</b>` shown escaped, no `<b>` element in the note; request stays pending) | PASS | `t11-s4-accept-confirm-1280.png`, `t11-s4-duplicate-message-as-text-1280.png`; note `innerHTML` is `t08 A &lt;b&gt;B&lt;/b&gt; (institution ID 11957) already exists ...` |
+
+**Observation 1 (settled by design).** Each request's detail block on the admin screen keeps its read-only *Unit: AICCRA* row (`institutionRequestMacro.ftl`, key `marloRequestInstitution.ui.unit`). This is intended: `design.md` § 20 lists "Each card's 'Unit' detail row (pre-existing, P-22)" under *Kept*; only the chip and the filter were removed.
+
+**Owner confirmation (HITL) of the T11 screenshots, together with T08's, is pending** and is not part of this evidence.

@@ -129,3 +129,13 @@ None required: no failing test and no product defect.
 | D7 Struts configuration load and the real Shiro / session path | Needs a running server; unit tests use doubles | Proven live in T08 step 1 (and step 4's rebuild) |
 | G5 checks the decision, not the write of a `DONE` accept | The probe rolls back each accept to leave the copy clean | The write is covered by MT and the t03 probe |
 | Unit filter / office-batch JavaScript | No JS runner (see D8) | T08 step 6 live |
+
+## 10. Addendum — after T09, T10 and T11 (2026-11-30)
+
+| Change | Effect on this report |
+|---|---|
+| T09 (alert falls back to support when the administrators query fails) | +2 tests (one per alert suite); FN-009 evidence extended |
+| T10 (superadmin review screen removed; FN-004 / UI-003 retired, FN-005 / SEC-004 amended, RM-002 added) | Rows "FN-004 / FN-005 / UI-003" in § 7 are **superseded**: FN-004 and UI-003 no longer exist; FN-005 / RM-002 are covered by `PartnerRequestReviewViewsTest` (superadmin screen gone, no superadmin review route, no unit filter, admin shell keeps the body), `PartnerRequestReviewGuardTest` (`/superadmin` lists nothing; superadmin decisions under `any()` — G3 unchanged), `PartnerRoutingSpecificityParityTest` (admin entry hidden in CLARISA mode). G1 now parses `menu-superadmin.ftl` instead of the deleted shell. SEC-004: superseded wording (no superadmin list) — the admin-refusal half still covered by `ReviewerScopeTest` and MT |
+| T11 (live re-check) | E2E for RM-002 / FN-005: admin and superadmin review from the admin screen, `/superadmin/marloInstitutions.do` → HTTP 404, no chip or filter, duplicate text escaped — `probes/t11-*` (owner HITL pending) |
+
+**Full suite after T10:** `Tests run: 1488, Failures: 0, Errors: 0, Skipped: 0` (Leader re-run, clean compile 2433 / 1066 / 154). No product defect.

@@ -530,6 +530,19 @@ _Committed `3944ce7b1c` (T07 attempt 2 + the budget decision)._
 - **runtime events:** none.
 - **Running totals:** LOC +100 / −249 (net removal); review rounds +3 (beyond the extended budget, accepted with the owner's T10 approval).
 
+### CHG-PARTUNIT-001-T11 — Live re-check after T10
+
+| Field | Value |
+|---|---|
+| Final status | **PASS (attempt 1) — task held `[~]`: owner HITL on the new screenshots (with T08's)** |
+| Date | 2026-11-30 |
+| Requirements covered (live) | RM-002, FN-005 (amended), UI-001, UI-002, D7, D8 (pending owner HITL) |
+| spawns | implementer 47 calls, 142,409 tokens, ended partial (owner HITL only); reviewer 23 calls, 72,007 tokens, complete |
+
+- **Evidence** (`probes/t11-*`, index `probes/README.md` § T11), local MARLO on `partunit_probe`: (1) stack starts, 0 "Unable to load configuration", `/marlo-web/` 302, logins 302; (2) admin of 45: 6 partner + 2 office requests, all unit 45, no unit chip, no unit filter (search and All / Partners / Offices only); reject 5377 stays on `/admin/AICCRA/marloInstitutions.do`, DB `is_active=0, acepted=0`; (3) superadmin: no *Request Institutions* under System Admin; `/superadmin/marloInstitutions.do` → **HTTP 404** ("There is no Action mapped for namespace [/superadmin] and action name [marloInstitutions]"), same with `?crp=AICCRA`; Admin → *Request Institutions* lists unit 45, reject 5379 stays on the admin route, list 5 → 4; (4) duplicate refused naming "t08 A <b>B</b> (institution ID 11957)", `innerHTML` escaped, request pending. Fixtures `PROBE-T11` 5376–5379. Environment restored — **Leader:** `cmp` identical to the backup, 0 `partunit_probe` references, no `cargo:run`, evidence emails only `@example.invalid`.
+- **Reviewer verdict: PASS.** "All four T11 steps are backed by the evidence they cite. I checked every PNG and `.out` file directly. The disqualifier is not triggered." ADVISORY: README observation on the Unit row reworded to cite design § 20 (done by the Leader); the last System Admin link scan in `t11-s3-http-routes.out` targeted a 404 URL (step 3a rests on the screenshot); "session unit only" for the superadmin is not shown against pending rows of another unit; the Playwright driver is not saved under `probes/`.
+- **Not Done:** owner HITL on the T08 + T11 screenshots.
+
 ## Summary
 
 - **Outcome:** T01–T07 `[x]`; **T08 `[~]` only for the owner's HITL confirmation of the screenshots**. Eight commits on `revive-local-partner-request-approval` plus this closing one, **none pushed** (owner's instruction).
