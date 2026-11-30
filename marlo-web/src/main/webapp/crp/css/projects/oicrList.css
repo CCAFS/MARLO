@@ -241,3 +241,11 @@
 @media (max-width: 767px) {
   .ocl .ocl-add { margin-left: 0; }
 }
+
+@media (max-width: 479px) {
+  /* Still On-going card: the Continue button under the title, full width, so the title keeps the row */
+  .ocl-carry__row { flex-wrap: wrap; align-items: flex-start; }
+  .ocl-carry__main { flex: 1 1 calc(100% - 56px); }
+  .ocl .ocl-carry__row > .ocl-continue { flex: 1 1 100%; margin-left: 56px; }
+  .ocl .ocl-carry__row > .ocl-continue .ocl-continue__btn { width: 100%; }
+}

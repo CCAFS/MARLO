@@ -473,6 +473,10 @@ $(document).ready(function() {
 
   // ---- Links (references, communications): spaces around a link are trimmed when saved ----
   function refreshTrimmed(input) {
+    // Read-only saves nothing, so there is nothing to trim
+    if($root.hasClass('is-readonly')) {
+      return;
+    }
     var $field = $(input).closest('.ocf-link__field, .multiInput > span');
     var $note = $field.find('[data-ocf-trimmed]');
     if(!$note.length && $(input).closest('.multiInput').length) {
@@ -508,8 +512,15 @@ $(document).ready(function() {
 
   // ---- References: a link already given in an earlier row ("Same link as reference N") ----
   var $refsBlock = $root.find('.ocf-refs[data-ocf-dup]');
+  // On a narrow screen a reference row is a card without the table header: its External author cell names itself
+  var externalLabel = $.trim($refsBlock.find('.ocf-refs__head > span').eq(2).text());
   function refreshDuplicates() {
     var firstRow = {};
+    // Editing, every row has the box; read-only, only an external author shows something to name
+    $refsBlock.find('.referenceList > .multiInput > .pull-left:nth-of-type(4)').each(function() {
+      var shown = !$root.hasClass('is-readonly') || $(this).find('input:checked').length > 0 || $.trim($(this).text());
+      $(this).attr('data-label', shown ? externalLabel : null);
+    });
     liveRows($refsBlock.find('.referenceList > .multiInput')).each(function(i) {
       var $input = $(this).find('input[name$=".link"]');
       var $cell = $input.closest('.multiInput > span');

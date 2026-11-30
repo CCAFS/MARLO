@@ -8,7 +8,7 @@
 ] /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
-  "${baseUrlMedia}/css/projects/oicrList.css?20261130-1"
+  "${baseUrlMedia}/css/projects/oicrList.css?20261130-2"
 ] /]
 [#assign currentSection = "projects" /]
 [#assign currentStage = "projectStudies" /]

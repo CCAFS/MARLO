@@ -927,9 +927,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  min-height: 32px;
   margin: 0;
-  padding: 0 12px;
+  padding: 6px 12px;
+  line-height: 1.3;
+  text-align: left;
   border: 1px solid var(--dlf-line-strong);
   border-radius: 8px;
   background: #fff;
@@ -1097,5 +1099,49 @@
   .dlf .ocf-head__top { flex-direction: column; }
   .dlf .ocf-tabs > .nav-tabs { overflow-x: auto; }
   .dlf .ocf-tabs > .nav-tabs > li.ocf-tabs__note { display: none; }
+  /* Tabs: one line each, the bar scrolls sideways instead of breaking a label */
+  .dlf .ocf-tabs > .nav-tabs { flex-wrap: nowrap; overflow-y: hidden; scrollbar-width: thin; }
+  .dlf .ocf-tabs > .nav-tabs > li { flex: none; }
+  .dlf .ocf-tabs > .nav-tabs > li > a,
+  .dlf .ocf-tab__label { white-space: nowrap; }
+  /* A label line with only its "*" and bubble flows as text, so the "*" follows the last word and the bubble sits on
+     the right. Lines that also carry a toggle, a count or a link keep the flex line, which can wrap */
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)) { display: block; }
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)) > .ocf-label__text,
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)) > h2 { display: inline; }
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)) > .ocf-label__req,
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)) > .ocf-label__opt { margin-left: 5px; }
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)):has(> .commentNumberContainer) { position: relative; padding-right: 30px; }
+  .dlf .ocf-general .ocf-label:not(:has(.ocf-more__toggle, .ocf-label__meta, .ocf-label__link, a)) > .commentNumberContainer { position: absolute; top: 0; right: 0; margin: 0; }
+  /* Evidence and references: each row as a card (number and trash on top, then the reference, the link and its
+     hints, and External author); the table header goes */
+  .dlf .ocf-refs__head { display: none; }
+  .dlf .ocf-refs .multiInput.references { grid-template-columns: 26px minmax(0, 1fr) 28px; row-gap: 8px; }
+  .dlf .ocf-refs .multiInput.references > .pull-left:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+  .dlf .ocf-refs .multiInput.references > .pull-left:nth-of-type(2) { grid-column: 2; grid-row: 1; }
+  .dlf .ocf-refs .multiInput.references > .pull-left:nth-of-type(3) { grid-column: 2; grid-row: 2; }
+  .dlf .ocf-refs .multiInput.references > .pull-left:nth-of-type(4) {
+    grid-column: 2;
+    grid-row: 3;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-top: 0;
+  }
+  .dlf .ocf-refs .multiInput.references > .pull-left:nth-of-type(4)[data-label]::after {
+    content: attr(data-label);
+    order: 2;
+    font: 600 11px Figtree, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--dlf-muted);
+  }
+  .dlf .ocf-refs .multiInput.references > .removeElement { grid-column: 3; grid-row: 1; }
+}
+
+@media (max-width: 575px) {
+  /* Cross-cutting markers: the four scores as a 2 x 2 grid, so the control never runs past the card */
+  .dlf .ocf-markers .ocf-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .dlf .ocf-markers .ocf-seg .ocf-seg__opt { justify-content: center; }
   .dlf .ocf-levers { grid-template-columns: minmax(0, 1fr); }
 }
