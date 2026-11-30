@@ -152,3 +152,19 @@ auto-increment gap, not a missing fixture. "`#generalMessages` empty" means the 
 hidden message list); the second section with the same pre-existing id always holds the `displayNone` alert shell. In the red/green PNGs, the
 "Debug Mode" list renders only outside production and is not part of the measured section. The office-alert To list matches the unit-45
 administrators measured in `t12-s3-alerts-unit45.out` on the same database.
+
+## T14 -- live check that other pages keep the global messages (`partunit_probe`)
+
+Same setup as T08 / T11 / T12 / T13 (`marlo-dev.properties` pointed at `partunit_probe`, restored and `cmp`-verified; server stopped). Browser:
+Playwright, 1280 px, local superadmin. Each measure is taken after the post-save page load and after `global.js` ran
+`showNotificationMessages()`. "Hidden list" = `<ul class="messages" style="display: none;">` in the first `section#generalMessages`.
+
+| Step | Result | Evidence |
+|---|---|---|
+| 1 Normal save, Cluster Description, project 102076, phase 431 | PASS. Hidden list present, 1 `li class="success"` = `message:The Information was correctly saved.`; green toast "The Information was correctly saved." | `t14-1-description-save-success-1280.png`, `t14-global-messages.out` |
+| 2 Save with required fields empty (same section; `challengesSolutions` was already empty in the data, then `clusterType`) | PASS. Hidden list present, 1 `li` = `input-project.projectInfo.challengesSolutions: Required Field`; warning toast "The Information was correctly saved. Please keep in mind that the fields highlighted below are missing or incorrect." | `t14-2-description-missing-fields-1280.png`, `t14-global-messages.out` |
+| 3 Different kind of page: superadmin PTF Parameters, Save with no edits | PASS. Hidden list present, 1 `li` = `message:The Information was correctly saved.`; green toast; no FreeMarker error; `custom_parameters` fingerprint unchanged (1662 rows, same md5). GET of `/admin/AICCRA/management.do`: hidden list present, 0 `li` | `t14-3-superadmin-parameters-save-1280.png`, `t14-global-messages.out` |
+| 4 Control: `/admin/AICCRA/marloInstitutions.do` | PASS. No hidden list (0 in the DOM, 0 in the server HTML); the alert shell stays `displayNone` | `t14-4-control-marloinstitutions-1280.png`, `t14-global-messages.out` |
+
+Notes: server HTML counts of the hidden list: marloInstitutions 0; management, marloParameters, description 1 each. Rows left in
+`partunit_probe`: `projects_info` 23242 (phase 431) gains `challenges_solutions` "T14 probe text: ..." and cluster type 1 (Country).

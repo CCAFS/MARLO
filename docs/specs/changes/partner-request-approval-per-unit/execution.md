@@ -602,6 +602,19 @@ Owner, 2026-11-30: "revisa tú mismo las capturas" — the owner delegated T08's
   - `t13-s3-office-alert-probe.py` now redacts every address that is not `@example.invalid` itself.
 - Recorded and not acted on: the fixed T12 script no longer reproduces T12's original `.out` (this is disclosed).
 
+### T14 (post-closure check) — other pages keep the global messages
+
+- Owner asked for the live check left open by T13's textual pin ("sí, haz el punto 2"). Tester (not the T13 author), local MARLO on `partunit_probe`, Playwright 1280 px, superadmin. Evidence `probes/t14-*`, README § T14.
+- PASS, 4 of 4:
+  - **Description save:** the hidden list is present and the green toast reads "The Information was correctly saved".
+  - **Save with missing fields:** the warning toast "…missing or incorrect" appears, which is correct on an ordinary page.
+  - **Superadmin `marloParameters` save:** the hidden list and the toast are present, with no FreeMarker error. `custom_parameters` is unchanged.
+  - **Control `/admin/AICCRA/marloInstitutions.do`:** the page has no hidden list, in the DOM or in the server HTML.
+- **Leader:**
+  - `marlo-dev.properties` is `cmp`-identical to the backup, with 0 `partunit_probe` references; no `cargo:run` left; no email addresses in the evidence.
+  - I viewed screenshots 2 and 4.
+  - Left in the throwaway DB: `projects_info` 23242 holds the T14 text.
+
 ## Summary
 
 - **Outcome:** T01–T13b all `[x]` (T08/T11 closed under the owner's delegation of the screenshot HITL; T12 closed by T13b). Commits on `revive-local-partner-request-approval`, **none pushed** (owner's instruction).

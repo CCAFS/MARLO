@@ -149,3 +149,5 @@ None required: no failing test and no product defect.
 | T13b (live red / green) | Red: toast reproduced; stored-XSS question answered — **not reproduced** (name escaped upstream; `global.js` error branch empty). Green: no toast, duplicate name rendered as text, `window.__xss` undefined. FN-009 office alert re-proven with `countriesID=GB`: request 5396 saved, `email_logs` 18291 subject `(GB)`, To administrators, CC support, admin link — `probes/t13-*` |
 
 **Full suite after T13:** `Tests run: 1491, Failures: 0, Errors: 0, Skipped: 0` (Leader re-run, clean compile 2433 / 1066 / 154). The one product defect found (the misleading toast) is fixed and live-verified. Follow-up outside this spec: `generalMessages.ftl` renders every action message and error with `escape="false"` on every other page (own bugfix spec).
+
+**T14 (post-closure live check, 2026-11-30):** the T13 switch stays scoped. A project section save (success and missing-fields warning) and a superadmin parameters save keep the hidden list and their toasts; only the admin review shell drops it — `probes/t14-*`, 4 / 4 PASS.
