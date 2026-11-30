@@ -284,9 +284,10 @@ SLF4J; no email addresses or request content; arguments null-safe.
 
 ## 14. Performance & Scalability
 
-Two extra native SELECTs per JSON decision (gate and action), one per page. Listing: `partner_requests` holds 5,079
+Two extra native SELECTs per JSON decision (gate and action), and two per admin review page (the action's scope and the
+menu / shell memo — corrected at archive, validation § 8; harmless). Listing: `partner_requests` holds 5,079
 rows locally with an index on `global_unit_id` only (P-34); the admin query uses it and filters the pending flags on
-that unit's rows; the superadmin query scans as today's `findAll()` does, but returns only pending rows. Lock effects
+that unit's rows; the superadmin query scans as today's `findAll()` does, but returns only pending rows **[T10: no superadmin listing remains — § 20]**. Lock effects
 in § 7.3.
 
 ## 15. Backwards Compatibility & Rollout
