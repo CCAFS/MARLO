@@ -48,7 +48,7 @@
     
     [#-- Global Javascript --]
     <script type="text/javascript" src="${baseUrlCdn}/global/js/utils.js?20260928" ></script>
-    <script type="text/javascript" src="${baseUrlCdn}/global/js/global.js?20261106" ></script>
+    <script type="text/javascript" src="${baseUrlCdn}/global/js/global.js?20261201" ></script>
     [#if logged]
       [#-- Pusher app --]
       <script type="text/javascript" src="${baseUrlCdn}/global/js/pusher-app.js?20261112" ></script>
