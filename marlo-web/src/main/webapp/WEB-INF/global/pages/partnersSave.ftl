@@ -1,7 +1,7 @@
 [#ftl]
 [#assign title][@s.text name="marloRequestCreation.pageTitle" /][/#assign]
 [#assign pageLibs = ["jquery", "noty","select2"] /]
-[#assign customJS = ["${baseUrlCdn}/global/js/partnersSave.js?20261120"] /]
+[#assign customJS = ["${baseUrlCdn}/global/js/partnersSave.js?20261201"] /]
 [#assign customCSS = ["${baseUrlCdn}/global/css/partnersSave.css?20261120-1"] /]
 [#assign includeHeader = "false" /]
 [#assign currentSection = "projects" /]
@@ -122,6 +122,8 @@
           [#if fundingSourceID?? && (fundingSourceID != 0)]<a href="[@s.url][@s.param name="fundingSourceID" value=fundingSourceID /][/@s.url]" class="prq-btn prq-btn--ghost">[@s.text name="marloRequestCreation.success.again" /]</a>[/#if]
           <button type="button" class="prq-btn prq-btn--primary" data-prq-close>[@s.text name="marloRequestCreation.success.close" /]</button>
         </div>
+        [#-- Shown by the page script only when the browser refuses to close the page (it was not opened as a popup) --]
+        <p class="prq-success__text" tabindex="-1" data-prq-close-hint hidden>[@s.text name="marloRequestCreation.success.closeTab" /]</p>
       </div>
 
     [/#if]

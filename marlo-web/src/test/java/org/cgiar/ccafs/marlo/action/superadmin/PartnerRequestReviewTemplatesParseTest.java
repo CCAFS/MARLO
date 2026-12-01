@@ -133,4 +133,9 @@ public class PartnerRequestReviewTemplatesParseTest {
   public void theGlobalMessagesTemplateParses() throws IOException {
     assertParses("global/pages/generalMessages.ftl");
   }
+
+  @Test
+  public void theRequestPageParses() throws IOException {
+    assertParses("global/pages/partnersSave.ftl");
+  }
 }
