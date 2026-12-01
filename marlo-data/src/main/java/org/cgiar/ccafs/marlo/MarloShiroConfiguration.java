@@ -103,7 +103,6 @@ public class MarloShiroConfiguration {
       sessionManager.setSessionIdCookieEnabled(true);
       sessionManager.setSessionIdCookie(sessionIdCookie());
       sessionManager.setSessionValidationSchedulerEnabled(true);
-      // sessionManager.setDeleteInvalidSessions(true);
       return sessionManager;
   }
 

@@ -39,5 +39,7 @@
   var centerSession="${(centerSession)!}";
   
   var centerGlobalUnit = ${((centerGlobalUnit)!false)?string};
-  
+
+  var sessionTimeoutMs = 1800000;
+
 </script>
