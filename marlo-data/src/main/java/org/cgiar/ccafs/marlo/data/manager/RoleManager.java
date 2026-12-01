@@ -15,8 +15,10 @@
 package org.cgiar.ccafs.marlo.data.manager;
 
 import org.cgiar.ccafs.marlo.data.model.Role;
+import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -58,6 +60,23 @@ public interface RoleManager {
    * @return a list from Role, empty if no exist records
    */
   public List<Role> findAllByGlobalUnit(long globalUnitId);
+
+  /**
+   * The Global Units a user administers (CHG-PARTUNIT-001 SEC-001), read-only: active user, active membership,
+   * admin area on, and the {@code CRP-Admin} role or the admin edit privilege in that unit.
+   *
+   * @param userId the user identifier.
+   * @return the distinct ids of the administered units, empty when none.
+   */
+  public Set<Long> findAdministeredUnitIds(long userId);
+
+  /**
+   * The users who administer a Global Unit, with a non-blank email, one entry per user (read-only).
+   *
+   * @param unitId the global unit identifier.
+   * @return the administrators, empty when none.
+   */
+  public List<User> findUnitAdministrators(long unitId);
 
   /**
    * Clone role_permissions from template global unit roles to target global unit roles by matching acronym.

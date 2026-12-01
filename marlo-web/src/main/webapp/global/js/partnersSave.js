@@ -67,8 +67,23 @@ function init() {
     }
   }
 
-  // Close button of the success card (the page opens in a popup)
+  // Close button of the success card. The page normally opens as a popup, which the script may close. In a tab the user
+  // opened (a pasted link, a bookmark, a link opened in a new tab) the browser ignores window.close(), so the button
+  // gives way to a note asking the user to close the tab. A popup is unaffected: it closes before the note is checked.
   $page.on('click', '[data-prq-close]', function() {
+    var $button = $(this);
     window.close();
+    setTimeout(function() {
+      if (window.closed) {
+        return;
+      }
+      var $hint = $page.find('[data-prq-close-hint]');
+      if (!$hint.length) {
+        return;
+      }
+      $hint.prop('hidden', false);
+      $button.prop('hidden', true);
+      $hint.trigger('focus');
+    }, 300);
   });
 }

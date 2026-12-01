@@ -25,6 +25,7 @@ import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import org.hibernate.LockMode;
 import org.hibernate.SessionFactory;
 import org.hibernate.query.Query;
 
@@ -73,6 +74,18 @@ public class InstitutionMySQLDAO extends AbstractMarloDAO<Institution, Long> imp
       return null;
     }
     return this.find(id);
+  }
+
+  @Override
+  public List<Institution> findActiveHeadquarteredIn(long locElementId) {
+    // One statement over both tables, no subquery and no DISTINCT: the lock clause of the dialect ("for share") is
+    // appended to the whole statement, so every row read is the latest committed one and is share-locked (P-18, J-15).
+    String hql = "select i from InstitutionLocation l join l.institution i where l.locElement.id = :locElementId"
+      + " and l.headquater = true and i.active = true";
+    Query<Institution> query = this.getSessionFactory().getCurrentSession().createQuery(hql, Institution.class);
+    query.setParameter("locElementId", locElementId);
+    query.setLockMode("i", LockMode.PESSIMISTIC_READ);
+    return query.list();
   }
 
   @Override

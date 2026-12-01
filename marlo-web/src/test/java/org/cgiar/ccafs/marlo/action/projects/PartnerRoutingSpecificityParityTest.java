@@ -40,7 +40,8 @@ import static org.junit.Assert.assertTrue;
  * <li>exactly one migration seeds the key, for the Global Unit types 1 to 4 and guarded by {@code NOT EXISTS};</li>
  * <li>that migration writes no {@code custom_parameters} row;</li>
  * <li>the seeded description holds no apostrophe, since it sits in a single-quoted SQL literal.</li>
- * <li>(T03) the templates: both {@code institutions} menu entries carry the hide condition, the office help keeps the
+ * <li>(T03) the templates: the {@code institutions} entry of the admin menu (the only one since T10 of
+ * CHG-PARTUNIT-001) carries the hide condition, the office help keeps the
  * {@code #requestModal} trigger out of the CLARISA branch, and the request page reads both failure keys.</li>
  * </ul>
  * The expected key is a literal of this test, never read from a file under test. Both {@code APConstants} sources are
@@ -53,7 +54,7 @@ public class PartnerRoutingSpecificityParityTest {
   private static final String[] AP_CONSTANTS = {"src/main/java/org/cgiar/ccafs/marlo/config/APConstants.java",
     "../marlo-data/src/main/java/org/cgiar/ccafs/marlo/config/APConstants.java"};
   private static final Path MIGRATIONS = Paths.get("src/main/resources/database/migrations");
-  private static final Path MENU = Paths.get("src/main/webapp/WEB-INF/global/views/superadmin/menu-superadmin.ftl");
+  private static final Path MENU = Paths.get("src/main/webapp/WEB-INF/crp/views/admin/menu-admin.ftl");
   private static final Path OFFICE = Paths.get("src/main/webapp/WEB-INF/crp/views/projects/projectPartners.ftl");
   private static final Path REQUEST_PAGE = Paths.get("src/main/webapp/WEB-INF/global/pages/partnersSave.ftl");
 
@@ -122,7 +123,7 @@ public class PartnerRoutingSpecificityParityTest {
   }
 
   @Test
-  public void bothInstitutionsMenuEntriesAreHiddenInClarisaMode() throws IOException {
+  public void institutionsMenuEntryIsHiddenInClarisaMode() throws IOException {
     String condition = "&& !action.hasSpecificities('" + KEY + "')";
     int entries = 0;
     for (String line : read(MENU).split("\\r?\\n")) {
@@ -131,7 +132,7 @@ public class PartnerRoutingSpecificityParityTest {
         assertTrue("the institutions entry carries the condition: " + line.trim(), line.contains(condition));
       }
     }
-    assertEquals("the menu defines the institutions entry in both branches", 2, entries);
+    assertEquals("the admin menu defines the institutions entry once", 1, entries);
   }
 
   @Test
