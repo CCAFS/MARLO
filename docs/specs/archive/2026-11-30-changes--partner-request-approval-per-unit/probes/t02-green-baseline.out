@@ -1,0 +1,15 @@
+database: partunit_probe  (the DAO's own queries, run through Hibernate)
+MATCH    any     fixture rows expected [5134, 5135, 5136, 5137, 5138]     baseline []         got [5134, 5135, 5136, 5137, 5138]
+MATCH    u45     fixture rows expected [5134, 5137]                       baseline []         got [5134, 5137]
+MATCH    u47     fixture rows expected [5135, 5138]                       baseline []         got [5135, 5138]
+MATCH    u45_47  fixture rows expected [5134, 5135, 5137, 5138]           baseline []         got [5134, 5135, 5137, 5138]
+MATCH    empty   fixture rows expected []                                 baseline []         got []
+MATCH    any     SQL statements issued: 1 (expected 1)
+MATCH    u45     SQL statements issued: 1 (expected 1)
+MATCH    u47     SQL statements issued: 1 (expected 1)
+MATCH    u45_47  SQL statements issued: 1 (expected 1)
+MATCH    empty   SQL statements issued: 0 (expected 0)
+MATCH    null    SQL statements issued: 0 (expected 0)
+MATCH    null    a null scope throws: error=IllegalArgumentException
+fixture rows created: 8, left behind: 0
+mismatches: 0

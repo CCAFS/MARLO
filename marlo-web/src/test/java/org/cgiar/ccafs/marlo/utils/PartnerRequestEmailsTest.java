@@ -78,7 +78,7 @@ public class PartnerRequestEmailsTest {
     emails.put("newPartner", PartnerRequestEmails.newPartner(unit, CDN, HOSTILE, "req@x.org", HOSTILE, "AC", "NGO",
       "Kenya", "https://acme.org", "Project P1", "https://marlo.test/review?a=1&b=2"));
     emails.put("newOffice", PartnerRequestEmails.newOffice(unit, CDN, HOSTILE, "req@x.org", HOSTILE, "Kenya, Peru",
-      "KE, PE", "P1 - Soil"));
+      "KE, PE", "P1 - Soil", "https://marlo.test/admin/UNIT/marloInstitutions.do"));
     emails.put("partnerAccepted", PartnerRequestEmails.partnerAccepted(unit, CDN, "Ana", HOSTILE, "Acme"));
     emails.put("partnerRejected", PartnerRequestEmails.partnerRejected(unit, CDN, "Ana", "Acme", HOSTILE));
     emails.put("officeAccepted", PartnerRequestEmails.officeAccepted(unit, CDN, "Ana", "Acme", "Kenya, Peru", ""));
@@ -205,12 +205,13 @@ public class PartnerRequestEmailsTest {
       String duplicated = "[" + pair[1] + " - " + pair[1] + "]";
       Email partner = PartnerRequestEmails.newPartner(unit, CDN, "R", "r@x.org", "Acme", "AC", "NGO", "Kenya",
         "https://a.org", "P1", "https://marlo.test/r");
-      Email office = PartnerRequestEmails.newOffice(unit, CDN, "R", "r@x.org", "Acme", "Kenya", "KE", "P1");
+      Email office = PartnerRequestEmails.newOffice(unit, CDN, "R", "r@x.org", "Acme", "Kenya", "KE", "P1",
+        "https://marlo.test/r");
       assertFalse(partner.getSubject(), partner.getSubject().contains(duplicated));
       assertFalse(office.getSubject(), office.getSubject().contains(duplicated));
     }
     Email aiccra = PartnerRequestEmails.newOffice(unit("AICCRA", "aicrra", null), CDN, "R", "r@x.org", "Acme",
-      "Kenya", "KE", "P1");
+      "Kenya", "KE", "P1", "https://marlo.test/r");
     assertEquals("[AICCRA] Add office location (KE) to Acme", aiccra.getSubject());
   }
 
@@ -220,9 +221,11 @@ public class PartnerRequestEmailsTest {
       {"AICCRA", "aicrra", "cluster: C77"}, {"AICCRA", "aiccra3", "cluster: C77"}};
     for (String[] unit : units) {
       Email office = PartnerRequestEmails.newOffice(unit(unit[0], unit[1], null), CDN, "R", "r@x.org", "Acme",
-        "Kenya", "KE", "77");
+        "Kenya", "KE", "77", "https://marlo.test/admin/" + unit[0] + "/marloInstitutions.do");
       assertTrue(unit[1] + ": " + office.getBody(),
         office.getBody().contains("<li>Requested from " + unit[2] + "</li>"));
+      assertTrue(unit[1] + ": " + office.getBody(),
+        office.getBody().contains("href=\"https://marlo.test/admin/" + unit[0] + "/marloInstitutions.do\""));
     }
   }
 

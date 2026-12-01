@@ -192,6 +192,8 @@ public class ProjectDescriptionValidator extends BaseValidator {
       if (!(this.isValidString(project.getProjecInfoPhase(action.getActualPhase()).getStatusJustification())
         && this.wordCount(project.getProjecInfoPhase(action.getActualPhase()).getStatusJustification()) <= 100)) {
         action.addMessage(action.getText("project.statusJustification"));
+        action.addFieldError("input-project.projectInfo.statusJustification",
+          action.getText(InvalidFieldsMessages.EMPTYLIST));
         action.getInvalidFields().put("input-project.projectInfo.statusJustification",
           action.getText(InvalidFieldsMessages.EMPTYLIST));
       }
