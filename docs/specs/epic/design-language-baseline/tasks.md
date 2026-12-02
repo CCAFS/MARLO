@@ -36,7 +36,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T01 — Verification script
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** — · **Review:** `full` — every later task's evidence runs through it
+- **Status:** `[x]` · **Size:** M · **Depends on:** — · **Review:** `full` — every later task's evidence runs through it
 - **Requirements:** NF-001; the script half of AC-001 … AC-013 · **Design:** DD-9 (AC → check table), P-1, P-19
 - **Scope:** create `docs/specs/epic/design-language-baseline/tools/check-baseline.sh` (POSIX shell + `grep`/`awk`;
   no network). One function per AC row of DD-9 that has a script part; each prints `PASS|FAIL <AC> <detail>`; exit
