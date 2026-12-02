@@ -166,7 +166,7 @@ None. The documents carry no credentials, hosts or personal data.
   - **CTA rule.** The CTA cell always holds a selector or attribute (Constitution Step 4); any `file:line` goes in
     Notes. In order: (1) a `name="save"` control in the FTL or an included `buttons-*.ftl` →
     `button[name="save"]`; (2) otherwise a selector for the screen's own main action, found in the FTL (create,
-    submit, generate, send…), its `file:line` in Notes; (3) login → `[name="next"]` (`loginForm.ftl:275`, P-17); (4) the home and AI
+    submit, generate, send…), its `file:line` in Notes; (3) login → `[name="next"]` (`global/pages/loginForm.ftl:275`, P-17); (4) the home and AI
     dashboards → their main action per rule 2. A screen where rules 1–2 find nothing is proposed as Read.
   - **Owner check (JS-10).** Every screen with no save control (P-18 lists the known ones), and
     every screen proposed as Read under the fallback, is listed for the owner at the inventory task's HITL pause
@@ -267,7 +267,7 @@ changes.
 | P-14 | Sticky save bars are defined at `projectPartners.css:818-832` (`.ptn-saveBar`) and `outcomes.css:1976` (`.opi-saveBar`), `.cpi-saveBar` in `projectContributionCrpRedesign.css`; the legacy `.buttons-content` is pinned by `global.js` (timer `:185-187`, `setFixedElement` `:198-204`) | location | lines read (judges A, B) | 572c8578c4 | Runbook step 7 changes (Low) | — |
 | P-15 | The help button once covered Save (A2-2595) and the layer lifts it | location | `marlo-redesign.css:1508-1517` | 572c8578c4 | §12 row changes (Low) | — |
 | P-16 | Shared-layer breakpoints: 767 (`marlo-redesign.css:433,1473,1522`), 992 (`:594`, hamburger `:752`), 1335 (`:603`); page cap 1500 (`:124`). Per-screen breakpoints exist in the namespace stylesheets (e.g. `outcomes.css` 1199/575/480, `dashboard.css` 1250/1100/900/860/768/440, `projectsList.css` 1100/600, `deliverableForm.css` 991/767/600, `partnersSave.css` 520) | data-env | `grep -nE '@media' <file>` (judges A, B) | 572c8578c4 | §9.3 / §8.6 lists change (Low) | — |
-| P-17 | On first view only `#login-step-email` is shown; its action is `[name="next"]` | location | `loginForm.ftl:23` (visible step), `:106,:120,:123` (`hidden`), `:275` `[@s.submit key="login.logIn" name="next" …]` (judges A, B) | 572c8578c4 | Login CTA changes (Low) | — |
+| P-17 | On first view only `#login-step-email` is shown; its action is `[name="next"]` | location | `global/pages/loginForm.ftl:23` (visible step; included by `global/views/login/login.ftl`), `:106,:120,:123` (`hidden`), `:275` `[@s.submit key="login.logIn" name="next" …]` (judges A, B) | 572c8578c4 | Login CTA changes (Low) | — |
 | P-18 | Nine routed screens have no save control: with a form — `synthesis/coasSynthesis.ftl`, `synthesis/outcomeSynthesis.ftl`, `projects/feedbackStatus.ftl`, `summaries/boardSummaries.ftl`; without one — `qualityAssessment/qualityAssessment.ftl`, `admin/marloInstitutions.ftl`, `tip/tipEmbedded.ftl`, `superadmin/marloEmails.ftl`, `superadmin/marloNotifications.ftl`. (`admin/marloUsers.ftl` also has none but is unrouted, P-19) | existence | grep `buttons-…\.ftl\|name="save"` per file → none; grep `<form\|@s\.form` → 4 of 9; membership in the P-19 universe (judges A, B; architect) | 572c8578c4 | DD-2 owner check list changes (High) | — |
 | P-19 | 141 views under `crp/views`, `global/views`, `global/pages` include `header.ftl` and are Struts results; 6 include it but are not routed (incl. `marloUsers.ftl`, two `*_TEMPLATE.ftl`) and 2 are routed without it | data-env | `grep -rl 'global/pages/header\.ftl'` over the three folders, `comm` with result paths from `grep -rhoE "/WEB-INF/(crp\|global)/(views\|pages)/[^<\"]+\.ftl" resources/struts*.xml` → 141 / 6 / 2; the 141 include 5 error pages (`global/pages/error/*`), leaving 136 screens | 572c8578c4 | DD-2 universe changes (High) | — |
 | P-20 | `superadmin/marloInstitutions.ftl` does not exist; the view is `crp/views/admin/marloInstitutions.ftl`; kaizen P7 of `changes--partner-request-approval-per-unit` targets that line | existence | Glob `**/marloInstitutions.ftl` → only `crp/views/admin/`; `docs/ux-ui/design.md:253`; `docs/specs/kaizen/changes--partner-request-approval-per-unit.md:120` | 572c8578c4 | §4.13 row stays (Low) | — |
@@ -285,5 +285,6 @@ changes.
 | Tasks | 11 (10 estimated at design; the §4 inventory was split into T02 / T03 by the rules-document split rule) |
 | LOC (documentation lines added + removed) | ~1,030: `design.md` ~+480/−130 (136-row inventory), runbook ~+220, composition map ~+30, script ~+160, pointers ~+15 |
 | Review rounds | ~20 (rules documents: two rounds per task, per Step 2.4) |
+| LOC cap (owner, 2026-12-02, at T02's gate) | **~2,000** — raised from ~1,030 after the T01 script came in at ~660 lines against ~160 estimated; the tripwire compares against this cap |
 
 Depth check: Standard holds — ten documentation tasks and a script, no code path.

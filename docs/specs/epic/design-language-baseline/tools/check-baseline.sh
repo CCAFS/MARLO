@@ -31,7 +31,8 @@
 #    ### 9.4 holds the WxH viewports (>= 4, desktop and mobile named).
 #  - AC-008 reads tables under ## 4 whose header has Screen, Page mode, Primary CTA: Screen cell holds the view path
 #    in backticks (relative to WEB-INF or to a views folder), Page mode is Operate|Read, CTA is a backticked selector
-#    or the em dash. "### 4.14" must exist. tools/inventory.tsv (T02): path, area, mode, CTA, evidence, note.
+#    or the em dash. "### 4.14" must exist. The CTA presence lookup follows [#include] and [#import] (literal paths,
+#    recursive, shell excluded); save-control detection (DD-2 rule 1) follows [#include] only. tools/inventory.tsv (T02): path, area, mode, CTA, evidence, note.
 #  - AC-009 reads "### 12.1 ... Design Waivers" and "### 12.2 ... Retired clause IDs".
 #  - AC-010 clause IDs: [1-9][0-9]?-[0-9][0-9], plain text, first token after a list marker or first table cell.
 #  - AC-011 the runbook cites clause IDs in backticks (`7-05`) or as §7-05.
@@ -373,15 +374,22 @@ universe() {
   grep -rhoE '/WEB-INF/(crp|global)/(views|pages)/[^<"]+\.ftl' "$RES" --include='struts*.xml' | sed 's#^/WEB-INF/##' | sort -u > "$T/routed"
   comm -12 "$T/incl" "$T/routed" | grep -Ev '^global/pages/error/(401|403|404|500|privatePage)\.ftl$' > "$T/universe"
 }
-build_clo() { # one pass: $T/clo.map = "<screen>\t<file>" for every screen and the non-shell FTL it includes (depth-unbounded)
+build_clo() { # one pass: $T/clo.map = "<screen>\t<file>" for every screen and the non-shell FTL it includes (depth-unbounded);
+              # $T/cta.map = the same closure also following literal [#import "..."] paths (CTA presence lookup only)
   [ -f "$T/clo.map" ] && return
-  ( cd "$WEBINF" && grep -rEoH --include='*.ftl' '(\[|<)#include +"[^"]+"' crp global 2>/dev/null ) | WI="$WEBINF" awk -F'"' '
-    { from = $0; sub(/:.*/, "", from); inc = $2
+  ( cd "$WEBINF" && grep -rEoH --include='*.ftl' '(\[|<)#(include|import) +"[^"]+"' crp global 2>/dev/null ) | WI="$WEBINF" awk -F'"' '
+    { from = $0; sub(/:.*/, "", from); inc = $2; kind = ($0 ~ /#import/) ? "import" : "include"
       if (inc ~ /\$/) next
       if (inc ~ /^\/WEB-INF\//) inc = substr(inc, 10); else if (inc ~ /^\//) next
       else { d = from; sub(/[^\/]*$/, "", d); inc = d inc }
       while (inc ~ /[^\/.]+\/\.\.\//) sub(/[^\/.]+\/\.\.\//, "", inc)
-      print from "\t" inc }' > "$T/inc.map"
+      print from "\t" inc "\t" kind }' > "$T/edges.map"
+  awk -F'\t' '$3 == "include" { print $1 "\t" $2 }' "$T/edges.map" > "$T/inc.map"
+  awk -F'\t' '{ print $1 "\t" $2 }' "$T/edges.map" > "$T/all.map"
+  walk_clo "$T/inc.map" > "$T/clo.map"
+  walk_clo "$T/all.map" > "$T/cta.map"
+}
+walk_clo() { # EDGES-FILE -> "<screen>\t<file>" for every universe screen and every non-shell file reachable through the edges
   UNI="$T/universe" awk -F'\t' '
     BEGIN { n = split("header footer footer-info main-menu superadmin-menu timeline-phases breadcrumb generalMessages guide-button", sh, " ")
             for (i = 1; i <= n; i++) shell["global/pages/" sh[i] ".ftl"] = 1
@@ -389,7 +397,7 @@ build_clo() { # one pass: $T/clo.map = "<screen>\t<file>" for every screen and t
     { inc[$1] = inc[$1] "\n" $2 }
     END { for (k = 1; k <= nu; k++) { delete seen; qn = 1; qi = 1; q[1] = U[k]
             while (qi <= qn) { c = q[qi++]; if (seen[c]++) continue; print U[k] "\t" c
-              m = split(inc[c], arr, "\n"); for (j = 2; j <= m; j++) if (!(arr[j] in shell)) q[++qn] = arr[j] } } }' "$T/inc.map" > "$T/clo.map"
+              m = split(inc[c], arr, "\n"); for (j = 2; j <= m; j++) if (!(arr[j] in shell)) q[++qn] = arr[j] } } }' "$1"
 }
 closure() { # view path (relative to WEB-INF) -> concatenated source of the view and its non-shell includes in $T/clo
   build_clo; mkdir -p "$T/cc"; key=$T/cc/$(printf '%s' "$1" | tr '/' '_')
@@ -398,16 +406,23 @@ closure() { # view path (relative to WEB-INF) -> concatenated source of the view
   fi
   cp "$key" "$T/clo"
 }
-cta_missing() { # SELECTOR -> prints each selector component not found in $T/clo
+closure_cta() { # same as closure(), over the include + import closure, into $T/cloc (CTA presence lookup only, never save detection)
+  build_clo; mkdir -p "$T/cc2"; key=$T/cc2/$(printf '%s' "$1" | tr '/' '_')
+  if [ ! -f "$key" ]; then
+    awk -F'\t' -v u="$1" -v w="$WEBINF" '$1 == u { print w "/" $2 }' "$T/cta.map" | while IFS= read -r f; do [ -f "$f" ] && cat "$f"; done > "$key"
+  fi
+  cp "$key" "$T/cloc"
+}
+cta_missing() { # SELECTOR -> prints each selector component not found in $T/cloc (include + import closure)
   sel=$1
   nob=$(printf '%s' "$sel" | sed 's/\[[^]]*\]//g')
-  printf '%s' "$nob" | grep -oE '#[A-Za-z0-9_-]+' | sed 's/^#//' | while IFS= read -r v; do e=$(printf '%s' "$v" | esc); grep -Eq "id=[\"']?$e([^A-Za-z0-9_-]|\$)" "$T/clo" || echo "#$v"; done
-  printf '%s' "$nob" | grep -oE '\.[A-Za-z0-9_-]+' | sed 's/^\.//' | while IFS= read -r v; do e=$(printf '%s' "$v" | esc); grep -Eq "(^|[^A-Za-z0-9_-])$e([^A-Za-z0-9_-]|\$)" "$T/clo" || echo ".$v"; done
+  printf '%s' "$nob" | grep -oE '#[A-Za-z0-9_-]+' | sed 's/^#//' | while IFS= read -r v; do e=$(printf '%s' "$v" | esc); grep -Eq "id=[\"']?$e([^A-Za-z0-9_-]|\$)" "$T/cloc" || echo "#$v"; done
+  printf '%s' "$nob" | grep -oE '\.[A-Za-z0-9_-]+' | sed 's/^\.//' | while IFS= read -r v; do e=$(printf '%s' "$v" | esc); grep -Eq "(^|[^A-Za-z0-9_-])$e([^A-Za-z0-9_-]|\$)" "$T/cloc" || echo ".$v"; done
   printf '%s' "$sel" | grep -oE '\[[^]]+\]' | while IFS= read -r a; do
     a=${a#[}; a=${a%]}; k=${a%%=*}; k=${k%[~^|\$*]}
     case "$a" in *=*) v=${a#*=}; v=$(printf '%s' "$v" | tr -d "\"'"); ek=$(printf '%s' "$k" | esc); ev=$(printf '%s' "$v" | esc)
-                      grep -Eq "$ek=[\"']?$ev([^A-Za-z0-9_-]|\$)" "$T/clo" || echo "[$a]";;
-              *) ek=$(printf '%s' "$k" | esc); grep -Eq "(^|[^A-Za-z0-9_-])$ek([^A-Za-z0-9_-]|=|\$)" "$T/clo" || echo "[$a]";; esac
+                      grep -Eq "$ek=[\"']?$ev([^A-Za-z0-9_-]|\$)" "$T/cloc" || echo "[$a]";;
+              *) ek=$(printf '%s' "$k" | esc); grep -Eq "(^|[^A-Za-z0-9_-])$ek([^A-Za-z0-9_-]|=|\$)" "$T/cloc" || echo "[$a]";; esac
   done
 }
 normalize() { # SRC-LABEL , input rows "path<TAB>mode<TAB>cta" -> "ROW<TAB>U<TAB>mode<TAB>cta" or "ERR<TAB>msg"
@@ -427,7 +442,7 @@ check_rows() { # reads "ROW U mode cta" lines; applies the DD-2 / AC-008 row rul
     case "$cta" in ''|'—'|'-') echo "$u: Operate row has no CTA selector"; continue;; esac
     sel=$(printf '%s' "$cta" | sed 's/^`\(.*\)`$/\1/')
     case "$sel" in *\`*|*.ftl:*|*' '*[0-9]) echo "$u: CTA cell must hold one selector only (file:line goes in Notes): $cta"; continue;; esac
-    closure "$u"
+    closure "$u"; closure_cta "$u"
     if grep -q 'name="save"' "$T/clo"; then
       [ "$sel" = 'button[name="save"]' ] || echo "$u: screen has a save control, CTA must be button[name=\"save\"], found $sel"
     fi

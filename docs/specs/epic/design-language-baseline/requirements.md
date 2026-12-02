@@ -79,9 +79,10 @@ CTA, there is no *Design Waivers* list, no clause carries a stable ID, and no vi
 
 - **DLB-FN-011 — Page mode per screen.** §4 Screen Inventory MUST list every routed screen (the derivation rule of
   `design.md` DD-2), drop entries for files that do not exist, and become a table with one row per screen and a page
-  mode per row: Operate for forms, lists, the home dashboard, admin, superadmin and login; Read for the Power BI
-  page, glossary and legal information; no Persuade or Experience rows (owner decision Q-7). The help guide is a
-  floating panel, not a screen, so it has no row (`design.md` DD-2).
+  mode per row: Operate for forms, lists, admin, superadmin and login; the home dashboard is Operate only if it has
+  an action of its own (`design.md` DD-2 rule 4), otherwise Read; Read for the Power BI page, glossary and legal
+  information; no Persuade or Experience rows (owner decision Q-7; home dashboard amended at execute, 2026-12-02).
+  The help guide is a floating panel, not a screen, so it has no row (`design.md` DD-2).
 - **DLB-FN-012 — Primary CTA per Operate screen.** Every Operate row MUST carry a `Primary CTA` selector or
   attribute naming its main action: `button[name="save"]` on every screen with a save control; on an Operate screen
   without one, a selector for the action the owner confirmed at the inventory pause (`design.md` DD-2). An Operate
@@ -232,6 +233,13 @@ CTA, there is no *Design Waivers* list, no clause carries a stable ID, and no vi
 - 2026-12-02 — **Judgment Day round 2 corrections approved by the owner ("1").** — R1-1 to R1-4 and the round-1
   re-judgment warnings are applied. Owner decision taken with it: the 5 routed error pages are excluded from the §4
   inventory (not work screens, no action), so the universe is 136 screens.
+- 2026-12-02 — **Execute-time amendment of FN-011: the home dashboard follows DD-2 rule 4.** — Owner ("sigue con lo
+  recomendado", T02 pause). `crp/views/home/dashboard.ftl` has no action of its own: its only control is the
+  navigation button `#scheduleJump` (`dashboard.ftl:263`). FN-011 named it Operate while FN-012 and DD-2 make such a
+  screen Read; the clause now defers to DD-2 rule 4, and the home dashboard is Read in §4. Closure sweep: forward —
+  "home dashboard" appears elsewhere only in `proposal.md` Q-7 (historical record of the approved proposal, not
+  edited); backward — FN-011 is cited by `tasks.md` §9 (row FN-011/AC-008, unaffected) and AC-008 (mode set
+  {Operate, Read}, unaffected).
 - 2026-12-02 — **Page modes: Operate by default, Read for BI, glossary and legal information; no Persuade.** — MARLO has no marketing
   surface; the Operate first-visit check catches defects MARLO has shipped (A2-2595, the help button covering
   Save). The Power BI page has no action of its own, so as Operate it would read `Unevaluated` forever.

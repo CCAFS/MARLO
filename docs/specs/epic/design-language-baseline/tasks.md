@@ -55,7 +55,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T02 — Derive the §4 universe and settle CTAs with the owner
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** T01 · **Review:** `full`
+- **Status:** `[x]` · **Size:** M · **Depends on:** T01 · **Review:** `full`
 - **Requirements:** FN-011, FN-012; AC-008 · **Design:** DD-2 (universe, mode rule, CTA rule, owner check), P-17 …
   P-19, P-21; judgment info rows 1–2
 - **Scope:** first step — record the bridge Step 0 as `vendored (4.11.0, verified | modified: <n> files: …)` after

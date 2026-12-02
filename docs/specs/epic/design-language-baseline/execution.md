@@ -134,3 +134,101 @@ FAIL AC-001 6 sub-check(s) failed
   - Review rounds: 2 / ~20.
   - Tripwire not crossed.
 - **Gate:** gated mode — waiting for the owner.
+
+### EPIC-DLB-T02 — Derive the §4 universe and settle CTAs with the owner — PASS (attempt 1)
+
+- **Bridge Step 0 record:** `vendored (4.11.0, modified: 1 files: scripts/bin/darwin-arm64/impeccable)`.
+  - Copy `/Users/ktanaka/.claude/skills/impeccable`; Home `/Users/ktanaka`.
+  - Hash method: `shasum -a 256` over the 63 paths of the `UPSTREAM.md` checksum block. `SKILL.md` was hashed with the
+    bridge's reference `node -e` command, which strips the `metadata:` block. All 63 match. The only unlisted file
+    (beyond `LICENSE`, `NOTICE`, `UPSTREAM.md`) is the engine binary.
+  - Engine probe: `~/.claude/skills/impeccable/scripts/bin/darwin-arm64/impeccable engine-probe` → `impeccable-engine
+    0.1.18`, exit 0 → `ready (location 2, engine 0.1.18)`. `scripts/VERSION` says 0.1.30 (environment finding, as
+    design.md's header predicts).
+  - Second copy `/Users/ktanaka/.agents/skills/impeccable`: not selected, not hashed.
+- **Attempt 1** (2026-12-02) — Implementer `sonnet`, effort `high`.
+  - Skills: none assigned; same deviation as T01, because this task writes a TSV worksheet.
+  - Files: `docs/specs/epic/design-language-baseline/tools/inventory.tsv` (new, 136 data rows + header).
+  - Counts: 111 Operate `button[name="save"]`; 15 Operate with another CTA; 10 Read (3 by decision, 7 by fallback).
+  - Implementer verification:
+    - `comm -3` of the worksheet paths against the script universe → 0 lines.
+    - AC-008 (uncapped copy): only `ok worksheet 136 screens compared` among the worksheet lines.
+    - Falsifiers: dropping `deliverableList.ftl` → `screen missing from the worksheet`; a bad CTA `.no-such-class` →
+      worksheet BAD; `.addButton` on a save screen → BAD.
+  - Evidence re-run (Leader inline):
+    - `wc -l` = 137; every row has 6 fields.
+    - Mode/CTA counts reproduced.
+    - Uncapped AC-008 → `ok worksheet 136 screens compared`, no worksheet BAD line.
+    - Dropping the `projectsList.ftl` row → `BAD screen missing from the worksheet: crp/views/projects/projectsList.ftl`.
+    - Result: **VERIFIED**.
+  - Waiting for the owner's per-row decisions (DD-2 owner check); the Reviewer runs after them.
+- **Owner decisions at the DD-2 owner check** (2026-12-02, "sigue con lo recomendado"):
+  - Accepted as proposed: rows 1–5, 7–10, 12, 23–25 of the owner list. `ai/aiDashboard.ftl` stays Operate with
+    `button[name="save"]`: the save button renders (`buttons-projects.ftl:46`) and the page JS looks it up
+    (`aiDashboard.ftl:152`).
+  - #11 `crp/views/home/dashboard.ftl` → **Read**. Its only control, `#scheduleJump`, is navigation. Execute-time spec
+    edit: `requirements.md` FN-011 now defers to DD-2 rule 4 for the home dashboard. Decision Log entry written,
+    including the closure sweep.
+  - #6 `crp/views/admin/marloInstitutions.ftl` → **Operate `[data-prq-action="accept"]`**, the row-level accept the user
+    sees, instead of the dialog's `[data-prq-confirm]`. It is rendered only while requests are pending (note). It is
+    rendered through `[#import]` (`reviewBody.ftl:5` → `institutionRequestMacro.ftl`), so the owner approved
+    extending `check-baseline.sh`'s CTA lookup to follow `[#import]` (a change to the T01 artifact, reviewed under
+    T02).
+  - #13–22 list screens: use a selector unique to the "Add" control within each view where one exists; otherwise keep
+    the class and say so. Notes record that the Add controls render only with `canEdit`.
+  - Execute-time spec edit: `design.md` DD-2 rule 3 and P-17 now cite `global/pages/loginForm.ftl` (included by
+    `global/views/login/login.ftl:17`). This is a path clarification; the meaning is unchanged. Closure sweep:
+    `loginForm` appears elsewhere only in `judgment.md` (a historical review record, not edited) and the worksheet
+    (already full path).
+- **Continuation 1** (Implementer `sonnet`, effort `high`) applied the owner decisions.
+  - `check-baseline.sh`: `build_clo` splits the edges into `inc.map` (includes only) and `all.map` (includes and imports);
+    `walk_clo` is shared; `closure_cta` feeds only `cta_missing`; save detection stays on the include closure. FORMAT
+    CONTRACT AC-008 line updated.
+  - Save-control set before and after: identical, 111 screens.
+  - `projectInnovationList.ftl` CTA narrowed to `.dlv-toolbar__end .dlv-btn--primary` (the old one also matched the
+    empty-state link, l.187). Two rows are kept and noted as not unique: `projectContributionsCrpList.ftl` (l.328 and
+    l.380, identical blocks under exclusive conditions) and `studiesList.ftl` (two Add links, l.34–35).
+  - Falsifiers: `[data-prq-nosuch]` → BAD; with imports disabled `[data-prq-action="accept"]` → BAD;
+    `.addButtonNoSuch` → BAD.
+  - Leader edit: replaced 19 stale "Proposed, owner to confirm" note fragments with "Owner decided 2026-12-02".
+- Evidence re-run (Leader inline): uncapped AC-008 → only `ok worksheet 136 screens compared`; full-run verdicts equal
+  to T01's red run; the HEAD (pre-change) script → `BAD worksheet crp/views/admin/marloInstitutions.ftl: CTA
+  [data-prq-action="accept"] not found…`, which proves the import path → **VERIFIED**.
+- **Final counts (corrected):** 136 rows — 111 Operate `button[name="save"]`, 15 Operate with another CTA, 10 Read.
+  The Reviewer brief said 16/9 by mistake; the worksheet is right.
+- Reviewer (`opus`): **PASS**.
+  - Checked: shape; no Operate `—`; no `file:line` in a CTA cell; owner decisions match the rows.
+  - Evidence verified at source for 26 rows: all 25 owner-list rows and a cross-area sample of save rows.
+  - The import extension stays within the owner approval and the check can still fail.
+  - The FN-011 edit sits within the approved meaning (FN-012 and Q-7 already said that a screen with no action of
+    its own is Read), so it is not a Pivot. The DD-2/P-17 edit is a path clarification.
+  - ADVISORY:
+    1. Correct the 16/9 counts to 15/10 (done above).
+    2. Following `[#import]` weakens the presence check for generic class names, which can be found in a library the
+       screen never renders.
+    3. The two non-unique rows resolve to the first match at runtime. Carry this into the §4 Notes (T03).
+    4. Two notes say "Owner decided" without a date.
+    5. The new header line of the script is about 150 chars.
+- **Final status:** PASS. Requirements covered: FN-011 and FN-012 (worksheet half); the AC-008 worksheet checks.
+- **Decisions made (execute-time spec edits):**
+  - `requirements.md` FN-011 and its Decision Log entry.
+  - `design.md` DD-2 rule 3 and P-17 path.
+  - Script CTA lookup follows `[#import]` (owner-approved).
+- **Forward pointers:**
+  - T03: copy the worksheet rows as they stand. Carry the not-unique notes (`projectContributionsCrpList`,
+    `studiesList`), the canEdit notes and the `marloInstitutions` "pending requests" note into §4 Notes.
+  - T03: the kaizen P7 note on `admin/marloInstitutions.ftl`.
+  - Next Reviewer brief: carry the FN-011 and DD-2/P-17 edits once more as named conformance checks.
+- **spawns:**
+  - Implementer: 38 calls, 159,756 tokens, ended partial (owner pause).
+  - Implementer: 19 calls, 140,114 tokens, ended complete.
+  - Reviewer: 29 calls, 94,141 tokens, ended complete (PASS).
+- **continuations:** 1 (apply the owner decisions; not a rework).
+- **Running totals vs budget (design.md §18):**
+  - Tasks: 2 / 11.
+  - LOC: ~820 (script ~660, worksheet 137, spec edits ~20) / ~1,030.
+  - Review rounds: 3 / ~20.
+  - Tripwire not crossed, but LOC is at about 80% after 2 of 11 tasks; the owner was warned at T01.
+- **Gate:** gated mode — waiting for the owner.
+- **Owner gate (T02, 2026-12-02):** commit approved, and the LOC cap was raised to ~2,000 ("tope 2000 líneas"). The
+  execute-time spec edit adds a row to `design.md` §18. The tripwire now compares against ~2,000 LOC.
