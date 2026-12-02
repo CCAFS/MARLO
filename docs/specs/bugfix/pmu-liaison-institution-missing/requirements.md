@@ -245,7 +245,7 @@ it.
   properly, that spec should subdivide §3 per screen following `docs/specs/domain/feedback/requirements.md`, and
   cite this bugfix.
 - 2026-09-02 — `docs/specs/domain/admin/` holds only `agent-context.md` — Deliberate deviation from the CLAUDE.md
-  rule that every spec folder must contain `requirements.md`, `design.md` and `task.md`. Rationale: the durable
+  rule that every spec folder must contain `requirements.md`, `design.md` and `tasks.md`. Rationale: the durable
   knowledge produced by this incident is operational, which is what the agent-context is for, and the Mandatory
   Agent-Context Rule looks it up at exactly that path. Four of the seven existing domain folders — `activities`,
   `bi`, `funding-sources`, `parameters` — already hold only an agent-context, so this follows established practice.

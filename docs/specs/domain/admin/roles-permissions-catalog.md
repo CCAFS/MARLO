@@ -818,7 +818,7 @@ Java, 41 in FTL — and only one of the 42 FTL call sites passes anything else.
 This section records the technical validation of the catalog: every claim in §3 was turned into an assertion and
 evaluated against the database. It closes the acceptance criterion *"Permissions are verified against the current
 system configuration to ensure accuracy"*. The remaining criterion — *"All roles are validated with system owners"*
-— is a human review, tracked as `task.md` T10.
+— is a human review, tracked as `tasks.md` T10.
 
 ### 13.1 Static assertions — 43 / 43 passed
 
@@ -896,7 +896,7 @@ done about it:
 | Runtime rows for 9 roles | No users hold them on either AICCRA global unit, so `getPermissions` emits nothing | Nothing to do — the static grant sets were asserted instead (§13.1) |
 | Node-grant cascade (`base` implies `base:field`) | Shiro evaluation happens in the running application | Confirmed by code reading (`BaseAction.java:6348`); a UI walkthrough would confirm behaviourally |
 | Whether a grant is checked by **any** code path | Invisible to a data audit — the string can drift away from the string the code tests | **Closed by §13.6**, which is what produced §11.15: 67 of 195 grants imply no code check |
-| Role purposes and intent | Not derivable from data at all | PMU / QA review (`task.md` T10) |
+| Role purposes and intent | Not derivable from data at all | PMU / QA review (`tasks.md` T10) |
 | Whether each finding should be acted on | A judgement call, not a fact | Triaged in `proposed-backlog.md`; decisions listed there |
 
 A snapshot is still a point in time: any role or permission change after 2026-09-01 invalidates the counts, which
@@ -905,7 +905,7 @@ is what §13.5 is for.
 ### 13.5 Re-runnable assertion suite (SQL)
 
 The checks below were executed against `aiccradb1` on 2026-09-01 and all returned `PASS`. They need only the
-`mysql` client, so whoever holds production access can close `task.md` T11 by running them there. Set `@gu` to the
+`mysql` client, so whoever holds production access can close `tasks.md` T11 by running them there. Set `@gu` to the
 global unit under review.
 
 ```sql

@@ -151,7 +151,7 @@ carries no configuration detail, so it is safe for end users.
   anyway, so the fix does not depend on that ordering.
 - **Q-002 — Who re-enables `crp_bi_module_active` on FSRP, and when?** The code fix is invisible on FSRP until the
   flag returns to `true`, because the menu item stays hidden. Needs Kenji / Laura to action it after deployment.
-  Tracked as an operational step in `task.md`, not a code change.
+  Tracked as an operational step in `tasks.md`, not a code change.
 
 ## 9. Scope Addition — A2-2428 and feedback.do (2026-08-24)
 

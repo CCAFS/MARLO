@@ -14,7 +14,7 @@ Use it to orient quickly, then inspect the actual source files for the target ro
 - Terminology: the `Project` entity is shown under each program's own label (*Project*, *Cluster*, *Technical
   Implementation Team*…), chosen by the Global Unit's `crp_custom_file`. Read `REPO_IDENTITY.md` at the root when it
   exists, then `docs/glossary.md`; never assume one program's label in code, data or specs
-- Formal spec: `docs/specs/domain/projects/requirements.md`, `design.md`, `task.md`
+- Formal spec: `docs/specs/domain/projects/requirements.md`, `design.md`, `tasks.md`
 
 ## Non-Negotiable Rules
 
@@ -57,7 +57,7 @@ Use it to orient quickly, then inspect the actual source files for the target ro
 - Routing changes: `reports/ai-context/struts-critical-routing-catalog.md`
 - Manager save/delete changes: `reports/ai-context/persistence-replication-managerimpl.md`
 - Expandable block CRUD issues: `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`
-- Broad or architectural Projects work: `docs/specs/domain/projects/requirements.md`, `design.md`, `task.md`
+- Broad or architectural Projects work: `docs/specs/domain/projects/requirements.md`, `design.md`, `tasks.md`
 
 ## Verification Shortlist
 

@@ -195,6 +195,6 @@ trace as a possible error surface on misconfigured instances.
 - **R-002 — The flag re-enable is outside the PR.** If nobody sets `crp_bi_module_active=true` on FSRP, the ticket
   closes with no user-visible change on the instance it was raised against.
 - **R-003 — No automated test coverage.** MARLO has no FTL or JS test infrastructure, and the BI module has no tests.
-  Verification is manual only (§ Testing Plan in `task.md`). A regression here would not be caught by CI.
+  Verification is manual only (§ Testing Plan in `tasks.md`). A regression here would not be caught by CI.
 - **R-004 — Unfiltered `findAll()` remains.** Deferred to a separate ticket; it becomes a real exposure only if a
   future deployment shares one database across global units.
