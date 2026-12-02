@@ -146,6 +146,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.struts2.ServletActionContext;
 import org.apache.struts2.dispatcher.Parameter;
 import org.apache.struts2.interceptor.ServletRequestAware;
+import org.apache.shiro.SecurityUtils;
 import org.apache.struts2.interceptor.SessionAware;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -5724,6 +5725,14 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
 
   public Map<String, Object> getSession() {
     return this.session;
+  }
+
+  public long getSessionTimeoutMs() {
+    try {
+      return SecurityUtils.getSubject().getSession().getTimeout();
+    } catch (Exception e) {
+      return 7200000L;
+    }
   }
 
   /**

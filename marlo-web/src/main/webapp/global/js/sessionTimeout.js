@@ -4,7 +4,7 @@
   }
 
   var WARNING_BEFORE_MS = 5 * 60 * 1000;
-  var timeout = (typeof sessionTimeoutMs !== 'undefined') ? sessionTimeoutMs : 1800000;
+  var timeout = (typeof sessionTimeoutMs !== 'undefined') ? sessionTimeoutMs : 7200000;
   var warningAt = timeout - WARNING_BEFORE_MS;
   var warningTimer, logoutTimer;
   var modalShown = false;
@@ -36,15 +36,15 @@
       '<div class="modal-dialog" role="document">' +
         '<div class="modal-content">' +
           '<div class="sto-head">' +
-            '<h4 class="sto-title">Session Expiring</h4>' +
+            '<h4 class="sto-title">' + (typeof i18nSessionExpiring !== 'undefined' && i18nSessionExpiring ? i18nSessionExpiring : 'Session Expiring') + '</h4>' +
           '</div>' +
           '<div class="sto-body">' +
-            '<p>Your session will expire in <strong class="sto-countdown"><span id="sessionCountdown"></span></strong> due to inactivity.</p>' +
-            '<p>Any unsaved changes will be lost.</p>' +
+            '<p id="sessionExpireMsg"></p>' +
+            '<p>' + (typeof i18nSessionUnsavedChanges !== 'undefined' && i18nSessionUnsavedChanges ? i18nSessionUnsavedChanges : 'Any unsaved changes will be lost.') + '</p>' +
           '</div>' +
           '<div class="sto-foot">' +
-            '<button type="button" class="sto-btn sto-btn--ghost" id="sessionLogoutBtn">Logout</button>' +
-            '<button type="button" class="sto-btn sto-btn--primary" id="sessionExtendBtn">Extend Session</button>' +
+            '<button type="button" class="sto-btn sto-btn--ghost" id="sessionLogoutBtn">' + (typeof i18nLogout !== 'undefined' && i18nLogout ? i18nLogout : 'Logout') + '</button>' +
+            '<button type="button" class="sto-btn sto-btn--primary" id="sessionExtendBtn">' + (typeof i18nExtendSession !== 'undefined' && i18nExtendSession ? i18nExtendSession : 'Extend Session') + '</button>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -102,7 +102,11 @@
   function updateCountdownDisplay(seconds) {
     var min = Math.floor(seconds / 60);
     var sec = seconds % 60;
-    $('#sessionCountdown').text(min + ':' + (sec < 10 ? '0' : '') + sec);
+    var time = '<strong class="sto-countdown">' + min + ':' + (sec < 10 ? '0' : '') + sec + '</strong>';
+    var msgTemplate = (typeof i18nSessionExpireMessage !== 'undefined' && i18nSessionExpireMessage)
+      ? i18nSessionExpireMessage
+      : 'Your session will expire in {0} due to inactivity.';
+    $('#sessionExpireMsg').html(msgTemplate.replace('{0}', time));
   }
 
   function extendSession() {

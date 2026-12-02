@@ -40,6 +40,12 @@
   
   var centerGlobalUnit = ${((centerGlobalUnit)!false)?string};
 
-  var sessionTimeoutMs = 1800000;
+  var sessionTimeoutMs = ${(sessionTimeoutMs)!7200000};
+
+  var i18nSessionExpiring = "${(getText('session.timeout.title'))!}";
+  var i18nSessionExpireMessage = "${(getText('session.timeout.message'))!}";
+  var i18nSessionUnsavedChanges = "${(getText('session.timeout.unsavedChanges'))!}";
+  var i18nLogout = "${(getText('session.timeout.logout'))!}";
+  var i18nExtendSession = "${(getText('session.timeout.extendSession'))!}";
 
 </script>
