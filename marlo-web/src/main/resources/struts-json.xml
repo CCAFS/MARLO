@@ -21,6 +21,11 @@
 			<interceptor name="superAdminValidation"
 				class="org.cgiar.ccafs.marlo.interceptor.superadmin.SuperAdminInterceptor" />
 
+			<!-- answers 403 when the session user is neither a superadmin nor the administrator of any Global Unit
+				(CHG-PARTUNIT-001): the coarse gate of the partner request review routes -->
+			<interceptor name="partnerRequestReviewer"
+				class="org.cgiar.ccafs.marlo.interceptor.admin.PartnerRequestReviewerInterceptor" />
+
 			<!-- answering 404 when the phaseID does not belong to the session Global Unit (A2-2606) -->
 			<interceptor name="validPhase"
 				class="org.cgiar.ccafs.marlo.interceptor.ValidPhaseInterceptor" />
@@ -916,17 +921,31 @@
 
 		<action name="rejectPartnerRequest"
 			class="org.cgiar.ccafs.marlo.action.json.superadmin.RejectPartnerRequestAction">
+			<interceptor-ref name="logErrorStatus" />
+			<interceptor-ref name="requireUser" />
+			<interceptor-ref name="validPhase" />
+			<interceptor-ref name="partnerRequestReviewer" />
+			<interceptor-ref name="defaultStack" />
+			<interceptor-ref name="SecurityControl" />
 			<result type="json">
 				<param name="noCache">true</param>
 				<param name="excludeNullProperties">true</param>
+				<param name="includeProperties">success,outcome</param>
 			</result>
 		</action>
 
 		<action name="editPartnerRequest"
 			class="org.cgiar.ccafs.marlo.action.json.superadmin.EditPartnerRequestAction">
+			<interceptor-ref name="logErrorStatus" />
+			<interceptor-ref name="requireUser" />
+			<interceptor-ref name="validPhase" />
+			<interceptor-ref name="partnerRequestReviewer" />
+			<interceptor-ref name="defaultStack" />
+			<interceptor-ref name="SecurityControl" />
 			<result type="json">
 				<param name="noCache">true</param>
 				<param name="excludeNullProperties">true</param>
+				<param name="includeProperties">success,outcome</param>
 			</result>
 		</action>
 
@@ -1326,20 +1345,32 @@
 
 		<action name="acceptOfficesRequest" method="addCountryOffices"
 			class="org.cgiar.ccafs.marlo.action.superadmin.PartnerRequestAction">
+			<interceptor-ref name="logErrorStatus" />
+			<interceptor-ref name="requireUser" />
+			<interceptor-ref name="validPhase" />
+			<interceptor-ref name="partnerRequestReviewer" />
+			<interceptor-ref name="defaultStack" />
+			<interceptor-ref name="SecurityControl" />
 			<result type="json">
 				<param name="noCache">true</param>
 				<param name="excludeNullProperties">true</param>
-				<param name="includeProperties">success</param>
+				<param name="includeProperties">success,outcome,outcomes.*</param>
 			</result>
 		</action>
 
 		<action name="rejectOfficesRequest"
 			method="rejectCountryOffices"
 			class="org.cgiar.ccafs.marlo.action.superadmin.PartnerRequestAction">
+			<interceptor-ref name="logErrorStatus" />
+			<interceptor-ref name="requireUser" />
+			<interceptor-ref name="validPhase" />
+			<interceptor-ref name="partnerRequestReviewer" />
+			<interceptor-ref name="defaultStack" />
+			<interceptor-ref name="SecurityControl" />
 			<result type="json">
 				<param name="noCache">true</param>
 				<param name="excludeNullProperties">true</param>
-				<param name="includeProperties">success</param>
+				<param name="includeProperties">success,outcome,outcomes.*</param>
 			</result>
 		</action>
 
