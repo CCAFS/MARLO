@@ -1,0 +1,36 @@
+{
+ "p45_accept": 5286,
+ "p45_reject": 5288,
+ "p45_edit": 5290,
+ "p45_dup": 5292,
+ "p45_html": 5294,
+ "p47_a": 5318,
+ "p47_b": 5298,
+ "p47_c": 5300,
+ "p_nounit": 5302,
+ "inst_dup": 11956,
+ "inst_html": 11957,
+ "inst_dup_lc": null,
+ "h_acc": 11958,
+ "h_rej": 11959,
+ "h_mix1": 11960,
+ "h_mix2": 11961,
+ "o_acc": [
+  5303,
+  5304
+ ],
+ "o_rej": [
+  5305,
+  5306
+ ],
+ "o_mix1": [
+  5307,
+  5308
+ ],
+ "o_mix2": [
+  5309,
+  5319
+ ],
+ "p47_a_used_by_falsifier": 5296,
+ "o_mix2_used_by_falsifier": 5310
+}

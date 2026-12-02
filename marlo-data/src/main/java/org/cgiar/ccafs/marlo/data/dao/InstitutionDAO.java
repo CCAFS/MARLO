@@ -61,6 +61,17 @@ public interface InstitutionDAO {
   public Institution findActive(long id);
 
   /**
+   * The active institutions that have a headquarters in the given country, read with a shared lock on the latest
+   * committed rows (the duplicate guard of the partner request accept, design 7.3). An institution with several
+   * headquarters rows in the country is listed once per row. The caller must hold the lock of the country row
+   * ({@code LocElementDAO.lockForUpdate}) so a concurrent accept for the same country cannot slip past this read.
+   * 
+   * @param locElementId is the country (location element) identifier.
+   * @return the institutions; never null, empty when there is none.
+   */
+  public List<Institution> findActiveHeadquarteredIn(long locElementId);
+
+  /**
    * This method gets a list of institution that are active
    * 
    * @return a list from Institution null if no exist records

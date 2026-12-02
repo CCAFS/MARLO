@@ -17,6 +17,7 @@
 package org.cgiar.ccafs.marlo.data.dao;
 
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 
 import java.util.List;
 
@@ -54,6 +55,25 @@ public interface PartnerRequestDAO {
    */
   public List<PartnerRequest> findAll();
 
+  /**
+   * Loads a partner request and locks its row for the rest of the current transaction. The entity is refreshed under
+   * the lock, so the state returned is the committed one even when the session already held a stale copy.
+   * 
+   * @param id is the partnerRequest identifier.
+   * @return the locked and refreshed PartnerRequest, or null when no row has that id.
+   */
+  public PartnerRequest findForUpdate(long id);
+
+  /**
+   * Lists the active partner requests (the copies of partner requests and the office requests of an institution) whose
+   * unit the scope permits, in ascending id order: every row, a row without a unit included, for
+   * {@link ReviewerScope#any()}; the rows of those units only for {@link ReviewerScope#units(java.util.Set)}.
+   * 
+   * @param scope the units the reviewer may decide; never null.
+   * @return the matching requests; an empty list, without a query, when the scope permits nothing.
+   * @throws IllegalArgumentException when the scope is null.
+   */
+  public List<PartnerRequest> findPendingForReview(ReviewerScope scope);
 
   /**
    * This method saves the information of the given partnerRequest
