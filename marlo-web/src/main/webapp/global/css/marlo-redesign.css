@@ -1364,7 +1364,9 @@ header {
     'links links'
     'copy  blog';
   align-items: center;
-  gap: 0 20px;
+  /* No column gap: the divider is drawn by both bottom cells and a gap would
+     break it in two. The blog cell pads itself instead. */
+  gap: 0;
 }
 
 .footer .row {
@@ -1382,17 +1384,25 @@ header {
   grid-area: blog;
 }
 
-/* Both cells carry the rule so it reads as one line across the row. */
+/* Both cells carry the rule so it reads as one line across the row. They
+   stretch to the row height so the two halves of the rule sit at the same
+   height whatever the copyright text wraps to. */
 .footer .copyRight,
 .footer .newsButton {
+  align-self: stretch;
   margin-top: 22px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.25);
 }
 
+/* global.css positions the button absolutely, which pulled it out of the grid
+   and drew a second, lower rule above it (A2-2795). */
 .footer .newsButton {
-  justify-self: end;
-  text-align: right;
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-left: 20px;
 }
 
 .footer .infoLinks {
@@ -1443,24 +1453,36 @@ header {
   display: none;
 }
 
+/* A white button on the brand fill. global.css forces the text colour with
+   !important, so these colours need it too. Brand on white is 5.0:1 and
+   brand-dark on the hover tint 6.6:1 (WCAG AA, A2-2796); the old hover laid a
+   translucent white over the brand blue under blue text. */
 .footer .newsButton a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   height: 34px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid #fff;
   border-radius: var(--marlo-radius-md);
-  color: #fff;
+  background: #fff;
+  color: var(--marlo-brand) !important;
   font: 600 13px/1 var(--marlo-font-sans);
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.footer .newsButton a:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+.footer .newsButton a:hover,
+.footer .newsButton a:focus-visible {
+  background: var(--marlo-brand-tint-hover);
+  color: var(--marlo-brand-dark) !important;
   text-decoration: none;
+}
+
+.footer .newsButton a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .footer .newsButton a b {
@@ -1489,14 +1511,12 @@ header {
   }
 
   /* Stacked, the rule above the copyright already separates the block; the
-     blog button sits right under it rather than behind a second rule. global.css
-     still positions it absolutely, which would lay it over the copyright. */
+     blog button sits right under it rather than behind a second rule. */
   .footer .newsButton {
-    position: static;
-    justify-self: start;
-    text-align: left;
+    justify-content: flex-start;
     margin-top: 12px;
     padding-top: 0;
+    padding-left: 0;
     border-top: 0;
   }
 }
