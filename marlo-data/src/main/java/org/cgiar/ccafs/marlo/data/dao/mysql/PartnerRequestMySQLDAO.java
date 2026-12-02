@@ -18,7 +18,9 @@ package org.cgiar.ccafs.marlo.data.dao.mysql;
 
 import org.cgiar.ccafs.marlo.data.dao.PartnerRequestDAO;
 import org.cgiar.ccafs.marlo.data.model.PartnerRequest;
+import org.cgiar.ccafs.marlo.data.model.ReviewerScope;
 
+import java.util.Collections;
 import java.util.List;
 
 import javax.inject.Named;
@@ -29,6 +31,19 @@ import org.hibernate.SessionFactory;
 
 @Named
 public class PartnerRequestMySQLDAO extends AbstractMarloDAO<PartnerRequest, Long> implements PartnerRequestDAO {
+
+  /**
+   * The rows the review screens list (CHG-PARTUNIT-001 FN-001): active partner copies (not an office, with a parent)
+   * and active office requests (with an institution).
+   */
+  private static final String PENDING_FOR_REVIEW_WHERE = "FROM partner_requests pr WHERE pr.is_active = 1 "
+    + "AND ((pr.is_office = 0 AND pr.partner_request_id IS NOT NULL) "
+    + "OR (pr.is_office = 1 AND pr.institution_id IS NOT NULL)) ";
+
+  static final String FIND_PENDING_ANY_SQL = "SELECT pr.* " + PENDING_FOR_REVIEW_WHERE + "ORDER BY pr.id";
+
+  static final String FIND_PENDING_OF_UNITS_SQL =
+    "SELECT pr.* " + PENDING_FOR_REVIEW_WHERE + "AND pr.global_unit_id IN (:unitIds) ORDER BY pr.id";
 
   @Inject
   public PartnerRequestMySQLDAO(SessionFactory sessionFactory) {
@@ -79,6 +94,25 @@ public class PartnerRequestMySQLDAO extends AbstractMarloDAO<PartnerRequest, Lon
     // The session may already hold a stale copy (OpenSessionInView): re-read it under the row lock.
     session.refresh(partnerRequest, LockMode.PESSIMISTIC_WRITE);
     return partnerRequest;
+  }
+
+  @Override
+  @SuppressWarnings("unchecked")
+  public List<PartnerRequest> findPendingForReview(ReviewerScope scope) {
+    if (scope == null) {
+      throw new IllegalArgumentException("A review listing needs a scope.");
+    }
+    Session session = this.getSessionFactory().getCurrentSession();
+    List<PartnerRequest> requests;
+    if (scope.isAny()) {
+      requests = session.createSQLQuery(FIND_PENDING_ANY_SQL).addEntity(PartnerRequest.class).list();
+    } else if (scope.isEmpty()) {
+      return Collections.emptyList();
+    } else {
+      requests = session.createSQLQuery(FIND_PENDING_OF_UNITS_SQL).addEntity(PartnerRequest.class)
+        .setParameterList("unitIds", scope.getUnitIds()).list();
+    }
+    return requests == null ? Collections.<PartnerRequest>emptyList() : requests;
   }
 
   @Override

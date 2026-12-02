@@ -1,0 +1,20 @@
+database: partunit_probe  (the manager's own guard, one session per accept, each rolled back)
+fixture institutions: {'inactive': 11986, 'abroad': 11987, 'branch': 11988, 'home': 11989}
+fixture request copies: {'inactive': 5361, 'abroad': 5363, 'branch': 5365, 'home': 5367}
+   CANDIDATES in Kenya: 10971 rows; fixtures listed: ['abroad', 'branch', 'home']
+   OUTCOME request=5361 status=DONE institution=11990
+   OUTCOME request=5363 status=DUPLICATE institution=11987
+   OUTCOME request=5365 status=DUPLICATE institution=11988
+   OUTCOME request=5367 status=DUPLICATE institution=11989
+MATCH    the HQL lists the active HQ-in-Kenya institution (home)
+MATCH    the HQL drops the inactive institution (i.active = true)
+MISMATCH the HQL drops the institution headquartered in Ghana (country)
+MISMATCH the HQL drops the non-HQ Kenya location (l.headquater = true)
+MATCH    inactive: a same-name request in Kenya is accepted (found ('status', 'DONE', '11990'))
+MISMATCH abroad: a same-name request in Kenya is accepted (found ('status', 'DUPLICATE', '11987'))
+MISMATCH branch: a same-name request in Kenya is accepted (found ('status', 'DUPLICATE', '11988'))
+MATCH    home: the request is refused as DUPLICATE naming institution 11989 (found ('status', 'DUPLICATE', '11989'))
+MATCH    every accept was rolled back: the request rows are unchanged
+MATCH    no institution beyond the four fixtures exists (found 4)
+left behind: partner_requests=0 institutions=0
+mismatches: 4

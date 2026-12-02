@@ -1,5 +1,5 @@
 /*
- * Review screen of the superadmin Institutions page (CHG-PARTREQ-001).
+ * Review screen of the partner and office requests (CHG-PARTREQ-001, CHG-PARTUNIT-001).
  * - prqDialog owns every dialog of the page (role, focus in, Tab trap, Escape, focus back to the opener).
  * - Decisions are POSTs; the JSON "outcome" (and the HTTP status of a refused call) selects an inline note.
  * - Every string comes from the data- attributes the FreeMarker view renders on #prqPage (i18n).
@@ -260,7 +260,7 @@ $(document).ready(function() {
   // What a card answers to: its own data-prq-search plus the one of each office row still in it
   function searchTextOf($card) {
     var parts = [$card.attr('data-prq-search') || ''];
-    $card.find('.officeCountryRequest').each(function() {
+    $card.find('.officeCountryRequest').not('[hidden]').each(function() {
       parts.push($(this).attr('data-prq-search') || '');
     });
     return normalize(parts.join(' '));
@@ -287,10 +287,10 @@ $(document).ready(function() {
       var found = 0;
       $('[data-prq-list="' + kind + '"]').children('li').each(function() {
         var $card = $(this);
-        var hay = tokens.length ? searchTextOf($card) : '';
         var ok = true;
+        var hay = tokens.length ? searchTextOf($card) : '';
         $.each(tokens, function(j, token) {
-          ok = hay.indexOf(token) > -1;
+          ok = ok && hay.indexOf(token) > -1;
           return ok;
         });
         total++;

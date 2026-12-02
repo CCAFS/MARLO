@@ -1,0 +1,8 @@
+# T11 DB state after the decisions (partunit_probe)
+db	partunit_probe
+5293	1	NULL	45	t08 a <b>b</b>
+5294	1	NULL	45	t08 a <b>b</b>
+5376	0	NULL	45	T11 probe Reject Admin 45
+5377	0	0	45	T11 probe Reject Admin 45
+5378	0	NULL	45	T11 probe Reject Superadmin 45
+5379	0	0	45	T11 probe Reject Superadmin 45

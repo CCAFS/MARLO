@@ -18,8 +18,10 @@ package org.cgiar.ccafs.marlo.data.manager.impl;
 import org.cgiar.ccafs.marlo.data.dao.RoleDAO;
 import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.Role;
+import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.util.List;
+import java.util.Set;
 
 import javax.inject.Named;
 import javax.inject.Inject;
@@ -74,6 +76,16 @@ public class RoleManagerImpl implements RoleManager {
 
     return roleDAO.findAllByGlobalUnit(globalUnitId);
 
+  }
+
+  @Override
+  public Set<Long> findAdministeredUnitIds(long userId) {
+    return roleDAO.findAdministeredUnitIds(userId);
+  }
+
+  @Override
+  public List<User> findUnitAdministrators(long unitId) {
+    return roleDAO.findUnitAdministrators(unitId);
   }
 
   @Override

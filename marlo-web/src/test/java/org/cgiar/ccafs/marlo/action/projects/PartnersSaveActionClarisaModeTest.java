@@ -20,6 +20,7 @@ import org.cgiar.ccafs.marlo.data.manager.InstitutionTypeManager;
 import org.cgiar.ccafs.marlo.data.manager.LocElementManager;
 import org.cgiar.ccafs.marlo.data.manager.PartnerRequestManager;
 import org.cgiar.ccafs.marlo.data.manager.ProjectManager;
+import org.cgiar.ccafs.marlo.data.manager.RoleManager;
 import org.cgiar.ccafs.marlo.data.model.ActivityPartner;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
@@ -144,7 +145,8 @@ public class PartnersSaveActionClarisaModeTest {
           info.setTitle("Climate smart villages");
           project.setProjectInfo(info);
           return project;
-        }), manager, null, null, mail, null, null, null, null);
+        }), manager, null, null, mail, null, null, null, null,
+        EmailSendDoubles.answering(RoleManager.class, "findUnitAdministrators", args -> Collections.<User>emptyList()));
       this.load("global");
       if (customFile != null) {
         this.load("custom/" + customFile);

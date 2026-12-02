@@ -23,6 +23,8 @@ import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import org.hibernate.LockMode;
+import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 
 @Named
@@ -31,6 +33,18 @@ public class LocElementMySQLDAO extends AbstractMarloDAO<LocElement, Long> imple
   @Inject
   public LocElementMySQLDAO(SessionFactory sessionFactory) {
     super(sessionFactory);
+  }
+
+  @Override
+  public LocElement lockForUpdate(long id) {
+    Session session = this.getSessionFactory().getCurrentSession();
+    LocElement locElement = session.get(LocElement.class, id);
+    if (locElement == null) {
+      return null;
+    }
+    // The session may already hold a stale copy (OpenSessionInView): re-read it under the row lock.
+    session.refresh(locElement, LockMode.PESSIMISTIC_WRITE);
+    return locElement;
   }
 
   @Override

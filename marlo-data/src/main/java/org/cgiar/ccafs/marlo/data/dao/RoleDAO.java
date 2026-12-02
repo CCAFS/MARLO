@@ -17,8 +17,10 @@
 package org.cgiar.ccafs.marlo.data.dao;
 
 import org.cgiar.ccafs.marlo.data.model.Role;
+import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.util.List;
+import java.util.Set;
 
 
 public interface RoleDAO {
@@ -71,6 +73,25 @@ public interface RoleDAO {
    * @return a list from Role null if no exist records
    */
   public List<Role> findByGloablUnitAndAcronym(long globalUnitId, String acronym);
+
+  /**
+   * The Global Units a user administers (CHG-PARTUNIT-001 SEC-001): the user is active and has an active membership
+   * of the unit, the unit's admin area is on, and the user holds there the {@code CRP-Admin} role or a role granted
+   * the admin edit privilege.
+   *
+   * @param userId the user identifier.
+   * @return the distinct ids of the administered units, empty when none.
+   */
+  public Set<Long> findAdministeredUnitIds(long userId);
+
+  /**
+   * The users who administer a Global Unit (same definition as {@link #findAdministeredUnitIds(long)}), with a
+   * non-blank email, one entry per user.
+   *
+   * @param unitId the global unit identifier.
+   * @return the administrators, empty when none.
+   */
+  public List<User> findUnitAdministrators(long unitId);
 
   /**
    * Clone role_permissions from template global unit roles to target global unit roles by matching acronym.

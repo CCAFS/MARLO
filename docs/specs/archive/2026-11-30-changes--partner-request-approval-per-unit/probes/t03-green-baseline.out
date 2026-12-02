@@ -1,0 +1,74 @@
+database: partunit_probe  (the manager's own sequence, two sessions, MySQL 8.0.43, isolation reported below)
+
+== scenario same-country ==
+   ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+   EVENT 11:06:09.989 S2 transaction begin request=5248
+   EVENT 11:06:09.989 S2 findForUpdate start arg=5248
+   EVENT 11:06:09.990 S1 transaction begin request=5246
+   EVENT 11:06:09.990 S1 findForUpdate start arg=5246
+   EVENT 11:06:10.007 S1 findForUpdate done
+   EVENT 11:06:10.007 S2 findForUpdate done
+   EVENT 11:06:10.007 S1 lockForUpdate start arg=113
+   EVENT 11:06:10.007 S2 lockForUpdate start arg=113
+   EVENT 11:06:10.159 S2 lockForUpdate done
+   EVENT 11:06:10.159 S2 findActiveHeadquarteredIn start arg=113
+   EVENT 11:06:10.221 S2 findActiveHeadquarteredIn done rows=515
+   EVENT 11:06:13.226 S2 barrier timeout after 3000 ms: the other session is not at the barrier
+   EVENT 11:06:13.268 S2 accept returned status=DONE institution=11939
+   EVENT 11:06:13.302 S2 commit done
+   EVENT 11:06:13.311 S1 lockForUpdate done
+   EVENT 11:06:13.311 S1 findActiveHeadquarteredIn start arg=113
+   EVENT 11:06:13.321 S1 findActiveHeadquarteredIn done rows=516
+   EVENT 11:06:13.321 S1 barrier broken: the other session did not reach it
+   EVENT 11:06:13.322 S1 accept returned status=DUPLICATE institution=11939
+   EVENT 11:06:13.331 S1 commit done
+   OUTCOME S2 request=5248 status=DONE institution=11939
+   OUTCOME S1 request=5246 status=DUPLICATE institution=11939
+   SQL S2 select locelement0_.id as id1_189_0_, locelement0_.global_unit_id as global_u2_189_0_, locelement0_.element_type_id as element_3_189_0_, locelement0_.geoposition_id as geoposit4_189_0_, locelement0_.parent_id as parent_i5_189_0_, locelement0_.name as name6_189_0_, locelement0_.iso_numeric as iso_nume7_189_0_, locelement0_.iso_alpha_2 as iso_alph8_189_0_, locelement0_.iso_alpha_3 as iso_alph9_189_0_, locelement0_.is_site_integration as is_site10_189_0_, locelement0_.is_active as is_acti11_189_0_, locelement0_.modification_justification as modific12_189_0_, locelement0_.active_since as active_13_189_0_, locelement0_.created_by as created14_189_0_, locelement0_.modified_by as modifie15_189_0_ from loc_elements locelement0_ where locelement0_.id=? for update
+   SQL S1 select locelement0_.id as id1_189_0_, locelement0_.global_unit_id as global_u2_189_0_, locelement0_.element_type_id as element_3_189_0_, locelement0_.geoposition_id as geoposit4_189_0_, locelement0_.parent_id as parent_i5_189_0_, locelement0_.name as name6_189_0_, locelement0_.iso_numeric as iso_nume7_189_0_, locelement0_.iso_alpha_2 as iso_alph8_189_0_, locelement0_.iso_alpha_3 as iso_alph9_189_0_, locelement0_.is_site_integration as is_site10_189_0_, locelement0_.is_active as is_acti11_189_0_, locelement0_.modification_justification as modific12_189_0_, locelement0_.active_since as active_13_189_0_, locelement0_.created_by as created14_189_0_, locelement0_.modified_by as modifie15_189_0_ from loc_elements locelement0_ where locelement0_.id=? for update
+   SQL S2 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+   SQL S1 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+isolation reported by the application's session: ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+MATCH    exactly one institution created for the name (found 1: [11939])
+MATCH    outcomes are one DONE and one DUPLICATE (found [('S1', 'status', 'DUPLICATE'), ('S2', 'status', 'DONE')])
+MATCH    the DUPLICATE outcome names the institution the other session created
+MATCH    one headquarters row written (found 1)
+MATCH    OVERLAP: S1 began at 11:06:09.990, before S2 committed at 11:06:13.302
+MATCH    the second session's country lock was granted at 11:06:13.311, not before the first commit at 11:06:13.302
+
+== scenario other-country ==
+   ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+   EVENT 11:06:16.358 S1 transaction begin request=5250
+   EVENT 11:06:16.359 S1 findForUpdate start arg=5250
+   EVENT 11:06:16.360 S2 transaction begin request=5252
+   EVENT 11:06:16.360 S2 findForUpdate start arg=5252
+   EVENT 11:06:16.379 S2 findForUpdate done
+   EVENT 11:06:16.379 S1 findForUpdate done
+   EVENT 11:06:16.379 S2 lockForUpdate start arg=83
+   EVENT 11:06:16.379 S1 lockForUpdate start arg=113
+   EVENT 11:06:16.493 S2 lockForUpdate done
+   EVENT 11:06:16.493 S2 findActiveHeadquarteredIn start arg=83
+   EVENT 11:06:16.503 S1 lockForUpdate done
+   EVENT 11:06:16.503 S1 findActiveHeadquarteredIn start arg=113
+   EVENT 11:06:16.546 S2 findActiveHeadquarteredIn done rows=127
+   EVENT 11:06:16.550 S1 findActiveHeadquarteredIn done rows=516
+   EVENT 11:06:16.550 S1 barrier passed: both sessions have read before either writes
+   EVENT 11:06:16.550 S2 barrier passed: both sessions have read before either writes
+   EVENT 11:06:16.576 S2 accept returned status=DONE institution=11940
+   EVENT 11:06:16.576 S1 accept returned status=DONE institution=11941
+   EVENT 11:06:16.593 S2 commit done
+   EVENT 11:06:16.594 S1 commit done
+   OUTCOME S2 request=5252 status=DONE institution=11940
+   OUTCOME S1 request=5250 status=DONE institution=11941
+   SQL S2 select locelement0_.id as id1_189_0_, locelement0_.global_unit_id as global_u2_189_0_, locelement0_.element_type_id as element_3_189_0_, locelement0_.geoposition_id as geoposit4_189_0_, locelement0_.parent_id as parent_i5_189_0_, locelement0_.name as name6_189_0_, locelement0_.iso_numeric as iso_nume7_189_0_, locelement0_.iso_alpha_2 as iso_alph8_189_0_, locelement0_.iso_alpha_3 as iso_alph9_189_0_, locelement0_.is_site_integration as is_site10_189_0_, locelement0_.is_active as is_acti11_189_0_, locelement0_.modification_justification as modific12_189_0_, locelement0_.active_since as active_13_189_0_, locelement0_.created_by as created14_189_0_, locelement0_.modified_by as modifie15_189_0_ from loc_elements locelement0_ where locelement0_.id=? for update
+   SQL S1 select locelement0_.id as id1_189_0_, locelement0_.global_unit_id as global_u2_189_0_, locelement0_.element_type_id as element_3_189_0_, locelement0_.geoposition_id as geoposit4_189_0_, locelement0_.parent_id as parent_i5_189_0_, locelement0_.name as name6_189_0_, locelement0_.iso_numeric as iso_nume7_189_0_, locelement0_.iso_alpha_2 as iso_alph8_189_0_, locelement0_.iso_alpha_3 as iso_alph9_189_0_, locelement0_.is_site_integration as is_site10_189_0_, locelement0_.is_active as is_acti11_189_0_, locelement0_.modification_justification as modific12_189_0_, locelement0_.active_since as active_13_189_0_, locelement0_.created_by as created14_189_0_, locelement0_.modified_by as modifie15_189_0_ from loc_elements locelement0_ where locelement0_.id=? for update
+   SQL S2 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+   SQL S1 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+isolation reported by the application's session: ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+MATCH    two institutions created, one per country (found 2: [11940, 11941])
+MATCH    both outcomes DONE (found ['DONE', 'DONE'])
+MATCH    neither session waited for the other: both reached the barrier after their guard read
+
+fixture rows created: 8
+left behind: partner_requests=0 institutions=0
+mismatches: 0
