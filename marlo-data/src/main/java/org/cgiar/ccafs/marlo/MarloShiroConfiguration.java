@@ -15,6 +15,7 @@ package org.cgiar.ccafs.marlo;
  *****************************************************************/
 
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,6 +29,7 @@ import org.apache.shiro.web.session.mgt.DefaultWebSessionManager;
 import org.cgiar.ccafs.marlo.data.manager.UserManager;
 import org.cgiar.ccafs.marlo.security.APCustomRealm;
 import org.cgiar.ccafs.marlo.security.CognitoTokenValidator;
+import org.cgiar.ccafs.marlo.security.MarloSessionListener;
 import org.cgiar.ccafs.marlo.security.authentication.DBAuthenticator;
 import org.cgiar.ccafs.marlo.security.authentication.LDAPAuthenticator;
 import org.cgiar.ccafs.marlo.security.impl.CognitoTokenValidatorImpl;
@@ -99,11 +101,11 @@ public class MarloShiroConfiguration {
   @Bean
   public DefaultWebSessionManager sessionManager() {
       DefaultWebSessionManager sessionManager = new DefaultWebSessionManager();
-      sessionManager.setGlobalSessionTimeout(30 * 60 * 1000L); // 30 min
+      sessionManager.setGlobalSessionTimeout(120 * 60 * 1000L); // 2 hours
       sessionManager.setSessionIdCookieEnabled(true);
       sessionManager.setSessionIdCookie(sessionIdCookie());
       sessionManager.setSessionValidationSchedulerEnabled(true);
-      // sessionManager.setDeleteInvalidSessions(true);
+      sessionManager.setSessionListeners(Collections.singletonList(new MarloSessionListener()));
       return sessionManager;
   }
 
