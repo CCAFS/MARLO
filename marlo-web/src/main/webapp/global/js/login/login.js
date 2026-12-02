@@ -6,6 +6,10 @@ var username = $("input[name='user.email']");
 var inputPassword = $("input[name='user.password']");
 var crpSession = "";
 var incorrectPasswordCount = 0;
+// A2-2659: Cloudflare Turnstile captcha shown after 3 incorrect passwords. captchaWidgetId is null until the
+// widget is rendered; captchaPending is true while it is on screen and unsolved, and then it owns the
+// "Log in" button. captchaScriptState is "", "loading", "loaded" or "failed"
+var captchaWidgetId = null, captchaPending = false, captchaScriptState = "";
 // Number of crps/centers/platforms actually assigned to the user (data.crps.length from crpByEmail.do),
 // NOT the count of <li> elements in the DOM (which always renders every Global Unit with login=true,
 // regardless of the current user's access)
@@ -120,6 +124,8 @@ function init() {
     if($(this).is(':checked') && !$('.loginForm p.invalidField.termsRequired').hasClass("hidden")) {
       cleanWrongData();
     }
+    // A2-2744: every control the terms gate follows the checkbox at once, both ways
+    refreshTermsGatedButtons();
   });
 
   // Keep the submit button disabled while the email/username field is empty, so step 1 can't be
@@ -234,6 +240,16 @@ function init() {
       // dispatch a click, so raise the validation message here instead of relying on one
       if(currentStep == "email" && $.trim(username.val()) == "") {
         wrongData("emailRequired");
+        return;
+      }
+      // A2-2744: same reason on step 3, where "Log in" stays disabled until the terms are accepted. The empty
+      // password still names itself first, the order the click handler keeps
+      if(currentStep == "password" && !$('input#terms').is(':checked')) {
+        if(inputPassword.val() == "") {
+          wrongData("voidPassword");
+        } else {
+          termsAccepted();
+        }
         return;
       }
 
@@ -543,6 +559,8 @@ function showPasswordStep() {
   // Show terms and conditions checkbox - shared by both branches below. design.md 5.2/5.4: the
   // CGIAR block carries the same terms checkbox as the password step, never a duplicate of it
   showTermsCheckbox();
+  // A2-2744: before any branch below moves the focus, so a control the terms keep disabled is never the target
+  refreshTermsGatedButtons();
 
   // Echo who is logging in: the complete name when the user record has one, and always what was
   // typed in step 1 - between parentheses when it accompanies the name, on its own otherwise
@@ -591,7 +609,7 @@ function showPasswordStep() {
     // CHG-COGNITO-AUTH-001-T12 fix (audit Issue 3): hiding input#login_next above can leave focus
     // on <body> when it held focus, so the Cognito control mirrors the LOCAL arm's own focus call
     // below rather than leaving the user to tab in from the top of the document
-    $("#login-cgiar-button").focus();
+    focusUnlessTermsGated($("#login-cgiar-button"));
   } else if(mode == "COGNITO") {
     // CHG-OTP-LOGIN-001-T21 / UI-006: a CGIAR account on a Cognito unit whose code sign-in is on for this email
     // (otpEnabled) chooses between "Sign in with CGIAR" and "Email me a sign-in code". The choice and the code panel
@@ -658,7 +676,7 @@ function showPasswordStep() {
   }
 
   clearLoginButtonLoading();
-  updateNextButtonState();
+  refreshTermsGatedButtons();
 
   // Show the "go back" link
   $('.login-back-container').removeClass('hidden');
@@ -926,27 +944,21 @@ function checkPassword(email,password) {
             if(!data.userFound.loginSuccess) {
               if(data.messageEror == "Invalid CGIAR email or password, please try again") {
                 wrongData("incorrectPassword");
-                // Code for the recaptcha to appear after 3 password attempts
-                incorrectPasswordCount++;
-                if (incorrectPasswordCount == 3) {
-                  var loginButton = document.getElementById('login_next');
-                  $('#recaptcha-container').css("margin-top", "40px")
-                  $('.login-form-button').css("margin-top", "-15px")
-                  $('#loginFormContainer .loginForm.max-size').css("height", "500px")
-                  grecaptcha.render('recaptcha-container', {
-                    'sitekey': RECAPTCHAT_SITE_KEY,
-                    'callback': function() {
-                      loginButton.disabled = false;
-                    }
-                  });
-                  
-                }
               } else {
                 wrongData("incorrectPassword", data.messageEror);
               }
+              // A2-2659: every failed password attempt counts, whatever the account type. The captcha is there to
+              // slow down password guessing, and it used to count only the Active Directory message above, which
+              // CGIAR accounts no longer reach since they sign in with Cognito or an emailed code. A local account
+              // with a wrong password gets no message at all. From the 3rd failure on, each one asks for a new
+              // challenge
+              incorrectPasswordCount++;
+              if(incorrectPasswordCount >= 3) {
+                requireCaptcha();
+              }
 
-              // Hide the loading spinner. Runs after the recaptcha block above, so that
-              // updateNextButtonState() sees the incremented counter and keeps the button locked
+              // Hide the loading spinner. Runs after requireCaptcha() above, so that
+              // updateNextButtonState() sees captchaPending and keeps the button locked
               clearLoginButtonLoading();
               updateNextButtonState();
             } else {
@@ -1099,6 +1111,92 @@ function clearLoginButtonLoading() {
   $('.login-back-container .loginBack').attr("disabled", false);
 }
 
+// A2-2659: lock the "Log in" button behind a Cloudflare Turnstile challenge. Called on the 3rd incorrect
+// password and on every one after it: the first call loads the script and renders the widget, the later ones
+// reset it, because a solved challenge must not carry over to the next attempt. The captcha is only enforced
+// in the browser (the server does not call siteverify), so it never blocks the login when it cannot run: with
+// no site key configured, or when the script does not load or the widget is misconfigured, the button is
+// released instead. A challenge the visitor fails is not such a case: the button stays locked
+function requireCaptcha() {
+  if(!TURNSTILE_SITE_KEY || captchaScriptState == "failed") {
+    return;
+  }
+
+  captchaPending = true;
+  $("input#login_next").attr("disabled", true);
+
+  if(captchaWidgetId != null) {
+    turnstile.reset(captchaWidgetId);
+    return;
+  }
+  if(captchaScriptState == "loading") {
+    return;
+  }
+
+  // Loaded on demand rather than from header.ftl, so no page requests the script until a login needs it.
+  // render=explicit because the widget is rendered from renderCaptcha(), not from a .cf-turnstile element
+  captchaScriptState = "loading";
+  var script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.onload = function() {
+    captchaScriptState = "loaded";
+    renderCaptcha();
+  };
+  script.onerror = function() {
+    captchaScriptState = "failed";
+    releaseCaptcha();
+  };
+  document.head.appendChild(script);
+}
+
+function renderCaptcha() {
+  $('#captcha-container').css("margin-top", "40px");
+  $('.login-form-button').css("margin-top", "-15px");
+  $('#loginFormContainer .loginForm.max-size').css("height", "500px");
+
+  try {
+    captchaWidgetId = turnstile.render('#captcha-container', {
+      'sitekey': TURNSTILE_SITE_KEY,
+      'callback': function() {
+        captchaPending = false;
+        updateNextButtonState();
+      },
+      // The token expired, or an interactive challenge was left unanswered: Turnstile refreshes the widget on
+      // its own, and the button waits for the new token
+      'expired-callback': lockForCaptcha,
+      'timeout-callback': lockForCaptcha,
+      // Only an error that means the widget cannot run at all releases the button: 110xxx is a configuration
+      // problem (hostname not allowed in the Cloudflare widget), 200xxx a loading one and 400xxx an invalid
+      // parameter (malformed or disabled site key). Any other code, such as 600xxx, is a failed challenge,
+      // which must keep the button locked while Turnstile retries
+      'error-callback': function(errorCode) {
+        var code = String(errorCode);
+        if(code.indexOf("110") == 0 || code.indexOf("200") == 0 || code.indexOf("400") == 0) {
+          releaseCaptcha();
+          // Tell Turnstile the error was handled, so it does not also throw it
+          return true;
+        }
+        lockForCaptcha();
+        return false;
+      }
+    });
+  } catch(e) {
+    // turnstile.render throws on an invalid configuration, for example a malformed site key
+    captchaScriptState = "failed";
+    releaseCaptcha();
+  }
+}
+
+function lockForCaptcha() {
+  captchaPending = true;
+  $("input#login_next").attr("disabled", true);
+}
+
+function releaseCaptcha() {
+  captchaPending = false;
+  updateNextButtonState();
+}
+
 // BUG-LOGIN-TERMS-001-FN-001/FN-002: the terms gate, shared by both step-3 branches. It replaces the HTML5
 // "required" that used to sit on #terms - see loginForm.ftl for why that attribute could not work on either
 // one. Returns true when the attempt may proceed; shows the message, focuses the checkbox and returns false
@@ -1120,17 +1218,43 @@ function looksLikeEmail(value) {
 }
 
 // The submit button is shared by the 3 steps: on the email step it stays disabled until something is
-// typed, on the other steps it is always available
+// typed, on the password step until the terms are accepted (A2-2744), on the project step it is always available
 function updateNextButtonState() {
-  // A request is still running, or the recaptcha is on screen and owns the button until its callback
-  if(isSubmitting || incorrectPasswordCount >= 3) {
+  // Points at the terms only on the step that shows them, so the email step never announces a hidden checkbox
+  $("input#login_next").attr("aria-describedby", currentStep == "password" ? "login-terms-container" : null);
+
+  // A request is still running, or the captcha is on screen and owns the button until it is solved
+  if(isSubmitting || captchaPending) {
     return;
   }
 
   if(currentStep == "email") {
     $("input#login_next").attr("disabled", $.trim(username.val()) == "");
+  } else if(currentStep == "password") {
+    $("input#login_next").attr("disabled", !$('input#terms').is(':checked'));
   } else {
     $("input#login_next").attr("disabled", false);
+  }
+}
+
+// A2-2744: "Log in", "Send code" and both "Sign in with CGIAR" controls stay disabled while the terms checkbox is
+// clear. This replaces the click-then-message behaviour BUG-LOGIN-TERMS-001 chose (see its Decision Log); the
+// termsAccepted() guards stay in the handlers as a second line. Each control keeps its own state owner:
+// updateNextButtonState() for "Log in", otpRefreshButtons() for "Send code". The CGIAR controls have no other
+// owner, so they are set here
+function refreshTermsGatedButtons() {
+  updateNextButtonState();
+  otpRefreshButtons();
+  $('#login-cgiar-button, #login-method-cgiar-button').attr("disabled", !$('input#terms').is(':checked'));
+}
+
+// A disabled control cannot take the focus, which would then fall back to <body>. The checkbox that enables it
+// takes it instead
+function focusUnlessTermsGated($control) {
+  if($control.is(':disabled')) {
+    $('input#terms').focus();
+  } else {
+    $control.focus();
   }
 }
 
@@ -1165,7 +1289,7 @@ function otpShowError(key) {
 function otpRefreshButtons() {
   var busy = otpRequestInFlight || otpVerifyInFlight || otpRedirecting;
 
-  $('#login-otp-button').attr("disabled", otpRequestInFlight)
+  $('#login-otp-button').attr("disabled", otpRequestInFlight || !$('input#terms').is(':checked'))
       .text(otpRequestInFlight ? otpCopy("sending") : otpCopy("sendCode"));
   // T17: "Choose another way to sign in" is unavailable while the code request owns the panel
   $('.login-method-back-container .loginBack').attr("disabled", otpRequestInFlight || otpRedirecting);
@@ -1294,7 +1418,7 @@ function showMethodView(view) {
   if(view == "choice") {
     $("#login-method-code-button").focus();
   } else if(view == "code") {
-    $("#login-otp-button").focus();
+    focusUnlessTermsGated($("#login-otp-button"));
   } else {
     $(".loginForm #login-password input").focus();
   }

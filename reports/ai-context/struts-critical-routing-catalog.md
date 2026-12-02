@@ -23,6 +23,9 @@ Operational routing catalog for MARLO internal flows using Struts Actions (`.do`
 | Annual Report | `annualReport` / `/annualReport` | `{crp}/governance` | `ManagementGovernanceAction` | `editReportSynthesisStack` | `/WEB-INF/crp/views/annualReport/annualReport_governance.ftl` |
 | Admin | `admin` / `/admin` | `{crp}/portfolioManagement` | `PortfolioManagementAction` | `crpAdminStack` | `/WEB-INF/crp/views/admin/portfoliosManagement.ftl` |
 | Admin | `admin` / `/admin` | `{crp}/homepageBannerManagement` | `HomepageBannerManagementAction` | `crpAdminStack` | `/WEB-INF/crp/views/admin/homepageBannerManagement.ftl` |
+| Admin | `admin` / `/admin` | `{crp}/marloInstitutions` | `PartnerRequestAction` | `i18nFile`, `requireUser`, `crpAdminStack` (no `superAdminValidation`) | `input`: `/WEB-INF/crp/views/admin/marloInstitutions.ftl` (admin shell over `global/views/partnerRequests/reviewBody.ftl`); refusal: global `403` result |
+| Admin | `admin` / `/admin` | `{crp}/addPartner` (method `addPartner`) | `PartnerRequestAction` | `i18nFile`, `requireUser`, `crpAdminStack` | `success`: redirect `${crpSession}/marloInstitutions` (`edit=true`, `phaseID`); `input`: the admin shell |
+| Partner request decisions (JSON) | `json` / `/` | `rejectPartnerRequest`, `editPartnerRequest`, `acceptOfficesRequest`, `rejectOfficesRequest` | `RejectPartnerRequestAction`, `EditPartnerRequestAction`, `PartnerRequestAction` (`addCountryOffices`, `rejectCountryOffices`) | `logErrorStatus`, `requireUser`, `validPhase`, **`partnerRequestReviewer`**, `defaultStack`, `SecurityControl` | JSON `{success, outcome, outcomes}` |
 | Data (public) | `data` / `/data` | `homepageBannerImage` | `DownloadHomepageBannerImageAction` | none (public stream) | `stream` result, dynamic `contentType` |
 
 ## Interceptor Stack Pointers
@@ -33,6 +36,27 @@ Operational routing catalog for MARLO internal flows using Struts Actions (`.do`
 5. `editPowbStack`: includes auth/session + `canEditPowbSynthesis`.
 6. `editReportSynthesisStack`: includes auth/session + `canEditReportSynthesis`.
 7. `editProjectListStack`: lightweight stack used before extra action-level interceptors like `editDeliverable`.
+
+## Partner Request Review Guard (CHG-PARTUNIT-001)
+Partner requests are reviewed per Global Unit. Both `/admin/{crp}/marloInstitutions` and `/admin/{crp}/addPartner` run
+`crpAdminStack`, which switches the session to the URL's unit and refuses the route unless the unit's
+`crp_admin_active` is `true`. The four JSON routes use the `partnerRequestReviewer` interceptor
+(`PartnerRequestReviewerInterceptor`) **instead of** `superAdminValidation`. It is declared **inside the `json`
+package** (J-1: the package must see it; the static pin `PartnerRequestReviewGuardTest` checks it, and T08 step 1 is the
+live proof that the configuration loads) and runs **before** `defaultStack`, handing the session to the action first.
+
+| Gate | Rule | Answer |
+|---|---|---|
+| `requireUser` | no session | 401 |
+| `partnerRequestReviewer` (coarse) | superadmin, or `RoleManager.findAdministeredUnitIds(user)` is non-empty; a query failure refuses | 403 (`BaseAction.NOT_AUTHORIZED`) |
+| `ReviewerScope` in `PartnerRequestManager` (fine, per request) | the request's own unit is in the caller's units; a request without a unit only for a superadmin | outcome `notAuthorized`, nothing written, no request data returned, one WARN |
+| `/admin/{crp}/marloInstitutions` listing | superadmin, or the **session** unit is administered; else nothing is read | global `403` result (rendered with HTTP 200) |
+| `isHttpPost()` in each decision action | GET | `notAllowed`, nothing written |
+
+The session unit is read from the session (`getCurrentGlobalUnit()`), never from `getCrpID()`, which a request
+parameter can set. There is **no** `/superadmin` review route (removed by T10, RM-002): a superadmin lists the session
+unit from the admin screen and decides any unit's request through the JSON routes. Details and log lines:
+`docs/specs/domain/admin/agent-context.md` § *Partner Requests*.
 
 ## Public Stream Routes
 The `data` package is unauthenticated by design and serves binary content through Struts `stream` results:
@@ -53,3 +77,5 @@ caller.
 - `marlo-web/src/main/resources/struts-impactPathway.xml`
 - `marlo-web/src/main/resources/struts-annualReport.xml`
 - `marlo-web/src/main/resources/struts-admin.xml`
+- `marlo-web/src/main/resources/struts-superadmin.xml`
+- `marlo-web/src/main/resources/struts-json.xml` (`partnerRequestReviewer`, the four partner request routes)

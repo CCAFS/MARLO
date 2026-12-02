@@ -1,0 +1,5 @@
+== step9: unit 45 in CLARISA mode (custom_parameters 2725 partner_requests_to_clarisa = true) -> admin entry hidden after re-login
+  before (MARLO mode, value=false): admin45 /admin/AICCRA/crpUsers.do -> HTTP 200, entry present=True
+  after (CLARISA mode, value=true), fresh login: HTTP 200, entry 'Request Institutions' present=False
+  admin route direct (GET /admin/AICCRA/marloInstitutions.do): HTTP 200, request cards rendered=4
+  restored 2725 -> false
