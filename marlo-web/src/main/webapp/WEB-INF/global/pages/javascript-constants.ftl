@@ -42,10 +42,10 @@
 
   var sessionTimeoutMs = ${(sessionTimeoutMs)!7200000};
 
-  var i18nSessionExpiring = "${(getText('session.timeout.title'))!''?js_string}";
-  var i18nSessionExpireMessage = "${(getText('session.timeout.message'))!''?js_string}";
-  var i18nSessionUnsavedChanges = "${(getText('session.timeout.unsavedChanges'))!''?js_string}";
-  var i18nLogout = "${(getText('session.timeout.logout'))!''?js_string}";
-  var i18nExtendSession = "${(getText('session.timeout.extendSession'))!''?js_string}";
+  var i18nSessionExpiring = "${((getText('session.timeout.title'))!'')?js_string}";
+  var i18nSessionExpireMessage = "${((getText('session.timeout.message'))!'')?js_string}";
+  var i18nSessionUnsavedChanges = "${((getText('session.timeout.unsavedChanges'))!'')?js_string}";
+  var i18nLogout = "${((getText('session.timeout.logout'))!'')?js_string}";
+  var i18nExtendSession = "${((getText('session.timeout.extendSession'))!'')?js_string}";
 
 </script>
