@@ -1,0 +1,7 @@
+== T13 green -- shell restored in the Cargo webapp (cmp identical to marlo-web/src/main/webapp/WEB-INF/crp/views/admin/marloInstitutions.ftl).
+1a normal accept of 5395 -> request closed. page text contains no "missing or incorrect"; #generalMessages is empty (no hidden <ul>);
+   inline note: prq-note--success "The request was processed." Screenshot: t13-green-1a-after-accept-1280.png
+1b accept of 5393 (still pending after the red refusal) -> duplicate refusal, request stays pending:
+   window.__xss = undefined; #generalMessages img[onerror] = 0; document img[onerror] = 0; no "missing or incorrect"; #generalMessages empty.
+   inline note (prq-note--warning, innerHTML): This request was not accepted: T13 &lt;img src=x onerror="window.__xss=1"&gt; (institution ID 12001) already exists in the same country. The request stays pending.
+   (the "Similar institutions" notes also hold the name as escaped text). Screenshot: t13-green-1b-xss-refusal-1280.png
