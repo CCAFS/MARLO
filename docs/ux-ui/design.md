@@ -341,7 +341,20 @@ The page shell is composed by global FTL fragments under `WEB-INF/global/pages/`
 - `generalMessages.ftl` — global success/info/error banner. Per-area banners are `messages-<area>.ftl` next to the views (e.g., `messages-projects.ftl`, `messages-powb.ftl`).
 - `footer.ftl` — the footer; it includes `footer-info.ftl` (`footer.ftl:11`), the footer link columns, and `guide-button.ftl` (`footer.ftl:33`), the floating help button.
 
-Module-specific submenus live alongside the views (e.g., `submenu-powb.ftl`, `menu-admin.ftl`).
+**Side navs.** Every module side nav is a `<nav id="secondaryMenu">` rendered by a template next to the module's views. The id is shared; the look is set by a class on the `<nav>` or, for outcomes, by its `.opi-sidebar` wrapper (`outcomes.ftl:139`). Four side navs are redesigned, each in its own stylesheet:
+
+| Side nav | Template | Class | Stylesheet |
+|---|---|---|---|
+| Projects (cluster) | `menu-projects.ftl:97` | `clusterMenu` | `global.css:9359-9770` ("Cluster menu", A2-2439; status card A2-2440) |
+| CRP admin | `menu-admin.ftl:45` | `adminMenu` | `marlo-redesign.css:1684-1825` (section "7. CRP ADMIN SIDE NAV") |
+| Superadmin | `menu-superadmin.ftl:54` | `adminMenu superadminMenu` | `marlo-redesign.css:1684-1825` (same section); own rules `:1723` (top margin) and `:1729` (gap between groups) |
+| Outcomes (impact pathway) | `sidebar-opi.ftl:41` | `opi-menu` (rules scoped by `.opi-sidebar #secondaryMenu`; only the child classes `.opi-menu__*` are styled) | `outcomes.css:599-776` (A2-2437) |
+
+The superadmin side nav (`menu-superadmin.ftl`, included by 15 templates) reuses the CRP admin card styling (the template comment at `:52-53` says so). It has several groups, each an eyebrow title over its own card: the SRF group (rendered only when it has visible items), Standards (`:74`), Tools (`:91`) and Section Managers (`:108`). Its own rules set a 20px top margin, because no phase bar sits above it (`marlo-redesign.css:1723`), and a gap between groups (`:1729`).
+
+The admin and superadmin side navs read the shared `--marlo-*` tokens (section 7 of `marlo-redesign.css` holds no hex literal), so the palette-copy debt of §13 #10 does not apply to them. The projects side nav is the contrast: `.clusterMenu` colours are hex literals in `global.css` (§13 #10). The outcomes side nav reads the `--opi-*` copy already counted there.
+
+The other side navs keep the legacy look, with no redesign class on the `<nav>`: POWB (`menu-powb.ftl:46`), POWB 2019 (`menu-powb2019.ftl:54`), Annual Report (`menu-annualReport.ftl:46`), Annual Report 2018 (`menu-AR2018.ftl:53`), Impact Pathway (`menu-impactPathway.ftl:39`) and the Center CapDev nav (`menu-capdev.ftl:25`). Two dead templates also carry `#secondaryMenu` but are included nowhere: `ADRESSED_IN_CRP_menu-impactPathway.ftl:26` and `menu-projects.ftl:29` in the Center monitoring `ADRESED_IN_CRP_project` folder.
 
 ### 5.2 Composition rules (from `frontend-composition-map.md`)
 
@@ -668,3 +681,5 @@ This is a deliberate constraint — adding dark mode is a non-trivial undertakin
     - `cpi`: a copy with no divergence yet; its one value without a shared token is `--cpi-soft #F7F9FB` (`projectContributionCrpRedesign.css:31`), the other six `--cpi-*` variables (`projectContributionCrpRedesign.css:25-31`) equal shared tokens.
 
     The innovation screens (A2-2613, §8.6) reuse the frozen `dlf` and `dlv` copies above and carry three further items, frozen on the same terms: the readiness scale `--inf-rl` (ten hex values, `innovationForm.css:1255-1264`, no shared token), repeated as literal values in the list's `.inv-rl` classes (`innovationList.css:45,50-58`), and the hardcoded `#B03028` in five SVG data URIs (`innovationForm.css:1064,1389,1496,1550,1636`, written `%23B03028`), a palette copy outside any variable.
+
+    The projects side nav (`.clusterMenu`, §5.1) is a palette copy outside the five namespaces: its colours are hex literals in `global.css:9359-9770` (for example `#0277A2`, `#2E6B2F`, `#1F2A37`, `#6B7280`), with no variables and no shared token. It is frozen on the same terms: no new literals, no new variables in it, and its migration to `--marlo-*` belongs to the same separate code-bearing spec.

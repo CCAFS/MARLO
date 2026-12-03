@@ -478,3 +478,37 @@ FAIL AC-001 6 sub-check(s) failed
   - Implementer: 9 calls, 92,140 tokens, ended complete; resumed: 2 calls, 96,133 tokens, ended complete.
   - Reviewer: 13 calls, 56,390 tokens, ended complete (FAIL); resumed, ended complete (PASS).
 - **Running totals vs budget:** LOC ~1,400 / ~2,000; review rounds 11 / ~20; tripwire not crossed.
+
+### Execute-time amendment A2 — Side navs in §5.1 and `.clusterMenu` in §13 #10 (amends EPIC-DLB-T06) — PASS (attempt 2)
+
+- **Trigger** (2026-12-03): the owner asked whether the projects and admin menus were covered, then corrected the
+  Leader ("creo que el de projects sí está actualizado"): the Leader had trusted the stale comment at
+  `marlo-redesign.css:1688-1694` ("project … side navs … keep their own look"). Source shows
+  `menu-projects.ftl:97` `class="clusterMenu"`, styled at `global.css:9359-9770` (A2-2439; status card A2-2440). The
+  owner then asked to cover the superadmin nav explicitly.
+- **Owner decision** (2026-12-03): "sí, aplica la enmienda de los menús".
+- **Attempt 1** — Implementer `sonnet`, effort `medium`. §5.1 "Module-specific submenus…" line replaced by a side-nav
+  paragraph, a table of the four redesigned navs (projects `.clusterMenu`, CRP admin `.adminMenu`, superadmin
+  `.adminMenu.superadminMenu` with its own row, groups and rules `:1723,1729`, outcomes `opi-menu`), a palette-contrast
+  paragraph and the legacy list; §13 #10 paragraph on the `.clusterMenu` hex literals ("a palette copy outside the
+  five namespaces").
+  - Evidence re-run (Leader inline): PASS AC-001, 003, 004, 006, 007, 008, 013; AC-005 single T07 BAD → **VERIFIED**.
+  - Reviewer (`opus`): **FAIL** — 1. Discovered Issue: "the look is set by the class on the `<nav>`" / Outcomes class
+    `opi-menu` is false for outcomes: no `.opi-menu` rule exists; nav rules are scoped by the wrapper
+    `.opi-sidebar #secondaryMenu` (`outcomes.css:599-680`, `outcomes.ftl:139`). Non-blocking: range ends at 9770, not
+    9767; two dead `#secondaryMenu` templates unmentioned.
+- **Attempt 2** — same Implementer resumed, effort `high`. Sentence now names the `.opi-sidebar` wrapper; Outcomes row
+  "`opi-menu` (rules scoped by `.opi-sidebar #secondaryMenu`; only the child classes `.opi-menu__*` are styled)",
+  `outcomes.css:599-776`; `global.css:9359-9770` in both places; dead templates named (bare basename
+  `menu-projects.ftl:29` with its folder in prose, because AC-006 resolves backticked templates by basename).
+  - Evidence re-run (Leader inline): same PASS set; `outcomes.ftl:139`, `outcomes.css:599` confirmed → **VERIFIED**.
+  - Reviewer (`opus`, resumed): **PASS**. All 12 `<nav id="secondaryMenu">` under WEB-INF accounted for (4 redesigned,
+    6 legacy, 2 dead). ADVISORY: `outcomes.css:713-776` is scoped by `.opi-sidebar .projectValidateButton…`, not
+    `#secondaryMenu`; still wrapper-scoped, claim holds.
+- **Pending item for staging (code, out of scope):** the comment at `marlo-redesign.css:1688-1694` wrongly says the
+  project side nav keeps its own look.
+- **Final status:** PASS (attempt 2 of 3). FN-008 / AC-006 still PASS.
+- **spawns:**
+  - Implementer: 13 calls, 101,945 tokens, ended complete; resumed: 3 calls, 108,006 tokens, ended complete.
+  - Reviewer: 22 calls, 62,323 tokens, ended complete (FAIL); resumed, ended complete (PASS).
+- **Running totals vs budget:** LOC ~1,450 / ~2,000; review rounds 13 / ~20; tripwire not crossed.
