@@ -4,7 +4,7 @@
 [#assign pageLibs = ["cytoscape","cytoscape-panzoom","cytoscape-qtip","qtip2","datatables.net", "datatables.net-bs"] /]
 [#assign customJS = [
   "${baseUrlMedia}/js/home/dashboard.js?20260828",
-  "${baseUrlMedia}/js/home/schedule.js?20261202",
+  "${baseUrlMedia}/js/home/schedule.js?20261203",
   "${baseUrlCdn}/global/js/impactGraphic.js?20261006"
   ]
 /]

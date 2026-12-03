@@ -236,14 +236,18 @@
 
     /* ---- Zoom state ---- */
 
-    var weeks = 8;
+    /* A phone has about 310px of track: at 8 weeks that is 5-6px a day and
+       every activity name is cut to a few letters (A2-2767). Two weeks gives
+       about 22px a day. Only the default changes; a zoom the user picked is
+       stored and still wins below. */
+    var weeks = window.matchMedia && window.matchMedia('(max-width: 767px)').matches ? 2 : 8;
     try {
       var stored = parseInt(window.localStorage.getItem(STORAGE_KEY), 10);
       if (ZOOMS.indexOf(stored) !== -1) {
         weeks = stored;
       }
     } catch (e) {
-      // Private mode or blocked storage: keep the 8-week default.
+      // Private mode or blocked storage: keep the default above.
     }
 
     var zoomButtons = card.querySelectorAll('[data-weeks]');
