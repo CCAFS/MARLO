@@ -127,7 +127,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T06 — §5.1 Shell and §9 Responsive
 
-- **Status:** `[ ]` · **Size:** S · **Depends on:** T01 · **Review:** `full`
+- **Status:** `[x]` · **Size:** S · **Depends on:** T01 · **Review:** `full`
 - **Requirements:** FN-008, FN-009, FN-015; AC-006, AC-007 · **Design:** §5.1 §5.1 and §9 rows, DD-7, P-8, P-16,
   P-25
 - **Scope:** §5.1 shell list from the P-25 template set (Global Unit switcher, phase selector, breadcrumb, messages,

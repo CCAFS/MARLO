@@ -415,3 +415,35 @@ FAIL AC-001 6 sub-check(s) failed
   - Review rounds: 8 / ~20.
   - Tripwire not crossed.
 - **Gate:** gated mode — owner approved commit 2026-12-03.
+
+### EPIC-DLB-T06 — §5.1 Shell and §9 Responsive — PASS (attempt 1)
+
+- **Attempt 1** (2026-12-03) — Implementer `sonnet`, effort `medium`, skill `cognitive-doc-design`.
+  - Files: `docs/ux-ui/design.md` §5.1 (shell list rewritten from the P-25 template set), §9.1 amended, new §9.3
+    *Breakpoints of the shared layer*, new §9.4 *Viewports*. +28/−4.
+  - Red run (T01): AC-006 FAIL (8 BADs: language selector named in the `header.ftl` and `footer.ftl` bullets; Global
+    Unit switcher, phase selector, main menu, help not named; "version" and "licen" absent from `footer-info.ftl`);
+    AC-007 FAIL (§9.3, §9.4 not found).
+  - Implementer verification: AC-006, AC-007 PASS; falsifiers — a language selector in §5.1 → AC-006 FAIL; `1300` in
+    §9.3 → AC-007 FAIL. `marlo-redesign.css` matches the design row (767 `:433,1473,1522`; 992 `:594`; 1335 `:603`;
+    cap `max-width: 1500px` `:124`); `:752` is the hamburger comment, cited beside `:594` as DD-7 does.
+  - Evidence re-run (Leader inline): full run PASS AC-001, 003, 004, 006, 007, 008, 013; AC-005 single BAD (§12
+    `forms.ftl` row, T07); the @media lines and `global.js:185-187` (500 ms `setTimeout`) as cited → **VERIFIED**.
+  - Reviewer (`opus`): **PASS**, no advisories. §5.1 matches P-25 and the l.70 row with every cite holding; phone
+    stance unchanged (Q-4); §9.3 lists only `marlo-redesign.css` values and points per-screen breakpoints to §8.6;
+    §9.4 matches DD-7 with the capture note and without 1440x900; the straddle sentence restates DD-7 and adds no
+    obligation.
+- **Owner decision** (2026-12-03): the phone-stance sentence in the §9 intro is confirmed as written ("MARLO targets
+  desktop-first, with graceful degradation to tablet. Phone-sized screens are *not* a primary use case for data
+  entry …").
+- **Final status:** PASS (attempt 1 of 3). Requirements covered: FN-008, FN-009, FN-015; AC-006, AC-007 (script PASS;
+  owner confirmed the phone stance).
+- **spawns:**
+  - Implementer: 10 calls, 102,563 tokens, ended complete.
+  - Reviewer: 17 calls, 54,658 tokens, ended complete (PASS).
+- **Running totals vs budget** (cap ~2,000 LOC):
+  - Tasks: 6 / 11.
+  - LOC: ~1,350 / ~2,000.
+  - Review rounds: 9 / ~20.
+  - Tripwire not crossed.
+- **Gate:** gated mode — owner approved commit 2026-12-03.

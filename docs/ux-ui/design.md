@@ -335,11 +335,11 @@ Module specs may add screens, but renaming or removing a screen here is a consti
 
 The page shell is composed by global FTL fragments under `WEB-INF/global/pages/`:
 
-- `header.ftl` — brand, user chip, Global Unit selector, phase chip, language selector.
-- `main-menu.ftl` — top-level zone navigation (Home, Impact Pathway, POWB, Projects, Funding Sources, QA, AR, BI, AI, Admin).
-- `footer.ftl` — version, support email, license info, language switch.
+- `header.ftl` — the brand header; it includes `superadmin-menu.ftl`, the top bar that carries the Global Unit switcher (`superadmin-menu.ftl:56-57`).
+- `main-menu.ftl` — the main menu (Home, Impact Pathway, POWB, Projects, Funding Sources, QA, AR, BI, AI, Admin), collapsing to a hamburger below 992px, and the user menu. It also includes `breadcrumb.ftl` (`:218`), `timeline-phases.ftl` (`:225`, the phase selector) and `generalMessages.ftl` (`:232`).
 - `breadcrumb.ftl` — context trail (e.g., `Admin > Portfolios > Cluster A`).
 - `generalMessages.ftl` — global success/info/error banner. Per-area banners are `messages-<area>.ftl` next to the views (e.g., `messages-projects.ftl`, `messages-powb.ftl`).
+- `footer.ftl` — the footer; it includes `footer-info.ftl` (`footer.ftl:11`), the footer link columns, and `guide-button.ftl` (`footer.ftl:33`), the floating help button.
 
 Module-specific submenus live alongside the views (e.g., `submenu-powb.ftl`, `menu-admin.ftl`).
 
@@ -567,13 +567,37 @@ MARLO targets desktop-first, with graceful degradation to tablet. Phone-sized sc
 
 ### 9.1 Breakpoints
 
-Bootstrap default breakpoints govern layout (`xs`, `sm`, `md`, `lg`). Most production pages target `md` and `lg`.
+Bootstrap default breakpoints (`xs`, `sm`, `md`, `lg`) govern layout on legacy screens, which are most production pages. Redesigned screens and the shared layer use the pixel thresholds of §9.3 and §8.6. Most production pages target `md` and `lg`.
 
 ### 9.2 Rules
 
 - Page chrome (header, menu, footer) collapses to a hamburger menu below `md`.
 - Long forms keep desktop column structure; below `md`, columns stack and DataTables become horizontally scrollable.
 - BI dashboards are NOT designed for `xs`; users on small screens are routed to the public Power BI URL.
+
+### 9.3 Breakpoints of the shared layer
+
+`marlo-redesign.css` declares these widths; per-screen breakpoints live in §8.6.
+
+| Width | Effect | Cite |
+|---|---|---|
+| `767px` | mobile layout of the shared components (max-width) | `marlo-redesign.css:433,1473,1522` |
+| `992px` | the main menu switches to a flex row; below it the hamburger takes over (min-width) | `marlo-redesign.css:594,752` |
+| `1335px` | legacy margin nudge on the main menu row removed (max-width) | `marlo-redesign.css:603` |
+| `1500px` | page cap: the `.container` max-width | `marlo-redesign.css:124` |
+
+### 9.4 Viewports
+
+First-visit and visual captures use four viewports, given as `WxH` in pixels:
+
+- `1280x800` — desktop.
+- `390x844` — mobile.
+- `1366x768` — short-height desktop.
+- `375x667` — short-height mobile.
+
+They straddle the thresholds of §9.3: `1280x800` is below 1335px and `1366x768` above it, both between 992px and the 1500px cap; the mobile pair is below 767px. A viewport without a height is malformed, not declared.
+
+Capture note: wait about 500 ms after load before capturing. `global.js` pins `.buttons-content` on a timer (`global.js:185-187`); an earlier capture reads a false "below fold" on a long legacy form.
 
 ---
 
