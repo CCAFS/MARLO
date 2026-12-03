@@ -13,7 +13,7 @@
 The fix normalizes markup output back to a plain string where the map branch of `customForm.select` feeds a captured
 value into a Struts tag attribute, and merges two consecutive `#if` blocks into one chain so that the sentinel check
 and the value print become mutually exclusive. The entity branch has the same defect at `forms.ftl:316` and is
-deliberately left alone — see §12 and `task.md` T03.
+deliberately left alone — see §12 and `tasks.md` T03.
 
 The failure chain, each link verified against the pinned dependency versions:
 
@@ -65,7 +65,7 @@ Census of the 221 `customForm.select` call sites under `WEB-INF`:
 | Map with `stringKey=true` | 2 of the 40 |
 
 **This change fixes the map branch only.** The entity branch carries the identical defect and the identical
-remedy, but is deferred — see `requirements.md` §4 and `task.md` T03.
+remedy, but is deferred — see `requirements.md` §4 and `tasks.md` T03.
 
 ## 6. Persistence & Phase Replication Plan
 
@@ -98,7 +98,7 @@ None. No external service, no CLARISA call, no REST consumer.
 The defect was silent: `BeansWrapper.unwrap()` succeeds, so nothing was logged. After the fix the expressions
 evaluate normally and still log nothing on success. A failed lookup remains silent and degrades to the fallback, so
 neither before nor after does this path produce a log signal. Verification therefore has to be visual — see
-`task.md` §5.
+`tasks.md` §5.
 
 ## 12. Performance & Scalability
 
@@ -175,6 +175,6 @@ display fix.
 | Risk | Severity | Mitigation |
 |---|---|---|
 | Seven expensive `listName` method calls now evaluated in read-only | Low | Editable already pays the same cost; confirm in T04 |
-| ~20 fields change appearance | Low | Ship as its own change with the QA list in `task.md` §5 |
+| ~20 fields change appearance | Low | Ship as its own change with the QA list in `tasks.md` §5 |
 | N+1 proxy initialization if the entity branch is later fixed | Medium | Retired from this change; measurement is the entry condition for T03 |
 | Verification is a harness reconstruction, not the running app | Medium | T04 closes this. The harness uses a real Struts `ValueStack` and real FreeMarker, but stubs `<s:property>` |

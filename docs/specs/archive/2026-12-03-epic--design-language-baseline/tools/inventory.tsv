@@ -1,0 +1,137 @@
+path	area	mode	CTA	evidence	note
+crp/views/admin/activityManager.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/allianceLeversManagement.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/allianceLeversManagement.ftl:76	
+crp/views/admin/crpDeliverables.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/crpDeliverables.ftl:146	
+crp/views/admin/crpPhases.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/crpPhases.ftl:350	
+crp/views/admin/crpUsers.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/crpUsers.ftl:98	
+crp/views/admin/feedbackManagement.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/feedbackManagement.ftl:73	
+crp/views/admin/feedbackRolesPermissionsManagement.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/feedbackRolesPermissionsManagement.ftl:72	
+crp/views/admin/homepageBannerManagement.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/homepageBannerManagement.ftl:93	
+crp/views/admin/locations.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/management.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/marloInstitutions.ftl	4.12 Admin	Operate	[data-prq-action="accept"]	global/macros/institutionRequestMacro.ftl:213	Row-level accept, rendered only while requests are pending; reached via [#import] in global/views/partnerRequests/reviewBody.ftl:5. Owner decided
+crp/views/admin/portfoliosManagement.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/portfoliosManagement.ftl:50	
+crp/views/admin/ppaPartners.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/projectPhases.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/regionalMapping.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/siteIntegration.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/targetUnits.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/buttons-admin.ftl:7	
+crp/views/admin/timelineManagement.ftl	4.12 Admin	Operate	button[name="save"]	crp/views/admin/timelineManagement.ftl:66	
+crp/views/ai/aiDashboard.ftl	4.11 AI	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	Save control comes from the included buttons-projects.ftl; the page is a dashboard, so rule 4 would otherwise apply (rule 1 wins). Owner may re-check
+crp/views/annualReport/annualReport_ccDimensions.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_control.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_crossPartnerships.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_crpProgress.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_efficiency.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_externalPartnerships.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_financial.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_flagshipProgress.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_fundingUse.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_governance.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_influence.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_melia.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_plannedVariance.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport/annualReport_risks.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport/buttons-annualReport.ftl:31	
+crp/views/annualReport2018/AR2018_ccDimension.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_control.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_crpProgress.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_efficiency.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_financial.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_flagshipProgress.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_fundingUse.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_governance.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_influence.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_innovations.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_intellectualAssets.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_melia.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_narrative.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_oicr.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_outcomeMilestones.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_partnerships.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_policies.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_publications.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/annualReport2018/AR2018_risks.ftl	4.7 Annual Report	Operate	button[name="save"]	crp/views/annualReport2018/buttons-AR2018.ftl:34	
+crp/views/bi/biDashboard.ftl	4.10 BI	Read	—	—	Read by decision (DD-2): BI
+crp/views/fundingSources/fundingSource.ftl	4.5 Funding Sources	Operate	button[name="save"]	crp/views/fundingSources/buttons-fundingSources.ftl:30	
+crp/views/fundingSources/fundingSourcesList.ftl	4.5 Funding Sources	Operate	.addButton	crp/views/fundingSources/fundingSourcesList.ftl:69	Add Funding Source (opens the add popup). Rendered only with canEdit (canAddFunding, open CRP, editable phase). Selector unique: 1 match. Owner decided 2026-12-02
+crp/views/home/dashboard.ftl	4.1 Home	Read	—	—	The home dashboard has no action of its own (#scheduleJump is navigation, dashboard.ftl:263); Read per FN-011 as amended (DD-2 rule 4). Owner decided
+crp/views/impactPathway/clusterActivities.ftl	4.2 Impact Pathway	Operate	button[name="save"]	crp/views/impactPathway/buttons-impactPathway.ftl:29	
+crp/views/impactPathway/outcomes.ftl	4.2 Impact Pathway	Operate	button[name="save"]	crp/views/impactPathway/buttons-impactPathway.ftl:29	
+crp/views/powb/powb_adjustmentsChanges.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_collaborationIntegration.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_crossCuttingDimensions.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_crpStaffing.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_evidenceRelevant.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_expectedProgress.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_financialPlan.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_managementGovernance.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_managementRisks.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_mel.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb/powb_plansByFlagship.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb2019/powb2019_adjustmentsChanges.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb2019/powb2019_expectedProgress.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb2019/powb2019_plannedBudget.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb2019/powb2019_plannedCollaboration.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb2019/powb2019_plannedStudies.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/powb2019/powb2019_programChanges.ftl	4.3 POWB	Operate	button[name="save"]	crp/views/powb/buttons-powb.ftl:31	
+crp/views/projects/deliverableList.ftl	4.4 Projects / Clusters	Operate	.dlv-btn--primary	crp/views/projects/deliverableList.ftl:206	Add deliverable link. Rendered only with canEdit (canAddDeliverable). Selector unique: 1 match. Owner decided 2026-12-02
+crp/views/projects/feedbackStatus.ftl	4.4 Projects / Clusters	Read	—	—	Form wrapper around embedded BI report; no save or action control (P-18). Owner decided 2026-12-02
+crp/views/projects/projectActivities.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectBudgetByFlagships.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectBudgetByPartners.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectCcafsOutcomes.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectCenterPrograms.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectContributionCrp.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projectOutcomes.ftl:34	
+crp/views/projects/projectContributionsCrpList.ftl	4.4 Projects / Clusters	Operate	.addOutcomeBlock .button-blue	crp/views/projects/projectContributionsCrpList.ftl:328	Add outcome link, rendered only with canEdit. Selector not unique: 2 matches (l.328 in the per-portfolio block and l.380 in the non-portfolio block, !portfolio_feature_active). Owner decided 2026-12-02
+crp/views/projects/projectContributionToLP6.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectDeliverable.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-deliverables.ftl:37	
+crp/views/projects/projectDescription.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectExpectedStudies.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectHighlight.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-highlight.ftl:41	
+crp/views/projects/projectHighlightsList.ftl	4.4 Projects / Clusters	Operate	.button-blue	crp/views/projects/projectHighlightsList.ftl:61	Add highlight link. Rendered only with canEdit. Selector unique: 1 match. Owner decided 2026-12-02
+crp/views/projects/projectInnovation.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-innovation.ftl:31	
+crp/views/projects/projectInnovationList.ftl	4.4 Projects / Clusters	Operate	.dlv-toolbar__end .dlv-btn--primary	crp/views/projects/projectInnovationList.ftl:99	Add innovation link in the toolbar. Rendered only with canEdit. Selector unique: 1 match (.dlv-btn--primary alone has 2: the empty-state link l.187 also carries it). Owner decided 2026-12-02
+crp/views/projects/projectLeverages.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectLocations.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectOtherContributions.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectOutcomes.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectOverviewByMogs.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectPartners.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectPolicies.ftl	4.4 Projects / Clusters	Operate	.button-blue	crp/views/projects/projectPolicies.ftl:56	Add policy link. Rendered only with canEdit. Selector unique: 1 match. Owner decided 2026-12-02
+crp/views/projects/projectPolicy.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/projects/projectsList.ftl	4.4 Projects / Clusters	Operate	.cl-btn--primary	crp/views/projects/projectsList.ftl:73	Add research project link (secondary: .cl-btn--secondary, line 69). Rendered only with canEdit (canAddCoreProject, open CRP, not reporting, editable phase). Selector unique: 1 match. Owner decided 2026-12-02
+crp/views/projects/projectStudies.ftl	4.4 Projects / Clusters	Operate	.button-blue	crp/views/projects/projectStudies.ftl:79	Add outcome case study link. Rendered only with canEdit. Selector unique in the rendered markup: 1 match (source has 2: the second, l.83, is inside an FTL comment). Owner decided 2026-12-02
+crp/views/projects/projectStudy.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projectOutcomesCaseStudies.ftl:32	
+crp/views/projects/projectSubmission.ftl	4.4 Projects / Clusters	Read	—	—	Submission status page; no submit control rendered (P-18 family). Owner decided 2026-12-02
+crp/views/projects/safeguard.ftl	4.4 Projects / Clusters	Operate	button[name="save"]	crp/views/projects/buttons-projects.ftl:46	
+crp/views/publications/publication.ftl	4.9 Studies / Publications / TIP	Operate	button[name="save"]	crp/views/publications/buttons-publications.ftl:29	
+crp/views/publications/publicationsList.ftl	4.9 Studies / Publications / TIP	Operate	.addButton	crp/views/publications/publicationsList.ftl:37	Add publication link. Rendered only with canEdit (editable phase). Selector unique: 1 match. Owner decided 2026-12-02
+crp/views/qualityAssessment/qualityAssessment.ftl	4.6 Quality Assurance	Read	—	—	External QA iframe only (P-18). Owner decided 2026-12-02
+crp/views/studies/studiesList.ftl	4.9 Studies / Publications / TIP	Operate	.addButton	crp/views/studies/studiesList.ftl:34	Add study links (two, lines 34-35). Rendered only with canEdit (editable phase). Selector not unique: 2 matches (both are Add links; no id or class tells them apart). Owner decided 2026-12-02
+crp/views/studies/study.ftl	4.9 Studies / Publications / TIP	Operate	button[name="save"]	crp/views/studies/buttons-studies.ftl:28	
+crp/views/summaries/boardSummaries.ftl	4.8 Synthesis & Summaries	Operate	button[type="submit"]	crp/views/summaries/boardSummaries.ftl:633	Generate (GET form, no save); AI variant button.generateReport at line 631. Owner decided 2026-12-02
+crp/views/synthesis/coasSynthesis.ftl	4.8 Synthesis & Summaries	Read	—	—	Form with lessons textarea but no save control and no buttons-synthesis include (P-18). Owner decided 2026-12-02
+crp/views/synthesis/crpIndicators.ftl	4.8 Synthesis & Summaries	Operate	button[name="save"]	crp/views/synthesis/buttons-crpIndicators.ftl:34	
+crp/views/synthesis/outcomeSynthesis.ftl	4.8 Synthesis & Summaries	Read	—	—	Form with lessons textarea but no save control and no buttons-synthesis include (P-18). Owner decided 2026-12-02
+crp/views/synthesis/outcomeSynthesisPandR.ftl	4.8 Synthesis & Summaries	Operate	button[name="save"]	crp/views/synthesis/buttons-synthesis.ftl:35	
+crp/views/synthesis/synthesisByMog.ftl	4.8 Synthesis & Summaries	Operate	button[name="save"]	crp/views/synthesis/buttons-synthesis.ftl:35	
+crp/views/tip/tipEmbedded.ftl	4.9 Studies / Publications / TIP	Read	—	—	Embedded external page only (P-18). Owner decided 2026-12-02
+global/pages/glossary.ftl	4.14 Shared pages	Read	—	—	Read by decision (DD-2): glossary
+global/pages/legalInformation.ftl	4.14 Shared pages	Read	—	—	Read by decision (DD-2): legal information
+global/pages/partnersSave.ftl	4.14 Shared pages	Operate	button[name="save"]	global/pages/partnersSave.ftl:110	
+global/views/login/login.ftl	4.14 Shared pages	Operate	[name="next"]	global/pages/loginForm.ftl:275	Login rule 3 (P-17): only #login-step-email is visible on first view
+global/views/superadmin/buttonGuideManagement.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/buttonGuideManagement.ftl:67	
+global/views/superadmin/globalUnitManagement.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/globalUnitManagement.ftl:54	
+global/views/superadmin/marloBoard.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloBoard.ftl:54	
+global/views/superadmin/marloBulkReplication.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloBulkReplication.ftl:135	
+global/views/superadmin/marloCrossCutting.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloCrossCutting.ftl:47	
+global/views/superadmin/marloEmails.ftl	4.13 Super Admin	Operate	.sendEmails	global/views/superadmin/marloEmails.ftl:125	Resend emails button (P-18). Owner decided 2026-12-02
+global/views/superadmin/marloIDOs.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloIDOs.ftl:47	
+global/views/superadmin/marloLocations.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloLocations.ftl:54	
+global/views/superadmin/marloMessages.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloMessages.ftl:68	
+global/views/superadmin/marloNotifications.ftl	4.13 Super Admin	Operate	#simpleNotification .btn-primary	global/views/superadmin/marloNotifications.ftl:63	Send message (a second one at line 45 for System Reset). Owner decided 2026-12-02
+global/views/superadmin/marloParameters.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloParameters.ftl:53	
+global/views/superadmin/marloSiteIntegration.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloSiteIntegration.ftl:53	
+global/views/superadmin/marloSLOs.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/marloSLOs.ftl:47	
+global/views/superadmin/reportsManagement.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/reportsManagement.ftl:48	
+global/views/superadmin/tipManagement.ftl	4.13 Super Admin	Operate	button[name="save"]	global/views/superadmin/tipManagement.ftl:102	

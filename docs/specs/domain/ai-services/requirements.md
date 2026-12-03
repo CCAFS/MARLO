@@ -190,7 +190,7 @@ AC for MIG-002:
   identity. Confirm with PMU before implementation; reversing this changes DA-003 and the FK nullability.
 - **OQ-2 —** Do any non-AICCRA Global Units already have `ai_section_active = true` in production? If so they are
   currently seeing AICCRA cards, and the deploy will change what they see from three cards to an empty state. Needs a
-  production `custom_parameters` check before rollout (see task.md, operational steps).
+  production `custom_parameters` check before rollout (see tasks.md, operational steps).
 - **OQ-3 —** Should the empty-state strings (`userIdea.noReportsConfigured`,
   `userIdea.noReportsConfiguredDescription`, currently missing from `global.properties` and supplied as FTL `default=`
   literals) be added as real i18n keys as part of this work, given the empty state stops being a theoretical branch?

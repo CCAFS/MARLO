@@ -430,7 +430,7 @@
   findings and 8 checks not demonstrable locally; blocked on user decisions recorded in `execution.md`.
 - **Depends on:** T01 … T15, T17
 - **Module:** —
-- **Files touched:** None; `task.md` updated with verification notes.
+- **Files touched:** None; `tasks.md` updated with verification notes.
 - **Constitutional checks:** Full checklist from `requirements.md` §7 confirmed in the PR.
 - **Tests:** The Testing Plan below, executed end to end.
 - **Done when:** Every acceptance criterion in `requirements.md` §6 is demonstrated, including the negative
@@ -614,7 +614,7 @@ the text log working, so the fallback is today's behaviour rather than no loggin
       `action/summaries` and `utils` backlog explicitly listed as deferred.
 - [ ] No CSS/JS touched, so no cache-busting bump applies — stated rather than assumed.
 - [ ] MDC crossover test run with two users and recorded as passed.
-- [ ] Documentation: this `task.md` has verification notes on every task;
+- [ ] Documentation: this `tasks.md` has verification notes on every task;
       `reports/ai-context/logging-standard.md` published; `detailed-design.md` deliberately unchanged, with the
       reason recorded (design ADR-6).
 - [ ] Merged to `staging`.
