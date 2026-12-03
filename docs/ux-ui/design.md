@@ -434,7 +434,7 @@ MARLO has a token layer: the `:root` block of `marlo-redesign.css`. Redesigned s
 
 ### 7.2 Token categories
 
-**Redesign tokens.** The `:root` block of `marlo-redesign.css` (lines 13-112) declares 65 tokens in 15 categories. Names only: read a value in the stylesheet, never copy it into a doc or a screen stylesheet.
+**Redesign tokens.** The `:root` block of `marlo-redesign.css` (lines 13-112) declares 65 tokens in 15 categories. Names only: each value is read in the stylesheet itself.
 
 | Category | Tokens | `:root` lines |
 |---|---|---|

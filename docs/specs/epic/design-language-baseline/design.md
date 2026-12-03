@@ -42,6 +42,8 @@ again (proposal R-1).
 | `docs/trd/trd.md` | §6.1 *Styling* line; §6.4 macro rule (`trd.md:364`) aligned with DD-6 | FN-018 |
 | `CLAUDE.md` | *When to consult* UI row | FN-018 |
 | `docs/specs/epic/design-language-baseline/tools/check-baseline.sh` | **New** verification script (spec-local, not shipped) | NF-001, DD-9 |
+| `docs/specs/epic/design-language-baseline/tools/inventory.tsv` | **New** §4 derivation inventory, T02 deliverable (spec-local, not shipped) | FN-011, FN-012 |
+| `docs/specs/epic/design-language-baseline/judgment.md` | **New** `judgment-day` dual-review record (spec-local, not shipped) | — |
 
 No file under `marlo-web/`, `marlo-data/`, `marlo-utils/`, `marlo-core/` changes (NF-003). The `.agents/` personas
 restate the old macro rule (`implementer.md:62`, `reviewer.md:111`); they are shared files outside this spec's

@@ -1,7 +1,7 @@
 # Design Language Baseline — Tasks
 
 **Spec ID:** EPIC-DESIGN-LANGUAGE-BASELINE
-**Status:** Ready (owner, 2026-12-02)
+**Status:** Done — T01 … T11 `[x]`, executed 2026-12-02 … 2026-12-03; validated PASS WITH WARNINGS 2026-12-03 (`validation-report.md`)
 **Owner:** Kenji Tanaka (IBD)
 **Last Updated:** 2026-12-02
 **Implements design:** docs/specs/epic/design-language-baseline/design.md (Judgment Day `APPROVED`, `judgment.md`)
@@ -251,10 +251,10 @@ Revert the epic's commits on the branch (or on `staging` after the merge). No da
 
 ## 8. Definition of Done
 
-- [ ] T01 … T11 done with evidence in `execution.md`.
-- [ ] `check-baseline.sh` PASS on the latest `origin/staging` view.
-- [ ] Owner-review ACs accepted.
-- [ ] `/akili-validate` and `/akili-archive` run; the branch merged into `staging`.
+- [x] T01 … T11 done with evidence in `execution.md` (plus execute-time amendments A1 … A3).
+- [x] `check-baseline.sh` PASS on the latest `origin/staging` view (T11, exit 0).
+- [x] Owner-review ACs accepted (T11 HITL pause, `execution.md` T11 entry).
+- [ ] `/akili-validate` and `/akili-archive` run; the branch merged into `staging`. (`/akili-validate` done 2026-12-03; archive and merge pending.)
 
 ## 9. Traceability (clause level)
 
@@ -274,3 +274,6 @@ Revert the epic's commits on the branch (or on `staging` after the merge). No da
 | NF-002 | T08, T10, T11 |
 | NF-003, NF-005; AC-013 | T11 |
 | NF-004 | every task |
+| FN-006, FN-010 — Innovations namespaces (`inf`, `inv`) in §8.6, §13 #10 | A1 (amends T05; `execution.md` A1 entry) |
+| FN-008, FN-010 — side navs (`.clusterMenu`, `.adminMenu`, superadmin, `.opi-sidebar`) in §5.1, §13 #10 | A2 (amends T06; `execution.md` A2 entry) |
+| FN-001, FN-005, FN-006, FN-008, FN-010 — coverage-audit gaps (login and Poppins, home blocks, hex debt, radio card) in §5.1, §7.1, §7.4, §8.5, §8.6, §13 #10 | A3 (amends T04, T05, T06; `execution.md` A3 entry) |

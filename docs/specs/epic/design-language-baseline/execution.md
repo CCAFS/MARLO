@@ -10,7 +10,7 @@
 | Execution start | 2026-12-02, HEAD `fcf7cbb28d` |
 | Leader | Claude Code, `opus` (T1) |
 | Implementer / Reviewer | `.claude/agents/akili-implementer.md` (`sonnet`) / `.claude/agents/akili-reviewer.md` (`opus`) |
-| Budget (design.md §18) | 11 tasks · ~1,030 LOC · ~20 review rounds |
+| Budget (design.md §18) | 11 tasks · ~2,000 LOC cap · ~28 review rounds (raised from ~1,030 LOC / ~20 rounds by the owner, 2026-12-03) |
 
 ### Pre-run decisions
 
@@ -712,8 +712,8 @@ FAIL AC-001 6 sub-check(s) failed
   - **NF checks:** NF-001 every claim cites the code (reviewed per task, AC-001/003/004/006/007/011 resolve cites);
     NF-002 `^## ` headings unchanged (AC-012 sub-check); NF-003 documentation only (AC-013); NF-004 English,
     tables over prose (per-task reviews); NF-005 no root `DESIGN.md` / `PRODUCT.md` in the epic's diff.
-  - **Size:** epic deliverables outside the spec folder — 7 files, +639/−172 (`design.md`, runbook, composition map,
-    `prd.md`, `trd.md`, `CLAUDE.md`, plus `AGENTS.md` untouched); spec folder (proposal, requirements, design,
+  - **Size:** epic deliverables outside the spec folder — 6 files, +637/−170 (`design.md`, runbook, composition map,
+    `prd.md`, `trd.md`, `CLAUDE.md`; `AGENTS.md` untouched); spec folder (proposal, requirements, design,
     tasks, execution log, script, inventory) separately.
 - **Owner-review ACs** (collected at the T11 HITL pause; each already decided at its task's gate):
   - AC-002 §7.5 clause text — approved 2026-12-03 (T04, MUST on all four).

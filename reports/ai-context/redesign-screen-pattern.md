@@ -65,7 +65,7 @@ Read, in this order:
 ## 3. `global.css` collisions to reset at class weight
 
 `global.css` styles bare elements. Inside your namespace, re-declare what you need at class weight
-(`.<ns> table`, `.<ns> label`), the resets themselves never use `!important` (`7-09`).
+(`.<ns> table`, `.<ns> label`).
 
 | Element | Rule in `global.css` to neutralise |
 |---|---|
@@ -98,7 +98,6 @@ markup shape from the **reference selector** in its row, and restyle it under yo
 - Copy the structure and the class names' roles; do not copy another namespace's colours (`7-10`).
 - A component that exists only on your screen lives in your stylesheet. Add a row to §8.5 in the next
   constitution update (`8-03`).
-- A reusable **macro** goes under `WEB-INF/global/macros/` in its own file, never inline in a view (`8-03`).
 
 ## 6. Forms
 
