@@ -53,7 +53,7 @@
       [#-- Pusher app --]
       <script type="text/javascript" src="${baseUrlCdn}/global/js/pusher-app.js?20261112" ></script>
       [#-- Session timeout warning --]
-      <script type="text/javascript" src="${baseUrlCdn}/global/js/sessionTimeout.js?20261202" ></script>
+      <script type="text/javascript" src="${baseUrlCdn}/global/js/sessionTimeout.js?20261203" ></script>
     [/#if]
     [#-- import the custom JS and CSS --]
     [#if customJS??][#list customJS as js]<script src="${js}"></script>[/#list][/#if]
