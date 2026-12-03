@@ -598,3 +598,37 @@ FAIL AC-001 6 sub-check(s) failed
   ~20 to ~28. Reason: 6 of the 17 rounds went to the owner-requested amendments A1–A3; T08–T11 need about 2 rounds
   each plus margin. LOC cap unchanged (~2,000).
 - **Gate:** gated mode — owner approved commit 2026-12-03.
+
+### EPIC-DLB-T08 — Clause-ID backfill — PASS (attempt 1)
+
+- **Attempt 1** (2026-12-03) — Implementer `sonnet`, effort `high`, skill `cognitive-doc-design`.
+  - Files: `docs/ux-ui/design.md` only. IDs prefixed in document order; §1 and §10.1 numbered lists → bullets; §7.2
+    legacy-rules table gained an `ID` first column. No clause reworded. 38 IDs; twelve borderline items reported
+    without IDs.
+  - Red run (T01): AC-010 FAIL ("design.md carries no clause ID"; §12.2 register missing — the latter closed by T07).
+  - Implementer verification: AC-010 PASS ("38 IDs unique, well formed, prefixed by their section, none retired"); all
+    other ACs as before; `^##` and `^###` diffs empty. Falsifiers: duplicate `1-01` → "duplicate ID 1-01 at lines 16
+    17"; `8-08` in §7 → "line 484: ID 8-08 sits in section 7".
+  - **Owner review** (2026-12-03, "si"): sampled ten IDs (1-02, 1-10, 5-01, 5-04, 7-02, 7-06, 7-10, 8-02, 9-03, 10-02)
+    and approved the clause boundaries. Borderline decisions: §8.4 "Components." MUST paragraph → bullet `8-03`; §11
+    "Module specs MUST NOT introduce dark-only colors" split out of its paragraph → bullet `11-01` (words unchanged);
+    §7 intro MUST paragraph left without ID (repeats 7-07 / 7-10); the other borderline items stay without IDs. Applied
+    by the same Implementer, resumed.
+  - Evidence re-run (Leader inline): PASS AC-001, 003–010 ("40 IDs unique…"), 013; AC-011/012 later tasks; `^##` diff
+    empty; word-level diff shows only removed list numbers, added IDs and bullet markers, the §7.2 `ID` column
+    (header + separator) and the §11 split — no clause text changed → **VERIFIED**.
+  - Reviewer (`opus`): **PASS**. All 40 IDs on DD-3 clauses; no normative bullet / row without an ID; order and
+    prefixes correct; no citation of §1 / §10.1 numbers broken (repo-wide grep); NF-002 holds.
+    - ADVISORY: l.437 "Names only … never copy it" is a prose "never" rule without an ID; 5-01 and 7-02 repeat the
+      8-01/8-02 rule (three IDs for one rule can drift — point them to 8-0x at the next rule change); the 8-02 hook
+      table belongs to the clause only by adjacency.
+- **Final status:** PASS (attempt 1 of 3). Requirements covered: FN-014, NF-002; AC-010 PASS; owner sampled the
+  clause boundaries.
+- **Forward pointers:** T09 — the runbook cites clause IDs as `` `7-05` `` or §7-05 (AC-011): the redesign rules are
+  7-07…7-10 (§7.5), 8-01…8-03 (§8.4), 5-01 (§5.2). Advisories above are candidates for a later constitution update,
+  not for this epic.
+- **spawns:**
+  - Implementer: 6 calls, 119,024 tokens, ended complete; resumed: 1 call, 122,602 tokens, ended complete.
+  - Reviewer: ended complete (PASS).
+- **Running totals vs budget:** Tasks 8 / 11; LOC ~1,650 / ~2,000; review rounds 18 / ~28; tripwire not crossed.
+- **Gate:** gated mode — waiting for the owner.

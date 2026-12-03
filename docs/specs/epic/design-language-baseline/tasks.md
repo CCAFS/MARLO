@@ -160,7 +160,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T08 — Clause-ID backfill
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** T03 … T07 · **Review:** `full`
+- **Status:** `[x]` · **Size:** M · **Depends on:** T03 … T07 · **Review:** `full`
 - **Requirements:** FN-014, NF-002; AC-010 · **Design:** DD-3
 - **Scope:** give every clause of `docs/ux-ui/design.md` its `<section>-<nn>` ID in document order, plain text, first
   token after the list marker or in a first table column; convert §1 and §10.1 numbered lists to bullets; leave

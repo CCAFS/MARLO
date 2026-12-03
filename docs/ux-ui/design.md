@@ -13,16 +13,16 @@
 
 These are the experience principles that guide every UI decision in MARLO. They are derived from the platform's role as a multi-stakeholder, evidence-driven research-management tool.
 
-1. **Evidence over decoration.** The interface exists to capture and surface auditable data. Visual flourish must never obscure the data, the validation state, or the audit trail.
-2. **Phase-aware by default.** Every screen that touches phased data MUST make the active phase explicit and MUST signal when an action will replicate forward. Users should never lose data because they did not realize they were in a different phase.
-3. **Quality is part of the workflow.** QA feedback is a peer of the data, not a separate tool. Validation messages and reviewer comments live next to the field they describe.
-4. **Forgiving but auditable.** Save states are explicit (`Save` vs. `Save & Continue`). Drafts are common. The audit log captures what changed — the UI captures who is about to change it.
-5. **Multi-tenant clarity.** A user who works across more than one Global Unit (CRP / Platform / Center) MUST always see *which* one they are operating on, in the page chrome.
-6. **Accessibility as a constraint, not a feature.** WCAG 2.1 AA is the floor; new components MUST be keyboard-navigable and announce state changes.
-7. **Stable navigation.** Major menus are predictable across releases. Adding a section is a constitutional event; renaming or moving one is a notice-required change.
-8. **Internationalization-first.** No string lives in a `.ftl` or `.java` file. Every label, message, tooltip, and validation hint is i18n-keyed.
-9. **Progressive disclosure.** Long forms (POWB, AR, OICRs) use accordions, expandable blocks, and stepwise sections to keep cognitive load manageable.
-10. **Power BI is part of the experience.** When analytical context is more useful than a transactional view, link out to or embed the relevant dashboard rather than rebuild it inside the form.
+- 1-01 **Evidence over decoration.** The interface exists to capture and surface auditable data. Visual flourish must never obscure the data, the validation state, or the audit trail.
+- 1-02 **Phase-aware by default.** Every screen that touches phased data MUST make the active phase explicit and MUST signal when an action will replicate forward. Users should never lose data because they did not realize they were in a different phase.
+- 1-03 **Quality is part of the workflow.** QA feedback is a peer of the data, not a separate tool. Validation messages and reviewer comments live next to the field they describe.
+- 1-04 **Forgiving but auditable.** Save states are explicit (`Save` vs. `Save & Continue`). Drafts are common. The audit log captures what changed — the UI captures who is about to change it.
+- 1-05 **Multi-tenant clarity.** A user who works across more than one Global Unit (CRP / Platform / Center) MUST always see *which* one they are operating on, in the page chrome.
+- 1-06 **Accessibility as a constraint, not a feature.** WCAG 2.1 AA is the floor; new components MUST be keyboard-navigable and announce state changes.
+- 1-07 **Stable navigation.** Major menus are predictable across releases. Adding a section is a constitutional event; renaming or moving one is a notice-required change.
+- 1-08 **Internationalization-first.** No string lives in a `.ftl` or `.java` file. Every label, message, tooltip, and validation hint is i18n-keyed.
+- 1-09 **Progressive disclosure.** Long forms (POWB, AR, OICRs) use accordions, expandable blocks, and stepwise sections to keep cognitive load manageable.
+- 1-10 **Power BI is part of the experience.** When analytical context is more useful than a transactional view, link out to or embed the relevant dashboard rather than rebuild it inside the form.
 
 ---
 
@@ -362,14 +362,14 @@ The other side navs keep the legacy look, with no redesign class on the `<nav>`:
 
 - **Includes (`[#include]`)** compose the page from layout fragments.
 - **Imports (`[#import ... as alias]`)** bring in macro libraries.
-- **Macros** are the reusable UI primitives of the FTL layer: `forms.ftl`, `homeDashboard.ftl`, `deliverableMacros.ftl`, `innovationTemplates.ftl`, `studiesTemplates.ftl`, `ARMacros.ftl`, etc. The rule for form fields is by purpose: a `customForm` macro is mandatory for a field that carries the QA feedback hook (`img.qaComment` + `.feedback-flex-items`) or shows a server-side field error (`s.fielderror`); every control, macro or not, keeps `name` (its Struts path), `div[listname]` on a list component and `label[for="<name>"]`; a control that needs none of these may be a namespace component (§8.5). The full hook list is §8.4.
-- **Expandable blocks** follow the *hidden template + indexed fields* pattern documented in `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`.
+- 5-01 **Macros** are the reusable UI primitives of the FTL layer: `forms.ftl`, `homeDashboard.ftl`, `deliverableMacros.ftl`, `innovationTemplates.ftl`, `studiesTemplates.ftl`, `ARMacros.ftl`, etc. The rule for form fields is by purpose: a `customForm` macro is mandatory for a field that carries the QA feedback hook (`img.qaComment` + `.feedback-flex-items`) or shows a server-side field error (`s.fielderror`); every control, macro or not, keeps `name` (its Struts path), `div[listname]` on a list component and `label[for="<name>"]`; a control that needs none of these may be a namespace component (§8.5). The full hook list is §8.4.
+- 5-02 **Expandable blocks** follow the *hidden template + indexed fields* pattern documented in `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`.
 
 ### 5.3 Linking conventions
 
-- Internal navigation uses Struts action URLs (`/{namespace}/{crp}/{action}.do`).
-- AJAX/JSON is reserved for explicitly approved patterns (see `AGENTS.md`).
-- BI deep-links use Power BI JS API embedding.
+- 5-03 Internal navigation uses Struts action URLs (`/{namespace}/{crp}/{action}.do`).
+- 5-04 AJAX/JSON is reserved for explicitly approved patterns (see `AGENTS.md`).
+- 5-05 BI deep-links use Power BI JS API embedding.
 
 ---
 
@@ -458,13 +458,13 @@ MARLO has a token layer: the `:root` block of `marlo-redesign.css`. Redesigned s
 
 **Legacy rows.** These rows still govern screens not yet redesigned.
 
-| Category | Where it lives today | Constitutional rule |
-|---|---|---|
-| Spacing | Bootstrap grid (`col-md-*`) + utility classes | Use Bootstrap spacing utilities; avoid inline pixel values. |
-| Form controls | `custom-forms-min.css` + `forms.ftl` macros | A `customForm` macro is mandatory for a field that carries the QA feedback hook or a server-side field error; every control, macro or not, keeps the hooks listed in §8.4; a control that needs none of them may be a namespace component. |
-| Tables | `customDataTable*.css` + DataTables configuration | All structured tables use DataTables; raw `<table>` is for trivial layout only. |
-| Status colors (success / warn / error / info) | Bootstrap alert / label classes on legacy screens; `--marlo-*` status tokens on redesigned ones | Bootstrap semantics on legacy screens, `--marlo-*` status tokens on redesigned ones; do not re-encode either. |
-| Iconography | Font Awesome (`bower_components/components-font-awesome`) + flag-icons | Reuse existing icon sets. |
+| ID | Category | Where it lives today | Constitutional rule |
+|---|---|---|---|
+| 7-01 | Spacing | Bootstrap grid (`col-md-*`) + utility classes | Use Bootstrap spacing utilities; avoid inline pixel values. |
+| 7-02 | Form controls | `custom-forms-min.css` + `forms.ftl` macros | A `customForm` macro is mandatory for a field that carries the QA feedback hook or a server-side field error; every control, macro or not, keeps the hooks listed in §8.4; a control that needs none of them may be a namespace component. |
+| 7-03 | Tables | `customDataTable*.css` + DataTables configuration | All structured tables use DataTables; raw `<table>` is for trivial layout only. |
+| 7-04 | Status colors (success / warn / error / info) | Bootstrap alert / label classes on legacy screens; `--marlo-*` status tokens on redesigned ones | Bootstrap semantics on legacy screens, `--marlo-*` status tokens on redesigned ones; do not re-encode either. |
+| 7-05 | Iconography | Font Awesome (`bower_components/components-font-awesome`) + flag-icons | Reuse existing icon sets. |
 
 ### 7.3 Token unification
 
@@ -476,14 +476,14 @@ The legacy stylesheets (`global.css`, Bootstrap overrides) do not read the `--ma
 - Load order on every page that includes `header.ftl`: the Figtree stylesheet (`header.ftl:41`), then `global.css` (`header.ftl:44`), then `marlo-redesign.css` (`header.ftl:51`). The redesign layer overrides `global.css` by coming after it.
 - `global.css` keeps its role for screens not yet redesigned: it is the base for their typography and layout. It is no longer the source of the typeface on redesigned screens.
 - Exception: the login screen (§5.1) is set in Poppins at weights 400, 500 and 700, not in Figtree. `customLogin.css:2` loads it with an `@import`, and its rules name `"Poppins"` (for example `customLogin.css:123`). Because `global.css:5` imports `customLogin.css`, the Poppins request is made on every page that loads `global.css`, not only the login page. This is a load-cost note, frozen like §13 #10; any change belongs to a separate code-bearing spec.
-- Headings on a redesigned screen take their size from the screen's namespace stylesheet; a new heading scale needs a constitutional update.
+- 7-06 Headings on a redesigned screen take their size from the screen's namespace stylesheet; a new heading scale needs a constitutional update.
 
 ### 7.5 Rule for new screens
 
-- A new or redesigned screen MUST style itself with `var(--marlo-*)` tokens from §7.2.
-- A new or redesigned screen MUST scope its CSS under one namespace class.
-- A new or redesigned screen MUST reset, at class weight, the `global.css` element rules it collides with.
-- A new or redesigned screen MUST NOT declare its own palette variables.
+- 7-07 A new or redesigned screen MUST style itself with `var(--marlo-*)` tokens from §7.2.
+- 7-08 A new or redesigned screen MUST scope its CSS under one namespace class.
+- 7-09 A new or redesigned screen MUST reset, at class weight, the `global.css` element rules it collides with.
+- 7-10 A new or redesigned screen MUST NOT declare its own palette variables.
 
 ---
 
@@ -526,8 +526,8 @@ The component inventory has two parts: macros for form fields and cross-cutting 
 
 **Form fields: the rule is by purpose.**
 
-- A `customForm` macro (`forms.ftl`) is **mandatory** for a field that carries the QA feedback hook or shows a server-side field error. Both come from the macro: it emits `img.qaComment[name]` and `.feedback-flex-items` (`forms.ftl:10,57,62,112,185,347`) and `s.fielderror cssClass="fieldError"` (`forms.ftl:18,95,139,198`).
-- **Every** control, macro or not, keeps the hooks the page scripts find it by:
+- 8-01 A `customForm` macro (`forms.ftl`) is **mandatory** for a field that carries the QA feedback hook or shows a server-side field error. Both come from the macro: it emits `img.qaComment[name]` and `.feedback-flex-items` (`forms.ftl:10,57,62,112,185,347`) and `s.fielderror cssClass="fieldError"` (`forms.ftl:18,95,139,198`).
+- 8-02 **Every** control, macro or not, keeps the hooks the page scripts find it by:
 
 | Hook | Where it must be | Read by |
 |---|---|---|
@@ -540,7 +540,7 @@ The component inventory has two parts: macros for form fields and cross-cutting 
 - A control that needs none of these (search, filters, toggles) may be a namespace component from §8.5.
 - `autoSave.js` and `fieldsValidation.js` are hook readers, not macro readers: they read `name`, `div[listname]`, `label[for]`, `.fieldError`, `[name="save"] .draft` and `#lastUpdateMessage` (`autoSave.js:7,8`) from the page, whoever emitted it.
 
-**Components.** A new **macro** MUST be added under `WEB-INF/global/macros/` with its own file and an entry under §8.1–§8.2 of this document in the next constitution update. A new redesign component lives in its screen's namespace stylesheet and gets a §8.5 row; a new namespace gets a §8.6 row.
+- 8-03 **Components.** A new **macro** MUST be added under `WEB-INF/global/macros/` with its own file and an entry under §8.1–§8.2 of this document in the next constitution update. A new redesign component lives in its screen's namespace stylesheet and gets a §8.5 row; a new namespace gets a §8.6 row.
 
 ### 8.5 Redesign components
 
@@ -592,9 +592,9 @@ Bootstrap default breakpoints (`xs`, `sm`, `md`, `lg`) govern layout on legacy s
 
 ### 9.2 Rules
 
-- Page chrome (header, menu, footer) collapses to a hamburger menu below `md`.
-- Long forms keep desktop column structure; below `md`, columns stack and DataTables become horizontally scrollable.
-- BI dashboards are NOT designed for `xs`; users on small screens are routed to the public Power BI URL.
+- 9-01 Page chrome (header, menu, footer) collapses to a hamburger menu below `md`.
+- 9-02 Long forms keep desktop column structure; below `md`, columns stack and DataTables become horizontally scrollable.
+- 9-03 BI dashboards are NOT designed for `xs`; users on small screens are routed to the public Power BI URL.
 
 ### 9.3 Breakpoints of the shared layer
 
@@ -628,14 +628,14 @@ WCAG 2.1 AA is the constitutional floor.
 
 ### 10.1 Mandatory rules
 
-1. Every `input`, `textArea`, `select`, `checkbox`, and `radioButtonGroup` macro renders an associated `<label>`.
-2. Color is never the sole indicator of state — use icon + text + color together (e.g., success = green check + "Validated").
-3. All interactive elements are keyboard-operable; tab order follows visual order.
-4. Modals trap focus and restore it on close.
-5. Form-level errors are announced via an alert region (`role="alert"`) tied to the page-level message banner.
-6. Field-level errors are tied to their input via `aria-describedby`.
-7. Tables convey row/column relationships via `<th scope>`.
-8. Non-decorative images (e.g., country flag icons in indicator lists) carry `alt` text.
+- 10-01 Every `input`, `textArea`, `select`, `checkbox`, and `radioButtonGroup` macro renders an associated `<label>`.
+- 10-02 Color is never the sole indicator of state — use icon + text + color together (e.g., success = green check + "Validated").
+- 10-03 All interactive elements are keyboard-operable; tab order follows visual order.
+- 10-04 Modals trap focus and restore it on close.
+- 10-05 Form-level errors are announced via an alert region (`role="alert"`) tied to the page-level message banner.
+- 10-06 Field-level errors are tied to their input via `aria-describedby`.
+- 10-07 Tables convey row/column relationships via `<th scope>`.
+- 10-08 Non-decorative images (e.g., country flag icons in indicator lists) carry `alt` text.
 
 ### 10.2 Audit cadence
 
@@ -647,7 +647,11 @@ Accessibility regressions are caught during QA testing (see PRD §7). A formal a
 
 MARLO does NOT ship a dark theme today. The constitutional position is: **light theme only**.
 
-This is a deliberate constraint — adding dark mode is a non-trivial undertaking given the legacy CSS, third-party widget skins (Trumbowyg, Chosen, Pickadate, DataTables), and the tightly coupled stylesheets. Module specs MUST NOT introduce dark-only colors. A future `enhancement` spec under `docs/specs/enhancement/dark-mode/` would be required to change this.
+This is a deliberate constraint — adding dark mode is a non-trivial undertaking given the legacy CSS, third-party widget skins (Trumbowyg, Chosen, Pickadate, DataTables), and the tightly coupled stylesheets.
+
+- 11-01 Module specs MUST NOT introduce dark-only colors.
+
+A future `enhancement` spec under `docs/specs/enhancement/dark-mode/` would be required to change this.
 
 ---
 
