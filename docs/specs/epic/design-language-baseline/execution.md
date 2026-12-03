@@ -696,3 +696,40 @@ FAIL AC-001 6 sub-check(s) failed
   - Reviewer: 17 calls, 56,671 tokens, ended complete (PASS).
 - **Running totals vs budget:** Tasks 10 / 11; LOC ~1,940 / ~2,000; review rounds 21 / ~28; tripwire not crossed.
 - **Gate:** gated mode — owner approved commit 2026-12-03.
+
+### EPIC-DLB-T11 — Final verification — PASS (Leader checklist)
+
+- **Run** (2026-12-03, Leader inline; `Review: checklist`, no spawn).
+  - **Staging freshness:** `git fetch origin staging` → `origin/staging` = merge-base = `f5cbb901e6`; 0 commits ahead
+    of the branch. The script ran on the current view; no merged-view re-run needed (disqualifier not triggered).
+  - **Full script** (`check-baseline.sh`, exit 0): PASS AC-001, 003, 004, 005, 006, 007, 008, 009, 010 ("40 IDs
+    unique…"), 011, 012, 013 ("15 epic commits touch only docs/, reports/ and CLAUDE.md").
+  - **AC-013 falsifier:** throwaway detached worktree, one line appended to `global/js/autoSave.js`, committed with the
+    epic prefix → "FAIL AC-013 … BAD commit 9f19c76f76 touches marlo-web/src/main/webapp/global/js/autoSave.js";
+    worktree removed, no branch left, live tree untouched.
+  - **Red run (T01):** AC-013 PASS at T01 on the epic commits then present; every other AC was red at T01 and is
+    green now.
+  - **NF checks:** NF-001 every claim cites the code (reviewed per task, AC-001/003/004/006/007/011 resolve cites);
+    NF-002 `^## ` headings unchanged (AC-012 sub-check); NF-003 documentation only (AC-013); NF-004 English,
+    tables over prose (per-task reviews); NF-005 no root `DESIGN.md` / `PRODUCT.md` in the epic's diff.
+  - **Size:** epic deliverables outside the spec folder — 7 files, +639/−172 (`design.md`, runbook, composition map,
+    `prd.md`, `trd.md`, `CLAUDE.md`, plus `AGENTS.md` untouched); spec folder (proposal, requirements, design,
+    tasks, execution log, script, inventory) separately.
+- **Owner-review ACs** (collected at the T11 HITL pause; each already decided at its task's gate):
+  - AC-002 §7.5 clause text — approved 2026-12-03 (T04, MUST on all four).
+  - AC-003 `cpi` entry wording — approved 2026-12-03 (T04).
+  - AC-005 `forms.ftl` rule text — approved 2026-12-03 (T05).
+  - AC-007 phone-stance sentence — confirmed 2026-12-03 (T06).
+  - AC-008 per-row CTA decisions — decided 2026-12-02 (T02 pause).
+  - AC-011 runbook steps 1–12 — approved 2026-12-03 (T09).
+  - AC-012 each citer holds its claim — confirmed 2026-12-03 (T10).
+- **Final status:** PASS. All ACs PASS (script) or owner-accepted.
+- **Running totals:** Tasks 11 / 11 plus amendments A1–A3; review rounds 21 / ~28; tripwire never crossed.
+- **Pending items for staging (consolidated):**
+  - `akili doctor --agents --fix` persona upgrade; the nestjs-expert notices; kaizen P7 marked applied (pre-run).
+  - `.agents/implementer.md:62`, `.agents/reviewer.md:111` aligned with DD-6 (T10).
+  - Runbook pointer beside `frontend-composition-map.md` at `AGENTS.md:218` (T10).
+  - Code (out of this epic): stale comment `marlo-redesign.css:1688-1694` (A2); Poppins fetched on every page via
+    `global.css:5` → `customLogin.css` (A3).
+- **Next:** `/akili-validate epic/design-language-baseline`, then `/akili-archive`; the branch merges to `staging`
+  only after the epic is archived (owner rule); no push without asking.

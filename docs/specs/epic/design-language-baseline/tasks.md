@@ -205,7 +205,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T11 — Final verification
 
-- **Status:** `[ ]` · **Size:** S · **Depends on:** T10 · **Review:** `checklist`
+- **Status:** `[x]` · **Size:** S · **Depends on:** T10 · **Review:** `checklist`
 - **Requirements:** NF-001 … NF-005; AC-013; all ACs · **Design:** DD-9, §14
 - **Scope:** rebase-check against the latest `origin/staging` (fetch; if it moved, re-run the script on the merged
   view); run `check-baseline.sh` in full; run AC-013 over the epic's commits; collect the owner-review ACs
