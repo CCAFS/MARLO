@@ -200,7 +200,7 @@ CTA, there is no *Design Waivers* list, no clause carries a stable ID, and no vi
 - [x] REST — not applicable.
 - [x] Audit — not applicable.
 - [x] Dependency floors — untouched.
-- [x] Branching — `docs/akili-spec-hygiene`, from `staging`, merging into `staging`.
+- [x] Branching — `docs/design-language-baseline` (renamed from `docs/akili-spec-hygiene` on 2026-12-03), from `staging`, merging into `staging`.
 - [ ] **Constitutional change process — deliberate deviation:** epic spec and Decision Log entry are present; the
       two-reviewer review is waived by the owner (Decision Log 2026-12-02).
 

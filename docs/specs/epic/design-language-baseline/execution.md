@@ -6,7 +6,7 @@
 |---|---|
 | Spec | `epic/design-language-baseline` |
 | Approval Mode | gated (from `requirements.md`) |
-| Branch | `docs/akili-spec-hygiene` (worktree `MARLO-akili-docs`) |
+| Branch | `docs/design-language-baseline` (renamed from `docs/akili-spec-hygiene` on 2026-12-03, owner; worktree `MARLO-akili-docs`) |
 | Execution start | 2026-12-02, HEAD `fcf7cbb28d` |
 | Leader | Claude Code, `opus` (T1) |
 | Implementer / Reviewer | `.claude/agents/akili-implementer.md` (`sonnet`) / `.claude/agents/akili-reviewer.md` (`opus`) |
@@ -276,5 +276,88 @@ FAIL AC-001 6 sub-check(s) failed
   - Tasks: 3 / 11.
   - LOC: ~1,110 / ~2,000.
   - Review rounds: 4 / ~20.
+  - Tripwire not crossed.
+- **Gate:** gated mode — waiting for the owner.
+
+### EPIC-DLB-T04 — §7 Design Tokens and §13 gaps — PASS (attempt 2)
+
+- **Owner decisions** (2026-12-03, "si"):
+  - **§7.5 approved with MUST on all four rules.** The Leader applied the owner-dictated wording verbatim: "MUST
+    style", "MUST scope", "MUST reset", alongside the existing "MUST NOT declare". This is an owner-dictated text
+    change to the deliverable, so it goes to the Reviewer as a delta.
+  - **`cpi` entry in §13 #10 approved as written** (DD-10).
+  - **Branch renamed** (local only, never pushed) from `docs/akili-spec-hygiene` to `docs/design-language-baseline`.
+    Live references updated in `tasks.md` (Branching), `requirements.md` §7 and this log's Document Control.
+    Historical mentions are left unedited: `proposal.md`, `archive/`, `kaizen/`, and
+    `enhancement/logging-standardization/execution.md`.
+- **Attempt 1** (2026-12-02/03) — Implementer `sonnet`, effort `high`, skill `cognitive-doc-design`.
+  - Files: `docs/ux-ui/design.md` §7 and §13 (+53/−11).
+  - Implementer verification:
+    - AC-001 PASS (65 tokens, 15 headings, `13-112`, Figtree 400/500/600/700).
+    - AC-003 PASS.
+    - AC-005 still FAIL (T05 scope), but its Form-controls BAD line is gone.
+    - Falsifiers `--marlo-nonexistent` → AC-001 FAIL, `#B03029` → AC-003 FAIL.
+    - `^## ` unchanged.
+  - Evidence re-run (Leader inline):
+    - Full run: PASS AC-001, 003, 008, 013.
+    - Independent falsifiers: `--dlv-danger #B03020` → `FAIL AC-003 … quoted #b03020 is on none of the cited
+      lines`; table `--marlo-danger-txt` → `FAIL AC-001 … token not declared in :root`.
+    - Result: **VERIFIED**.
+  - Reviewer (`opus`): **FAIL**
+    1. Discovered Issue: the §7.2 Form-controls row says "for other fields the macro is the default". DD-6 says no
+       such thing, so it adds an unapproved preference to a constitutional rule cell. It also omits DD-6's permissive
+       clause that a control needing none of the hooks may be a namespace component, so the row reads stricter than
+       option B. AC-005 cannot catch it. Violated: design.md §5.1 §7 row ("the Form-controls row is amended to the
+       DD-6 rule"); §15 DD-6 ("Controls that need none of this … may be namespace components"); requirements
+       DLB-FN-007. Remediation: "A `customForm` macro is mandatory for a field that carries the QA feedback hook or a
+       server-side field error; every control, macro or not, keeps the hooks listed in §8.4; a control that needs
+       none of them may be a namespace component." No preference word.
+    - Conformant:
+      - Every `file:line` holds (`:root` 13–112, `header.ftl:41,44,51`, `--marlo-guide-lift` l.1516/1524 outside
+        `:root`, the four `#B03028`, `cpi` 25–31).
+      - FN-004/DD-10; FN-002 (no Helvetica left); the heading-scale sentence is carried from the old row, not new
+        scope.
+      - §13 numbering kept; `prd` §13 #3 holds in meaning.
+      - DD-4 values only in §13; `^## ` unchanged.
+    - ADVISORY:
+      - The §8.4 pointer is broken until T05; do not accept T05 until §8.4 lists `name`, `div[listname]` and
+        `label[for="<name>"]`.
+      - §7.4 "headings take their size from the namespace stylesheet" is uncited; consider
+        `projectContributionCrpRedesign.css:43`.
+      - The AC-002 owner review was still open at review time (it has since been approved).
+- **Attempt 2** (2026-12-03) — fresh Implementer `sonnet`, effort `xhigh`; the brief carried the Reviewer report verbatim
+  and the attempt history.
+  - Files: `docs/ux-ui/design.md`, §7.2 Form-controls row only. New text: "A `customForm` macro is mandatory for a
+    field that carries the QA feedback hook or a server-side field error; every control, macro or not, keeps the hooks
+    listed in §8.4; a control that needs none of them may be a namespace component."
+  - Implementer verification: AC-001 and AC-003 PASS; AC-005 has no BAD on the row (remaining at l.350, 510, 567 and
+    the hook mentions, T05 scope); no "default" in §7.
+  - Evidence re-run (Leader inline): full-run PASS on AC-001, 003, 008, 013; row 448 as quoted; `default` count in §7 =
+    0 → **VERIFIED**.
+  - Reviewer (`opus`): **PASS**.
+    - The Form-controls issue is closed: the row uses DD-6's terms, includes the permissive clause and has no
+      preference word.
+    - §7.5 MUST wording matches FN-003 one for one; AC-002 holds; no new obligation is added (strength of wording only).
+    - ADVISORY:
+      - T05 must write the hook list (`name`, `div[listname]`, `label[for="<name>"]`) into §8.4 itself, or the §7.2
+        cross-reference breaks.
+      - "a field that carries" vs DD-6 "every field that must carry": same meaning.
+      - The §13 #10 hex values can drift; `/akili-audit` should re-measure them.
+- **Final status:** PASS (attempt 2 of 3). Requirements covered: FN-001 … FN-004, FN-010 (§13 part); AC-001 and AC-003
+  (script PASS), AC-002 (owner approved 2026-12-03).
+- **Forward pointers:**
+  - T05 (copied into its brief):
+    - Write the hook list into §8.4 itself.
+    - Test the AC-005 regex against the DD-6 text.
+    - Remaining AC-005 BADs to clear: `design.md:350` (§5.2), `:510` (§8.4), `:567` (§12 row, which belongs to T07).
+- **spawns:**
+  - Implementer: 14 calls, 115,210 tokens, ended complete.
+  - Reviewer: 17 calls, 69,475 tokens, ended complete (FAIL).
+  - Implementer: 5 calls, 83,496 tokens, ended complete.
+  - Reviewer: 9 calls, 49,683 tokens, ended complete (PASS).
+- **Running totals vs budget** (cap ~2,000 LOC):
+  - Tasks: 4 / 11.
+  - LOC: ~1,180 / ~2,000.
+  - Review rounds: 6 / ~20.
   - Tripwire not crossed.
 - **Gate:** gated mode — waiting for the owner.

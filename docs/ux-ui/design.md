@@ -403,11 +403,12 @@ Embedded Power BI report inside a host FTL view (`bi/biDashboard.ftl`), paramete
 
 ## 7. Design Tokens
 
-MARLO does not have a formal design-token system today. Tokens are de facto encoded across the global stylesheets. The constitutional baseline below documents what *exists*; module specs MUST consume these and not introduce parallel palettes.
+MARLO has a token layer: the `:root` block of `marlo-redesign.css`. Redesigned screens consume it; screens not yet redesigned still render from `global.css` and Bootstrap. Module specs MUST consume the tokens below and not introduce parallel palettes (§7.5).
 
 ### 7.1 Source files
 
-- `marlo-web/src/main/webapp/global/css/global.css` — base typography, layout, brand color usage.
+- `marlo-web/src/main/webapp/global/css/marlo-redesign.css` — the redesign layer: the `--marlo-*` token block (`:root`, lines 13-112), the layout cap and the shared redesign components. Loaded after `global.css` (§7.4).
+- `marlo-web/src/main/webapp/global/css/global.css` — base typography, layout, brand color usage for screens not yet redesigned.
 - `global/css/custom.bootstrap.css` — Bootstrap overrides.
 - `global/css/custom-forms-min.css` — form input visuals.
 - `global/css/customDataTable.css`, `customDataTable-flat.css` — tables.
@@ -417,20 +418,55 @@ MARLO does not have a formal design-token system today. Tokens are de facto enco
 
 ### 7.2 Token categories
 
+**Redesign tokens.** The `:root` block of `marlo-redesign.css` (lines 13-112) declares 65 tokens in 15 categories. Names only: read a value in the stylesheet, never copy it into a doc or a screen stylesheet.
+
+| Category | Tokens | `:root` lines |
+|---|---|---|
+| Typography | `--marlo-font-sans`, `--marlo-font-mono` | 14-16 |
+| Brand | `--marlo-brand`, `--marlo-brand-dark`, `--marlo-brand-light`, `--marlo-brand-tint`, `--marlo-brand-tint-hover`, `--marlo-brand-tint-border` | 18-24 |
+| Neutrals — text | `--marlo-ink`, `--marlo-text`, `--marlo-text-muted`, `--marlo-text-subtle`, `--marlo-text-disabled` | 26-31 |
+| Neutrals — surfaces | `--marlo-surface`, `--marlo-surface-alt`, `--marlo-surface-sunken`, `--marlo-surface-rail`, `--marlo-surface-header` | 33-38 |
+| Neutrals — borders | `--marlo-border-strong`, `--marlo-border`, `--marlo-border-soft`, `--marlo-border-faint`, `--marlo-border-table` | 40-45 |
+| Top bar | `--marlo-topbar-bg`, `--marlo-topbar-fg`, `--marlo-topbar-fg-strong`, `--marlo-topbar-hover-bg`, `--marlo-topbar-pill-bg`, `--marlo-topbar-pill-bg-hover`, `--marlo-topbar-pill-border` | 47-54 |
+| Status — success / open / completed | `--marlo-success`, `--marlo-success-bg`, `--marlo-success-border`, `--marlo-success-text` | 56-60 |
+| Status — warning / not started / upcoming | `--marlo-warning`, `--marlo-warning-bg`, `--marlo-warning-border`, `--marlo-warning-text` | 62-66 |
+| Status — info / in progress | `--marlo-info`, `--marlo-info-bg`, `--marlo-info-border`, `--marlo-info-text` | 68-72 |
+| Status — danger / today / deadline | `--marlo-danger`, `--marlo-danger-bg`, `--marlo-danger-border`, `--marlo-danger-text` | 74-78 |
+| Status — neutral / closed | `--marlo-neutral-bg`, `--marlo-neutral-border`, `--marlo-neutral-text` | 80-83 |
+| Status — solid bars (a bar that carries a label under white text) | `--marlo-info-solid`, `--marlo-success-solid`, `--marlo-warning-ink`, `--marlo-danger-solid` | 85-92 |
+| Today marker | `--marlo-today-line` | 94-96 |
+| Radii | `--marlo-radius-xs`, `--marlo-radius-sm`, `--marlo-radius-md`, `--marlo-radius-lg`, `--marlo-radius-xl`, `--marlo-radius-pill` | 98-104 |
+| Elevation | `--marlo-shadow-card`, `--marlo-shadow-frame`, `--marlo-shadow-popover`, `--marlo-shadow-brand`, `--marlo-shadow-fab` | 106-111 |
+
+`--marlo-guide-lift` is a layout variable declared outside `:root` (it lifts the floating help button), not a token. Do not use it as one.
+
+**Legacy rows.** These rows still govern screens not yet redesigned.
+
 | Category | Where it lives today | Constitutional rule |
 |---|---|---|
-| Brand color (primary CGIAR/AICCRA accent) | `global.css` | One primary accent per Global Unit; per-program overrides via `custom/*.css` references. |
-| Neutrals (grays / borders) | `global.css` + Bootstrap defaults | Reuse existing scale; do not introduce new ad-hoc grays. |
-| Typography | `global.css` (Helvetica / Arial fallback stack, base size ~14px) | Headings driven by Bootstrap heading classes; do not introduce new heading scales without a constitutional update. |
 | Spacing | Bootstrap grid (`col-md-*`) + utility classes | Use Bootstrap spacing utilities; avoid inline pixel values. |
-| Form controls | `custom-forms-min.css` + `forms.ftl` macros | All inputs MUST go through the `forms.ftl` macros. |
+| Form controls | `custom-forms-min.css` + `forms.ftl` macros | A `customForm` macro is mandatory for a field that carries the QA feedback hook or a server-side field error; every control, macro or not, keeps the hooks listed in §8.4; a control that needs none of them may be a namespace component. |
 | Tables | `customDataTable*.css` + DataTables configuration | All structured tables use DataTables; raw `<table>` is for trivial layout only. |
-| Status colors (success / warn / error / info) | Bootstrap alert / label classes | Reuse Bootstrap semantics; do not re-encode. |
+| Status colors (success / warn / error / info) | Bootstrap alert / label classes on legacy screens; `--marlo-*` status tokens on redesigned ones | Bootstrap semantics on legacy screens, `--marlo-*` status tokens on redesigned ones; do not re-encode either. |
 | Iconography | Font Awesome (`bower_components/components-font-awesome`) + flag-icons | Reuse existing icon sets. |
 
-### 7.3 Future token unification
+### 7.3 Token unification
 
-Token unification (a single CSS-variables manifest, or a SCSS-driven token file) is an *open gap* (see §13). Until then, do not refactor tokens incrementally — propose a dedicated `enhancement` spec.
+The legacy stylesheets (`global.css`, Bootstrap overrides) do not read the `--marlo-*` tokens, and five screen namespaces re-declare the palette in their own variables. Unifying them is the palette-copy debt in §13 #10. Until a dedicated spec lands, do not refactor tokens incrementally.
+
+### 7.4 Typography
+
+- The redesign typeface is Figtree, loaded by `header.ftl:41` at weights 400, 500, 600 and 700; no other weight is loaded. The token is `--marlo-font-sans`; the monospace token is `--marlo-font-mono`.
+- Load order on every page that includes `header.ftl`: the Figtree stylesheet (`header.ftl:41`), then `global.css` (`header.ftl:44`), then `marlo-redesign.css` (`header.ftl:51`). The redesign layer overrides `global.css` by coming after it.
+- `global.css` keeps its role for screens not yet redesigned: it is the base for their typography and layout. It is no longer the source of the typeface on redesigned screens.
+- Headings on a redesigned screen take their size from the screen's namespace stylesheet; a new heading scale needs a constitutional update.
+
+### 7.5 Rule for new screens
+
+- A new or redesigned screen MUST style itself with `var(--marlo-*)` tokens from §7.2.
+- A new or redesigned screen MUST scope its CSS under one namespace class.
+- A new or redesigned screen MUST reset, at class weight, the `global.css` element rules it collides with.
+- A new or redesigned screen MUST NOT declare its own palette variables.
 
 ---
 
@@ -539,12 +575,18 @@ This is a deliberate constraint — adding dark mode is a non-trivial undertakin
 
 ## 13. Open Gaps / Open Questions
 
-1. **Design tokens are implicit.** No single source-of-truth file declares brand color, neutrals, spacing, typography. Refactoring tokens is deferred to a future `enhancement/design-tokens/` spec.
+1. **Design tokens — closed.** The token layer exists: `marlo-redesign.css` `:root`, listed in §7.2. What remains is the palette-copy debt in #10.
 2. **Component library has no Storybook / catalog.** Discoverability of macros depends on grep + file reading. A static catalog would help onboarding.
 3. **Per-program visual identity scope** — beyond strings, what visual customization is allowed per Global Unit (logo, palette)? Constitutional answer is "logo + minor accent only," but scope needs explicit ratification.
 4. **Accessibility automation.** No CI-integrated a11y testing today. Adding axe-core or Pa11y to QA is a candidate enhancement.
-5. **Dark mode.** Out of scope today; revisit if/when tokens are unified (#1).
+5. **Dark mode.** The token layer exists (§7.2), but dark mode is still out of scope (ADR-11, light theme only); revisit only by an explicit decision.
 6. **Mobile-class data entry.** Out of scope today; revisit if/when MARLO grows a partner program with field-staff data entry needs.
 7. **Frontend modernization (FTL → React islands, etc.).** Not committed; tracked as PRD open question §9.2.
 8. **Real-time collaborative editing on the same form.** Not in scope; current architecture assumes one editor per cluster section at a time.
 9. **Print / export styling consistency.** Pentaho + iText handle exports today; visual parity with the on-screen UI is approximate. A formal export style guide would close the gap.
+10. **Palette copies in five screen namespaces.** Five stylesheets re-declare the palette in their own variables. The copies are frozen: no new copies, no new variables in them. Their migration to `--marlo-*` is a separate code-bearing spec. Four carry one divergence each, quoted on one line per namespace:
+    - `ptn`: `--ptn-danger #B03028` (`projectPartners.css:31`) against `--marlo-danger-text #b03a18` (`marlo-redesign.css:78`).
+    - `dlf`: `--dlf-danger #B03028` (`deliverableForm.css:42`) against `--marlo-danger-text #b03a18` (`marlo-redesign.css:78`).
+    - `dlv`: `--dlv-danger #B03028` (`deliverableList.css:32`) against `--marlo-danger-text #b03a18` (`marlo-redesign.css:78`).
+    - `opi`: `--opi-danger #B03028` (`outcomes.css:409`) against `--marlo-danger-text #b03a18` (`marlo-redesign.css:78`).
+    - `cpi`: a copy with no divergence yet; its one value without a shared token is `--cpi-soft #F7F9FB` (`projectContributionCrpRedesign.css:31`), the other six `--cpi-*` variables (`projectContributionCrpRedesign.css:25-31`) equal shared tokens.

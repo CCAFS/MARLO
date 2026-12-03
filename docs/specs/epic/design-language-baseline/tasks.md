@@ -5,7 +5,7 @@
 **Owner:** Kenji Tanaka (IBD)
 **Last Updated:** 2026-12-02
 **Implements design:** docs/specs/epic/design-language-baseline/design.md (Judgment Day `APPROVED`, `judgment.md`)
-**Branching:** `docs/akili-spec-hygiene` (from `staging`, `--no-track`), shared with the AKILI documentation clean-up by owner decision.
+**Branching:** `docs/design-language-baseline` (renamed from `docs/akili-spec-hygiene` on 2026-12-03; from `staging`, `--no-track`), shared with the AKILI documentation clean-up by owner decision.
 **Target merge:** staging, once the epic is archived (owner decision 2026-12-02: one merge at the end).
 
 ## 1. Execution Context
@@ -91,7 +91,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T04 — §7 Design Tokens and §13 gaps
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** T01 · **Review:** `full`
+- **Status:** `[x]` · **Size:** M · **Depends on:** T01 · **Review:** `full`
 - **Requirements:** FN-001 … FN-004, FN-010 (§13 part); AC-001 … AC-003 · **Design:** §5.1 §7 and §13 rows, DD-4,
   DD-10, P-1, P-2, P-6, P-22
 - **Scope:** §7.1 add `marlo-redesign.css`; §7.2 redesign tokens (15 categories, names, `:root` 13–112) plus legacy
