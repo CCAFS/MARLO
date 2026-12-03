@@ -347,7 +347,7 @@ Module-specific submenus live alongside the views (e.g., `submenu-powb.ftl`, `me
 
 - **Includes (`[#include]`)** compose the page from layout fragments.
 - **Imports (`[#import ... as alias]`)** bring in macro libraries.
-- **Macros** are the canonical reusable UI primitives. New raw HTML inside a section MUST first try a macro from `forms.ftl`, `homeDashboard.ftl`, `deliverableMacros.ftl`, `innovationTemplates.ftl`, `studiesTemplates.ftl`, `ARMacros.ftl`, etc.
+- **Macros** are the reusable UI primitives of the FTL layer: `forms.ftl`, `homeDashboard.ftl`, `deliverableMacros.ftl`, `innovationTemplates.ftl`, `studiesTemplates.ftl`, `ARMacros.ftl`, etc. The rule for form fields is by purpose: a `customForm` macro is mandatory for a field that carries the QA feedback hook (`img.qaComment` + `.feedback-flex-items`) or shows a server-side field error (`s.fielderror`); every control, macro or not, keeps `name` (its Struts path), `div[listname]` on a list component and `label[for="<name>"]`; a control that needs none of these may be a namespace component (§8.5). The full hook list is §8.4.
 - **Expandable blocks** follow the *hidden template + indexed fields* pattern documented in `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`.
 
 ### 5.3 Linking conventions
@@ -472,7 +472,7 @@ The legacy stylesheets (`global.css`, Bootstrap overrides) do not read the `--ma
 
 ## 8. Component Inventory
 
-The constitutional component inventory is defined by `forms.ftl` and the cross-cutting macros under `marlo-web/src/main/webapp/WEB-INF/global/macros/`.
+The component inventory has two parts: macros for form fields and cross-cutting UI (§8.1-§8.4, under `marlo-web/src/main/webapp/WEB-INF/global/macros/`), and redesign components for the rest (§8.5), each living in a screen namespace (§8.6).
 
 ### 8.1 Form macros (`forms.ftl`)
 
@@ -507,7 +507,57 @@ The constitutional component inventory is defined by `forms.ftl` and the cross-c
 
 ### 8.4 Constitutional rule
 
-New UI patterns MUST first try to extend an existing macro before introducing a new component. New components MUST be added under `WEB-INF/global/macros/` with their own file and an entry under §8 of this document in the next constitution update.
+**Form fields: the rule is by purpose.**
+
+- A `customForm` macro (`forms.ftl`) is **mandatory** for a field that carries the QA feedback hook or shows a server-side field error. Both come from the macro: it emits `img.qaComment[name]` and `.feedback-flex-items` (`forms.ftl:10,57,62,112,185,347`) and `s.fielderror cssClass="fieldError"` (`forms.ftl:18,95,139,198`).
+- **Every** control, macro or not, keeps the hooks the page scripts find it by:
+
+| Hook | Where it must be | Read by |
+|---|---|---|
+| `name` | the control's Struts model path | `fieldsValidation.js:91,96,99` (finds `input`, `textarea`, `select` by `name`); `autoSave.js:13,40` (serializes the first form of the page) |
+| `div[listname]` | a list component | `fieldsValidation.js:42` |
+| `label[for="<name>"]` | the field's label; `for` equals the Struts `name`, not an element id (`forms.ftl` emits `for="${name}"`) | `fieldsValidation.js:158,213,215` (`:215` is the `<name>[]` variant) |
+| `img.qaComment` + `.feedback-flex-items` | fields the QA feedback flow comments on | `feedbackAutoImplementation.js` (the only script that reads `qaComment`) |
+| `s.fielderror` → `.fieldError` | fields that show a server-side error; the macro renders `s.fielderror cssClass="fieldError"`, so the hook is the `.fieldError` element | `fieldsValidation.js:250` (`verifyMissingFields` opens collapsed blocks that contain `.fieldError`); `globalUnitManagement.js:479` (`highlightServerValidationErrors`) reads the server-rendered error text |
+
+- A control that needs none of these (search, filters, toggles) may be a namespace component from §8.5.
+- `autoSave.js` and `fieldsValidation.js` are hook readers, not macro readers: they read `name`, `div[listname]`, `label[for]`, `.fieldError`, `[name="save"] .draft` and `#lastUpdateMessage` (`autoSave.js:7,8`) from the page, whoever emitted it.
+
+**Components.** A new **macro** MUST be added under `WEB-INF/global/macros/` with its own file and an entry under §8.1–§8.2 of this document in the next constitution update. A new redesign component lives in its screen's namespace stylesheet and gets a §8.5 row; a new namespace gets a §8.6 row.
+
+### 8.5 Redesign components
+
+Reference implementations on `staging`: the component to copy, not a library to import. `prq` comes first because it consumes the shared tokens (§7.2); `ptn` covers what `prq` lacks (sticky save bar, toast, tag); `dlf` covers fields kept on `customForm` markup. Selectors are cited from the stylesheet they live in.
+
+| Component | Anatomy | Stylesheet | Reference selectors |
+|---|---|---|---|
+| Button variants | one base button, a variant modifier per purpose: primary, ghost, danger, danger outline | `marloInstitutions.css` | `.prq-btn`, `.prq-btn--primary`, `.prq-btn--ghost`, `.prq-btn--danger`, `.prq-btn--danger-outline` |
+| Field | label, input, help text, error text | `marloInstitutions.css` | `.prq-field`, `.prq-label`, `.prq-input`, `.prq-help`, `.prq-error` |
+| Field on `customForm` markup | the field wrapper around the macro's own label, control and `fielderror` | `deliverableForm.css` | `.dlf .dlf-field`, `.dlf .dlf-field .form-group` |
+| Chip | small pill that states a value or status | `marloInstitutions.css` | `.prq-chip`, `.prq-chips` |
+| Tag | inline role label with a colour per role | `projectPartners.css` | `.ptn-tag`, `.ptn-tag--managing`, `.ptn-tag--partner` |
+| Note | inline message block | `marloInstitutions.css` | `.prq-note` |
+| Card | head, body and foot container | `marloInstitutions.css` | `.prq-card`, `.prq-card__head`, `.prq-card__foot` |
+| Sticky save bar | save state, info and actions pinned to the page | `projectPartners.css` | `.ptn-saveBar`, `.ptn-saveBar__state`, `.ptn-saveBar__actions` |
+| Toast | transient message with an undo action | `projectPartners.css` | `.ptn-toast`, `.ptn-toast__undo` |
+| Dialog | modal panel with a title and a close control | `marloInstitutions.css` | `.prq-dialog`, `.prq-dialog__panel`, `.prq-dialog__title`, `.prq-dialog__x` |
+
+### 8.6 Screen namespaces
+
+Each redesigned screen scopes its CSS under one namespace class (§7.5). "Palette" says whether the stylesheet reads the shared tokens or re-declares its own copy (frozen, §13 #10); "Breakpoint" lists the screen's own `@media` widths in that stylesheet, in px, apart from the shared layer's (§9.3).
+
+| Namespace | Screen | Stylesheet | Root selector | Palette | Breakpoint |
+|---|---|---|---|---|---|
+| `prq` | Institutions review (admin) | `marloInstitutions.css` | `.prq` | shared tokens | 600 |
+| `prq` | Partner request page | `partnersSave.css` | `.prq` | shared tokens | 520 |
+| `ptn` | Project partners | `projectPartners.css` | `.ptn` | local copy (`--ptn-*`, `--ptn-danger`) | 767, 991 |
+| `dlf` | Deliverable form | `deliverableForm.css` | `.dlf` | local copy (`--dlf-*`, `--dlf-danger`) | 600, 767, 991 |
+| `dlv` | Deliverables list | `deliverableList.css` | `.dlv` | local copy (`--dlv-*`, `--dlv-danger`) | 767 |
+| `cpi` | Cluster contribution to performance indicators | `projectContributionCrpRedesign.css` | `.cpi-page` | local copy (`--cpi-*`; `--cpi-soft` has no shared token) | 767 |
+| `opi` | Outcomes (impact pathway) | `outcomes.css` | `.opi-page` | local copy (`--opi-*`, `--opi-danger`) | 480, 575, 767, 991, 1199 |
+| (home) | Home dashboard | `dashboard.css` | `.dashboardBrowse` | shared tokens | 440, 768, 860, 900, 1100, 1250 |
+| (cycles) | Planning / Reporting cycles (admin) | `crpPhases.css` | `.phaseCycles` | shared tokens | 991 |
+| (clusters) | Projects / clusters list | `projectsList.css` | `.clustersPage` | shared tokens | 600, 1100 |
 
 ---
 

@@ -108,7 +108,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T05 — §8 Components and §5.2 macro rule
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** T01 · **Review:** `full`
+- **Status:** `[x]` · **Size:** M · **Depends on:** T01 · **Review:** `full`
 - **Requirements:** FN-005 … FN-007; AC-004, AC-005 · **Design:** §5.1 §5.2 and §8 rows, DD-5, DD-6, P-3 … P-5,
   P-7, P-13, P-16, P-23
 - **Scope:** §5.2 macro rule by purpose; §8 intro; §8.4 aligned; new §8.5 *Redesign components* (button variants,

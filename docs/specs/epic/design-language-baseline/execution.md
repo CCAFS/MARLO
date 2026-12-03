@@ -361,3 +361,57 @@ FAIL AC-001 6 sub-check(s) failed
   - Review rounds: 6 / ~20.
   - Tripwire not crossed.
 - **Gate:** gated mode — waiting for the owner.
+
+### EPIC-DLB-T05 — §8 Components and §5.2 macro rule — PASS (attempt 2)
+
+- **Attempt 1** (2026-12-03) — Implementer `sonnet`, effort `high`, skill `cognitive-doc-design`.
+  - Files: `docs/ux-ui/design.md` §5.2 "Macros" bullet, §8 intro, §8.4 rewritten (rule by purpose + hook table), new
+    §8.5 *Redesign components* (10 rows), new §8.6 *Screen namespaces* (10 rows). +53/−3.
+  - Red run (T01): AC-004 FAIL (§8.5/§8.6 missing); AC-005 FAIL, 7 BADs.
+  - Implementer verification: AC-004 PASS; AC-005 FAIL on one BAD, `design.md:617` (§12 row "`forms.ftl` as the
+    single source of form macros", T07 scope); AC-001, 003, 008, 013 PASS.
+  - Evidence re-run (Leader inline): same output → **VERIFIED**.
+  - Reviewer (`opus`): **FAIL**
+    1. Discovered Issue: §8.4 hook row "`s.fielderror` … no script reads it" is false. The tag renders `.fieldError`,
+       read by `fieldsValidation.js:250` (`verifyMissingFields`) and `globalUnitManagement.js:479`
+       (`highlightServerValidationErrors`). Violated: DD-6, P-3, FN-007.
+    2. Discovered Issue: the retained "A new component MUST be added under `WEB-INF/global/macros/`" contradicts
+       DD-5/DD-6 and §8.5/§8.6 (namespace components live in screen stylesheets). Violated: DD-6, DD-5, §5.1 §8 row.
+    - Conformant: rule text in DD-6 terms with no added preference; all `fieldsValidation.js`, `autoSave.js`,
+      `forms.ftl` cites hold; only `feedbackAutoImplementation.js` reads `qaComment`; §8.5 namespaces per DD-5;
+      sampled selectors and every `@media` value resolve; §8.6 palette matches §13 #10; leaving the §12 row is
+      correct (T07 Scope "amend the `forms.ftl` row to DD-6").
+    - ADVISORY: "Tests: AC-005 PASS" cannot hold in T05 while the §12 row is T07's; record AC-005 as known-red owned
+      by T07.
+- **Attempt 2** (2026-12-03) — fresh Implementer `sonnet`, effort `xhigh`; brief carried both findings.
+  - Files: `docs/ux-ui/design.md` §8.4 only. Hook row now `s.fielderror` → `.fieldError` citing
+    `fieldsValidation.js:250`; hook-readers bullet lists `.fieldError`; Components paragraph narrowed to "A new
+    **macro** MUST be added under `WEB-INF/global/macros/` … §8.1–§8.2. A new redesign component lives in its
+    screen's namespace stylesheet and gets a §8.5 row; a new namespace gets a §8.6 row."
+  - Evidence re-run (Leader inline): AC-004 PASS; AC-005 single BAD `:617`; AC-001, 003, 008, 013 PASS;
+    `fieldsValidation.js:250` and `globalUnitManagement.js:479` read as cited → **VERIFIED**.
+  - Reviewer (`opus`, resumed): **PASS**. Both findings closed; the Components sentence is bookkeeping and adds no
+    preference beyond DD-5/DD-6.
+    - ADVISORY: `outcomes.js:1323`, `projectLocations.js:707` (and likely `innovationFormRedesign.js:368`) read a
+      JS-painted `.fieldError`, not the server-rendered element.
+- **Owner decisions** (2026-12-03, "si"): rule text in §5.2 and §8.4 approved; the ADVISORY applied by the Leader
+  (one cell): the three JS-painted readers dropped, leaving `fieldsValidation.js:250` and
+  `globalUnitManagement.js:479`. Re-run after the edit: AC-004 PASS; AC-005 single BAD `:617`.
+- **Final status:** PASS (attempt 2 of 3). Requirements covered: FN-005 … FN-007; AC-004 (script PASS); AC-005
+  **known-red owned by T07** — every sub-check passes except the §12 row at `design.md:617`; owner reviewed the rule
+  text.
+- **Forward pointers:**
+  - T07: amend the §12 `forms.ftl` row to DD-6; AC-005 must turn PASS there.
+  - T10: `trd.md:364` points to §8 — align it with the rule by purpose.
+  - Pending items (staging): `.agents/implementer.md:62`, `.agents/reviewer.md:111` alignment with DD-6 (unchanged).
+- **spawns:**
+  - Implementer: 19 calls, 129,796 tokens, ended complete.
+  - Reviewer: 24 calls, 69,977 tokens, ended complete (FAIL).
+  - Implementer: 7 calls, 89,227 tokens, ended complete.
+  - Reviewer (resumed): 3 calls, 73,755 tokens, ended complete (PASS).
+- **Running totals vs budget** (cap ~2,000 LOC):
+  - Tasks: 5 / 11.
+  - LOC: ~1,290 / ~2,000.
+  - Review rounds: 8 / ~20.
+  - Tripwire not crossed.
+- **Gate:** gated mode — owner approved commit 2026-12-03.
