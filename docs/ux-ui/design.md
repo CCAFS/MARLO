@@ -110,155 +110,222 @@ Every phased screen renders the **active phase chip** in the page header (e.g., 
 
 ## 4. Screen Inventory
 
-This is the current set of top-level navigable views. CRP-scoped views live under
-`marlo-web/src/main/webapp/WEB-INF/crp/views/<area>/`; shared and Super Admin views live under
-`marlo-web/src/main/webapp/WEB-INF/global/views/`. This inventory intentionally excludes supporting partials such
-as `buttons-*`, `messages-*`, `menu-*`, `submenu-*`, `availability-*`, `dataInfo-*`, and macro files. Module specs
-may add screens, but renaming or removing a screen here is a constitutional event.
+A screen is a routed view that includes `global/pages/header.ftl`, minus the error pages. Supporting partials,
+`*_TEMPLATE.ftl` files and the legacy `center/views` folder are excluded. Every screen is a row below.
+
+- **Page mode:** `Operate` (the page changes data or triggers an action) or `Read`.
+- **Primary CTA:** an `Operate` row names its one primary control as a selector, otherwise `—`. Notes carry the
+  evidence for any CTA that is not the standard `button[name="save"]` and for `Read` rows.
+- **Paths:** short paths are relative to `marlo-web/src/main/webapp/WEB-INF/crp/views/` or
+  `marlo-web/src/main/webapp/WEB-INF/global/views/`; a path starting with `global/pages/` is relative to `WEB-INF/`.
+
+Module specs may add screens, but renaming or removing a screen here is a constitutional event.
 
 ### 4.1 Home
 
-- `home/dashboard.ftl` — landing page with active-phase summary.
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `home/dashboard.ftl` | Read | — | Landing page with active-phase summary; no action of its own (`#scheduleJump` is navigation). |
 
 ### 4.2 Impact Pathway
 
-- `impactPathway/outcomes.ftl`
-- `impactPathway/clusterActivities.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `impactPathway/clusterActivities.ftl` | Operate | `button[name="save"]` |  |
+| `impactPathway/outcomes.ftl` | Operate | `button[name="save"]` |  |
 
 ### 4.3 POWB
 
-- `powb/powb_adjustmentsChanges.ftl`
-- `powb/powb_collaborationIntegration.ftl`
-- `powb/powb_crossCuttingDimensions.ftl`
-- `powb/powb_crpStaffing.ftl`
-- `powb/powb_evidenceRelevant.ftl`
-- `powb/powb_expectedProgress.ftl`
-- `powb/powb_financialPlan.ftl`
-- `powb/powb_managementGovernance.ftl`
-- `powb/powb_managementRisks.ftl`
-- `powb/powb_mel.ftl`
-- `powb/powb_plansByFlagship.ftl`
-- (legacy) `powb2019/*` — frozen, retained for historical compatibility.
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `powb/powb_adjustmentsChanges.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_collaborationIntegration.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_crossCuttingDimensions.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_crpStaffing.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_evidenceRelevant.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_expectedProgress.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_financialPlan.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_managementGovernance.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_managementRisks.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_mel.ftl` | Operate | `button[name="save"]` |  |
+| `powb/powb_plansByFlagship.ftl` | Operate | `button[name="save"]` |  |
+| `powb2019/powb2019_adjustmentsChanges.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `powb2019/powb2019_expectedProgress.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `powb2019/powb2019_plannedBudget.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `powb2019/powb2019_plannedCollaboration.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `powb2019/powb2019_plannedStudies.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `powb2019/powb2019_programChanges.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
 
 ### 4.4 Projects / Clusters
 
-- `projects/projectActivities.ftl`
-- `projects/projectBudgetByCoAs.ftl`
-- `projects/projectBudgetByFlagships.ftl`
-- `projects/projectBudgetByPartners.ftl`
-- `projects/projectCaseStudies.ftl`
-- `projects/projectCaseStudy.ftl`
-- `projects/projectCcafsOutcomes.ftl`
-- `projects/projectCenterPrograms.ftl`
-- `projects/projectContributionCrp.ftl`
-- `projects/projectContributionToLP6.ftl`
-- `projects/projectContributionsCrpList.ftl`
-- `projects/projectDeliverable.ftl`
-- `projects/projectDescription.ftl`
-- `projects/projectExpectedStudies.ftl`
-- `projects/projectHighlight.ftl`
-- `projects/projectHighlightsList.ftl`
-- `projects/projectInnovation.ftl`
-- `projects/projectInnovationList.ftl`
-- `projects/projectLeverages.ftl`
-- `projects/projectLocations.ftl`
-- `projects/projectOtherContributions.ftl`
-- `projects/projectOutcomes.ftl`
-- `projects/projectOverviewByMogs.ftl`
-- `projects/projectPartners.ftl`
-- `projects/projectPolicies.ftl`
-- `projects/projectPolicy.ftl`
-- `projects/projectStudies.ftl`
-- `projects/projectStudy.ftl`
-- `projects/projectSubmission.ftl`
-- `projects/projectsList.ftl`
-- `projects/safeguard.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `projects/deliverableList.ftl` | Operate | `.dlv-btn--primary` | Add deliverable link. Rendered only with canEdit. `deliverableList.ftl:206`. |
+| `projects/feedbackStatus.ftl` | Read | — | Form wrapper around an embedded BI report; no save or action control. |
+| `projects/projectActivities.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectBudgetByFlagships.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectBudgetByPartners.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectCcafsOutcomes.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectCenterPrograms.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectContributionCrp.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectContributionsCrpList.ftl` | Operate | `.addOutcomeBlock .button-blue` | Add outcome link. Rendered only with canEdit. Selector not unique: 2 matches (`projectContributionsCrpList.ftl:328`, `:380`). |
+| `projects/projectContributionToLP6.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectDeliverable.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectDescription.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectExpectedStudies.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectHighlight.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectHighlightsList.ftl` | Operate | `.button-blue` | Add highlight link. Rendered only with canEdit. `projectHighlightsList.ftl:61`. |
+| `projects/projectInnovation.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectInnovationList.ftl` | Operate | `.dlv-toolbar__end .dlv-btn--primary` | Add innovation link in the toolbar. Rendered only with canEdit. `projectInnovationList.ftl:99`. |
+| `projects/projectLeverages.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectLocations.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectOtherContributions.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectOutcomes.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectOverviewByMogs.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectPartners.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectPolicies.ftl` | Operate | `.button-blue` | Add policy link. Rendered only with canEdit. `projectPolicies.ftl:56`. |
+| `projects/projectPolicy.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectsList.ftl` | Operate | `.cl-btn--primary` | Add research project link. Rendered only with canEdit. `projectsList.ftl:73`. |
+| `projects/projectStudies.ftl` | Operate | `.button-blue` | Add outcome case study link. Rendered only with canEdit. `projectStudies.ftl:79`. |
+| `projects/projectStudy.ftl` | Operate | `button[name="save"]` |  |
+| `projects/projectSubmission.ftl` | Read | — | Submission status page; no submit control rendered. |
+| `projects/safeguard.ftl` | Operate | `button[name="save"]` |  |
 
 ### 4.5 Funding Sources
 
-- `fundingSources/fundingSource.ftl`
-- `fundingSources/fundingSourcesList.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `fundingSources/fundingSource.ftl` | Operate | `button[name="save"]` |  |
+| `fundingSources/fundingSourcesList.ftl` | Operate | `.addButton` | Add Funding Source (opens the add popup). Rendered only with canEdit. `fundingSourcesList.ftl:69`. |
 
 ### 4.6 Quality Assurance
 
-- `qualityAssessment/qualityAssessment.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `qualityAssessment/qualityAssessment.ftl` | Read | — | External QA iframe only. |
 
 ### 4.7 Annual Report
 
-- `annualReport/annualReport_ccDimensions.ftl`
-- `annualReport/annualReport_control.ftl`
-- `annualReport/annualReport_crossPartnerships.ftl`
-- `annualReport/annualReport_crpProgress.ftl`
-- `annualReport/annualReport_efficiency.ftl`
-- `annualReport/annualReport_externalPartnerships.ftl`
-- `annualReport/annualReport_financial.ftl`
-- `annualReport/annualReport_flagshipProgress.ftl`
-- `annualReport/annualReport_fundingUse.ftl`
-- `annualReport/annualReport_governance.ftl`
-- `annualReport/annualReport_influence.ftl`
-- `annualReport/annualReport_melia.ftl`
-- `annualReport/annualReport_plannedVariance.ftl`
-- `annualReport/annualReport_risks.ftl`
-- (legacy) `annualReport2018/*` — frozen.
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `annualReport/annualReport_ccDimensions.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_control.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_crossPartnerships.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_crpProgress.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_efficiency.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_externalPartnerships.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_financial.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_flagshipProgress.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_fundingUse.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_governance.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_influence.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_melia.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_plannedVariance.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport/annualReport_risks.ftl` | Operate | `button[name="save"]` |  |
+| `annualReport2018/AR2018_ccDimension.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_control.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_crpProgress.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_efficiency.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_financial.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_flagshipProgress.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_fundingUse.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_governance.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_influence.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_innovations.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_intellectualAssets.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_melia.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_narrative.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_oicr.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_outcomeMilestones.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_partnerships.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_policies.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_publications.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
+| `annualReport2018/AR2018_risks.ftl` | Operate | `button[name="save"]` | (legacy, frozen) |
 
 ### 4.8 Synthesis & Summaries
 
-- `synthesis/*.ftl` (CRP-level synthesis)
-- `summaries/*.ftl` (predefined PDFs/exports)
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `summaries/boardSummaries.ftl` | Operate | `button[type="submit"]` | Generate (GET form, no save); AI variant `button.generateReport` (`boardSummaries.ftl:631`, `:633`). |
+| `synthesis/coasSynthesis.ftl` | Read | — | Form with lessons textarea but no save control. |
+| `synthesis/crpIndicators.ftl` | Operate | `button[name="save"]` |  |
+| `synthesis/outcomeSynthesis.ftl` | Read | — | Form with lessons textarea but no save control. |
+| `synthesis/outcomeSynthesisPandR.ftl` | Operate | `button[name="save"]` |  |
+| `synthesis/synthesisByMog.ftl` | Operate | `button[name="save"]` |  |
 
 ### 4.9 Studies / Publications / TIP
 
-- `studies/*.ftl`
-- `publications/*.ftl`
-- `tip/*.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `publications/publication.ftl` | Operate | `button[name="save"]` |  |
+| `publications/publicationsList.ftl` | Operate | `.addButton` | Add publication link. Rendered only with canEdit. `publicationsList.ftl:37`. |
+| `studies/studiesList.ftl` | Operate | `.addButton` | Add study links (two). Rendered only with canEdit. Selector not unique: 2 matches, both Add links (`studiesList.ftl:34-35`). |
+| `studies/study.ftl` | Operate | `button[name="save"]` |  |
+| `tip/tipEmbedded.ftl` | Read | — | Embedded external page only. |
 
 ### 4.10 BI
 
-- `bi/biDashboard.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `bi/biDashboard.ftl` | Read | — | Read by decision: embedded BI dashboard. |
 
 ### 4.11 AI
 
-- `ai/aiDashboard.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `ai/aiDashboard.ftl` | Operate | `button[name="save"]` | Save control comes from the included `buttons-projects.ftl` (`crp/views/projects/buttons-projects.ftl:46`). |
 
 ### 4.12 Admin
 
-- `admin/activityManager.ftl`
-- `admin/allianceLeversManagement.ftl`
-- `admin/crpDeliverables.ftl`
-- `admin/crpPhases.ftl`
-- `admin/crpUsers.ftl`
-- `admin/feedbackManagement.ftl`
-- `admin/feedbackRolesPermissionsManagement.ftl`
-- `admin/locations.ftl`
-- `admin/management.ftl`
-- `admin/marloInstitutions.ftl`
-- `admin/marloUsers.ftl`
-- `admin/portfoliosManagement.ftl`
-- `admin/ppaPartners.ftl`
-- `admin/projectPhases.ftl`
-- `admin/regionalMapping.ftl`
-- `admin/siteIntegration.ftl`
-- `admin/targetUnits.ftl`
-- `admin/timelineManagement.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `admin/activityManager.ftl` | Operate | `button[name="save"]` |  |
+| `admin/allianceLeversManagement.ftl` | Operate | `button[name="save"]` |  |
+| `admin/crpDeliverables.ftl` | Operate | `button[name="save"]` |  |
+| `admin/crpPhases.ftl` | Operate | `button[name="save"]` |  |
+| `admin/crpUsers.ftl` | Operate | `button[name="save"]` |  |
+| `admin/feedbackManagement.ftl` | Operate | `button[name="save"]` |  |
+| `admin/feedbackRolesPermissionsManagement.ftl` | Operate | `button[name="save"]` |  |
+| `admin/homepageBannerManagement.ftl` | Operate | `button[name="save"]` |  |
+| `admin/locations.ftl` | Operate | `button[name="save"]` |  |
+| `admin/management.ftl` | Operate | `button[name="save"]` |  |
+| `admin/marloInstitutions.ftl` | Operate | `[data-prq-action="accept"]` | Row-level accept, rendered only while requests are pending; the only partner-request review screen; body `global/views/partnerRequests/reviewBody.ftl`. Evidence: `global/macros/institutionRequestMacro.ftl:213`. |
+| `admin/portfoliosManagement.ftl` | Operate | `button[name="save"]` |  |
+| `admin/ppaPartners.ftl` | Operate | `button[name="save"]` |  |
+| `admin/projectPhases.ftl` | Operate | `button[name="save"]` |  |
+| `admin/regionalMapping.ftl` | Operate | `button[name="save"]` |  |
+| `admin/siteIntegration.ftl` | Operate | `button[name="save"]` |  |
+| `admin/targetUnits.ftl` | Operate | `button[name="save"]` |  |
+| `admin/timelineManagement.ftl` | Operate | `button[name="save"]` |  |
 
 ### 4.13 Super Admin
 
-- `superadmin/buttonGuideManagement.ftl`
-- `superadmin/globalUnitManagement.ftl`
-- `superadmin/marloBoard.ftl`
-- `superadmin/marloBulkReplication.ftl`
-- `superadmin/marloCrossCutting.ftl`
-- `superadmin/marloEmails.ftl`
-- `superadmin/marloIDOs.ftl`
-- `superadmin/marloInstitutions.ftl`
-- `superadmin/marloLocations.ftl`
-- `superadmin/marloMessages.ftl`
-- `superadmin/marloNotifications.ftl`
-- `superadmin/marloParameters.ftl`
-- `superadmin/marloSLOs.ftl`
-- `superadmin/marloSiteIntegration.ftl`
-- `superadmin/reportsManagement.ftl`
-- `superadmin/tipManagement.ftl`
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `superadmin/buttonGuideManagement.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/globalUnitManagement.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloBoard.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloBulkReplication.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloCrossCutting.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloEmails.ftl` | Operate | `.sendEmails` | Resend emails button (`marloEmails.ftl:125`). |
+| `superadmin/marloIDOs.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloLocations.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloMessages.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloNotifications.ftl` | Operate | `#simpleNotification .btn-primary` | Send message; a second one at line 45 for System Reset (`marloNotifications.ftl:63`). |
+| `superadmin/marloParameters.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloSiteIntegration.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/marloSLOs.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/reportsManagement.ftl` | Operate | `button[name="save"]` |  |
+| `superadmin/tipManagement.ftl` | Operate | `button[name="save"]` |  |
+
+### 4.14 Shared pages
+
+| Screen | Page mode | Primary CTA | Notes |
+|---|---|---|---|
+| `global/pages/glossary.ftl` | Read | — | Read by decision: glossary. |
+| `global/pages/legalInformation.ftl` | Read | — | Read by decision: legal information. |
+| `global/pages/partnersSave.ftl` | Operate | `button[name="save"]` |  |
+| `login/login.ftl` | Operate | `[name="next"]` | Only `#login-step-email` is visible on first view (`global/pages/loginForm.ftl:275`). |
 
 ---
 

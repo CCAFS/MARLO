@@ -232,3 +232,49 @@ FAIL AC-001 6 sub-check(s) failed
 - **Gate:** gated mode — waiting for the owner.
 - **Owner gate (T02, 2026-12-02):** commit approved, and the LOC cap was raised to ~2,000 ("tope 2000 líneas"). The
   execute-time spec edit adds a row to `design.md` §18. The tripwire now compares against ~2,000 LOC.
+
+### EPIC-DLB-T03 — Write §4 Screen Inventory — PASS (attempt 1)
+
+- **Attempt 1** (2026-12-02) — Implementer `sonnet`, effort `medium`, skill `cognitive-doc-design`.
+  - Files: `docs/ux-ui/design.md`, §4 only (+177/−110).
+  - §4 intro rewritten to the DD-2 derivation rule, with Page mode, Primary CTA and path bases; it keeps the
+    constitutional-event sentence. §4.1–§4.13 are tables (Screen · Page mode · Primary CTA · Notes), and the new §4.14
+    *Shared pages* has 4 rows. The 136 rows are copied from `tools/inventory.tsv`; legacy rows are marked
+    "(legacy, frozen)".
+  - Implementer verification:
+    - `--only AC-008` → `PASS AC-008` (`ok §4 has 136 screen rows`, `ok worksheet 136 screens compared`).
+    - Own (path, mode, CTA) diff of §4 against the worksheet → empty.
+    - Falsifier: the `impactPathway/clusterActivities.ftl` CTA set to `—` → FAIL.
+    - `^## ` lines identical to HEAD.
+  - Evidence re-run (Leader inline):
+    - Full run: `PASS AC-008 §4 rows = the 136-screen universe, modes and CTAs valid and found in the views`. Every
+      other verdict is unchanged from T01's red run (AC-013 PASS).
+    - Independent falsifier: the `powb/powb_crpStaffing.ftl` CTA set to `—` → `FAIL AC-008 2 sub-check(s) failed`.
+    - Result: **VERIFIED**.
+  - Reviewer (`opus`): **PASS**.
+    - Rows match the worksheet per subsection.
+    - Notes verified at source: `institutionRequestMacro.ftl:213`, `boardSummaries.ftl:631/633`,
+      `projectContributionsCrpList.ftl:328/380`, `dashboard.ftl:263`, `marloNotifications.ftl:45/63`, login, aiDashboard.
+    - Ghost row gone; P7 text carried word for word; no clause IDs on rows.
+    - Both citers resolve: `domain/projects` §4.4, `domain/ai-services` §4.
+    - The dropped old entries (`projectBudgetByCoAs`, `projectCaseStudies`, `projectCaseStudy`) are unrouted, so they
+      are correctly outside the universe.
+    - The FN-011 and DD-2/P-17 amendments conform.
+    - ADVISORY (wording only):
+      - The `marloNotifications.ftl` note order makes `:63` read as the System Reset button.
+      - The `boardSummaries.ftl` note leaves `:633` unexplained.
+      - The intro says Notes carry evidence for Read rows; they carry a reason.
+- **Final status:** PASS. Requirements covered: FN-011, FN-012; AC-008 (script part PASS).
+- **Kaizen P7** (`changes--partner-request-approval-per-unit`, `### P7`) is satisfied by this commit: the ghost
+  `superadmin/marloInstitutions.ftl` row is removed and the review-screen note is on `admin/marloInstitutions.ftl`. The
+  kaizen apply pass on `staging` can mark P7 applied; its entry file is not edited here.
+- **Decisions made:** none beyond the brief.
+- **spawns:**
+  - Implementer: 11 calls, 98,585 tokens, ended complete.
+  - Reviewer: 18 calls, 70,072 tokens, ended complete (PASS).
+- **Running totals vs budget** (design.md §18, cap ~2,000 LOC):
+  - Tasks: 3 / 11.
+  - LOC: ~1,110 / ~2,000.
+  - Review rounds: 4 / ~20.
+  - Tripwire not crossed.
+- **Gate:** gated mode — waiting for the owner.

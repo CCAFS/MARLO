@@ -75,7 +75,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T03 — Write §4 Screen Inventory
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** T02 · **Review:** `full`
+- **Status:** `[x]` · **Size:** M · **Depends on:** T02 · **Review:** `full`
 - **Requirements:** FN-011, FN-012; AC-008 · **Design:** §5.1 §4 row, DD-2 placement, P-20
 - **Scope:** rewrite `docs/ux-ui/design.md` §4.1–§4.13 as tables (Screen · Page mode · Primary CTA · Notes) from the
   approved worksheet; add §4.14 *Shared pages*; remove the ghost `superadmin/marloInstitutions.ftl` row; carry
