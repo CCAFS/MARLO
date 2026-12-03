@@ -561,3 +561,40 @@ FAIL AC-001 6 sub-check(s) failed
   - Reviewer: 26 calls, 72,920 tokens, ended complete (FAIL); resumed, ended complete (PASS).
 - **Running totals vs budget:** Tasks 6 / 11 plus amendments A1–A3; LOC ~1,520 / ~2,000; review rounds 15 / ~20;
   tripwire not crossed, but the review-round headroom is now 5 for T07–T11.
+
+### EPIC-DLB-T07 — §12 Decisions, waivers, retired IDs; header — PASS (attempt 2)
+
+- **Attempt 1** (2026-12-03) — Implementer `sonnet`, effort `medium`, skill `cognitive-doc-design`. +32/−4.
+  - Phase-chip row corrected to `main-menu.ftl:225` → `timeline-phases.ftl` (§5.1); `forms.ftl` row amended to DD-6 in
+    §8.4's terms; 14 rows added — nine Jira rows (A2-2398, 2437, 2439, 2440, 2595, 2607, 2613 per P-26, plus A2-2106
+    and A2-2706 from amendment A3, added to the brief by the Leader) and five owner-decision rows (§7.5 MUST ×4,
+    `forms.ftl` by purpose, phone stance kept, home dashboard as Read per DD-2 rule 4, palette copies frozen); §12.1
+    *Design Waivers* (Rule · Scope · Reason · Approver · Date, no rows); §12.2 *Retired clause IDs* (Clause ID ·
+    Retired on · Reason, empty); header v1.1, 2026-12-02.
+  - Red run (T01): AC-009 FAIL (§12.1 heading not found); AC-005 FAIL on the §12 `forms.ftl` row (known-red since
+    T05).
+  - Implementer verification: AC-005 and AC-009 PASS; falsifier — a §12.1 data row → "BAD §12.1 has 1 data row(s),
+    DD-8 starts it empty".
+  - Evidence re-run (Leader inline): PASS AC-001, 003–009, 013; AC-010 only "no clause ID" (T08); header as reported;
+    `git log --grep A2-2106` → `feab510fcf`, `fd3ac4022d` → **VERIFIED**.
+  - Reviewer (`opus`): **FAIL** — 1. Header lacks "amended by `epic/design-language-baseline`" (spec design.md §5.1
+    header row, l.67), so §12's EPIC-DLB / DD-n references have no named owner. 2. The palette row's "Five namespaces
+    and four stylesheets" undercounts §13 #10 (innovation items, `.clusterMenu`, `marlo-redesign.css` literals);
+    violates FN-004. Conformant: all nine keys true to source; phase-chip row per P-25; `forms.ftl` row adds no
+    preference; owner-decision rows faithful, none invented; §12.1 / §12.2 per DD-8 / DD-3.
+- **Attempt 2** — same Implementer resumed, effort `high`: header note added; first EPIC-DLB in §12 names the spec;
+  palette row now "Every palette copy listed in §13 #10 stays frozen (no new copies, no new variables) until a
+  code-bearing spec migrates it to `--marlo-*`."
+  - Evidence re-run (Leader inline): same PASS set; old count gone → **VERIFIED**.
+  - Reviewer (`opus`, resumed): **PASS**.
+- **Final status:** PASS (attempt 2 of 3). Requirements covered: FN-010 (§12 part), FN-013, FN-014 (register);
+  AC-009 PASS; AC-005 now PASS (closes the T05 known-red).
+- **spawns:**
+  - Implementer: 14 calls, 103,823 tokens, ended complete; resumed: 1 call, 106,696 tokens, ended complete.
+  - Reviewer: 18 calls, 92,012 tokens, ended complete (FAIL); resumed, ended complete (PASS).
+- **Running totals vs budget:** Tasks 7 / 11; LOC ~1,560 / ~2,000; review rounds 17 / ~20 — the cap does not cover
+  T08–T11 (4 tasks, ≥4 rounds); owner asked to raise it before T08.
+- **Owner decision** (2026-12-03, "sí, haz el commit, sube el tope y sigue con T08"): review-round cap raised from
+  ~20 to ~28. Reason: 6 of the 17 rounds went to the owner-requested amendments A1–A3; T08–T11 need about 2 rounds
+  each plus margin. LOC cap unchanged (~2,000).
+- **Gate:** gated mode — owner approved commit 2026-12-03.

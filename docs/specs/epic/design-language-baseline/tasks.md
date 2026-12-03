@@ -144,7 +144,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T07 — §12 Decisions, waivers, retired IDs; header
 
-- **Status:** `[ ]` · **Size:** S · **Depends on:** T01 · **Review:** `full`
+- **Status:** `[x]` · **Size:** S · **Depends on:** T01 · **Review:** `full`
 - **Requirements:** FN-010 (§12 part), FN-013, FN-014 (register); AC-009 · **Design:** §5.1 §12 and header rows,
   DD-3 retirement, DD-8, P-15, P-26
 - **Scope:** correct the phase-chip row; amend the `forms.ftl` row to DD-6; add redesign rows with Jira keys

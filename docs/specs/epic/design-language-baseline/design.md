@@ -284,7 +284,7 @@ changes.
 |---|---|
 | Tasks | 11 (10 estimated at design; the §4 inventory was split into T02 / T03 by the rules-document split rule) |
 | LOC (documentation lines added + removed) | ~1,030: `design.md` ~+480/−130 (136-row inventory), runbook ~+220, composition map ~+30, script ~+160, pointers ~+15 |
-| Review rounds | ~20 (rules documents: two rounds per task, per Step 2.4) |
+| Review rounds (owner, 2026-12-03, at T07's gate) | **~28** — raised from ~20 after the execute-time amendments A1–A3 took 6 of the first 17 rounds (rules documents: two rounds per task, per Step 2.4) |
 | LOC cap (owner, 2026-12-02, at T02's gate) | **~2,000** — raised from ~1,030 after the T01 script came in at ~660 lines against ~160 estimated; the tripwire compares against this cap |
 
 Depth check: Standard holds — ten documentation tasks and a script, no code path.

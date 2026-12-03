@@ -1,8 +1,8 @@
 # MARLO — System Design (UI/UX Blueprint)
 
-**Status:** Living document. Version: 1.0 (Constitutional Baseline).
+**Status:** Living document. Version: 1.1 (Constitutional Baseline), amended by `epic/design-language-baseline`.
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT.
-**Last Updated:** 2026-04-30.
+**Last Updated:** 2026-12-02.
 **Related:** [docs/prd.md](../prd.md), [docs/trd/trd.md](../trd/trd.md), [reports/ai-context/frontend-composition-map.md](../../reports/ai-context/frontend-composition-map.md).
 
 > This document defines MARLO's **UI/UX system**: how pages are composed, how forms behave, what visual and interaction primitives exist, and what the platform commits to in terms of consistency and accessibility. It is *not* a brand book; it is the rule set the codebase already follows and that future contributions must respect.
@@ -657,14 +657,42 @@ This is a deliberate constraint — adding dark mode is a non-trivial undertakin
 |---|---|---|
 | FTL + jQuery + Bootstrap as the UI stack | Long-running platform with deep institutional muscle memory; reliability beats novelty. | All `*.ftl` views, `global/js/*.js`. |
 | Forms-first information architecture | MARLO is data-collection software for research teams, not a content site. | Every operational view. |
-| Phase chip in the header | Phase awareness is the most common source of "I lost my data" regressions. | `header.ftl` + per-action context. |
+| Phase chip in the header | Phase awareness is the most common source of "I lost my data" regressions. | `main-menu.ftl:225` includes `timeline-phases.ftl`, the phase selector (§5.1) + per-action context. |
 | Expandable blocks for repeated entries | Consistent CRUD pattern for partners, deliverables, comments, etc. | Admin + project sections; see `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`. |
-| `forms.ftl` as the single source of form macros | Avoids drift across modules. | Every form view. |
+| `forms.ftl` macros for form fields, by purpose | A field with the QA feedback hook or a server-side field error takes the `customForm` macro; any control keeps the page-script hooks; a control that needs none of them may be a namespace component. Avoids drift without forcing a macro where none is needed (DD-6). | §8.4; form views. |
 | Embedded Power BI over reinventing dashboards | Leverages existing BI pipeline; respects the Bronze/Silver/Gold separation. | `bi/biDashboard.ftl`, public embed tool. |
 | Per-program text via `custom/*.properties` | Programs can rename / re-tone strings without forking. | i18n bundles. |
 | Per-program behavior via specificities | Feature flags scoped by Global Unit. | `parameters` + `custom_parameters` tables (see `AGENTS.md`). |
 | Discard-changes popup before navigating away | Long forms cannot afford accidental loss. | `discardChangesPopup.ftl`. |
 | Auto-save drafts | Reduces blast radius of session timeouts. | `global/js/autoSave.js`. |
+| Global chrome and home redesign (A2-2398) | One token layer and one shell for every module. | `marlo-redesign.css` (§7), §5.1, home blocks in `dashboard.css` (§8.6). |
+| Overall performance indicators redesign (A2-2437) | Outcomes screens get their own namespace. | `outcomes.css`, `.opi-page`, `.opi-sidebar` (§5.1, §8.6). |
+| Contribution to performance indicators and cluster menu redesign (A2-2439) | The cluster contribution page and the projects side nav share one look. | `projectContributionCrpRedesign.css`, `.cpi-page`; `.clusterMenu` in `global.css` (§5.1, §8.6). |
+| Partners redesign (A2-2440) | The partners section follows the namespace pattern. | `projectPartners.css`, `.ptn` (§8.6). |
+| Floating help button lifted clear of Save (A2-2595) | The guide button once covered Save. | `marlo-redesign.css:1508-1517` (§5.1). |
+| Deliverables redesign (A2-2607) | Deliverable form and list get their own namespaces. | `deliverableForm.css`, `deliverableList.css` (§8.6). |
+| Innovations redesign (A2-2613) | The innovation screens reuse the `dlf` and `dlv` copies instead of a new palette. | `innovationForm.css`, `innovationList.css` (§8.6, §13 #10). |
+| Login and 401 redesign (A2-2106) | Unauthenticated pages use a two-panel split, outside the module shell. | `customLogin.css`, `.login-split` (§5.1, §8.6). |
+| Radio cards for exclusive choices (A2-2706) | One geographic scope per deliverable, shown as selectable cards. | `deliverableForm.css`, `innovationForm.css` (§8.5). |
+| Redesign rules are MUST, all four (owner decision, EPIC-DLB, `epic/design-language-baseline`) | A new or redesigned screen follows tokens, one namespace, class-weight resets and no own palette. | §7.5. |
+| Form-field rule by purpose (owner decision, EPIC-DLB) | The macro is mandatory only where it carries a hook or an error. | §8.4 (DD-6). |
+| Phone stance kept (owner decision, EPIC-DLB) | The baseline records the existing phone behavior and adds no new promise. | §9. |
+| Home dashboard is a read page (owner decision, EPIC-DLB) | Its only control is navigation (`#scheduleJump`); DD-2 rule 4 applies. | §4.1, §4. |
+| Palette copies frozen as debt (owner decision, EPIC-DLB) | Every palette copy listed in §13 #10 stays frozen (no new copies, no new variables) until a code-bearing spec migrates it to `--marlo-*`. | §13 #10 (DD-10). |
+
+### 12.1 Design Waivers
+
+A waiver records a rule a screen is allowed to break, with who approved it and when. No first-visit audit has run, so the table starts empty.
+
+| Rule | Scope | Reason | Approver | Date |
+|---|---|---|---|---|
+
+### 12.2 Retired clause IDs
+
+A clause ID removed from this document is listed here with the date and the reason, and is never assigned again. The register starts empty.
+
+| Clause ID | Retired on | Reason |
+|---|---|---|
 
 ---
 
