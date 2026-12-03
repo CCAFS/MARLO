@@ -5,6 +5,13 @@
 
   var WARNING_BEFORE_MS = 5 * 60 * 1000;
   var timeout = (typeof sessionTimeoutMs !== 'undefined') ? sessionTimeoutMs : 7200000;
+
+  // When timeout is negative or zero the session never expires; skip all timers
+  // but keep the modal code intact so re-enabling a finite timeout reactivates it.
+  if (timeout <= 0) {
+    return;
+  }
+
   var warningAt = timeout - WARNING_BEFORE_MS;
   var warningTimer, logoutTimer;
   var modalShown = false;

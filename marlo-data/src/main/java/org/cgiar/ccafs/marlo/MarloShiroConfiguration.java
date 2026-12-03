@@ -101,7 +101,7 @@ public class MarloShiroConfiguration {
   @Bean
   public DefaultWebSessionManager sessionManager() {
       DefaultWebSessionManager sessionManager = new DefaultWebSessionManager();
-      sessionManager.setGlobalSessionTimeout(120 * 60 * 1000L); // 2 hours
+      sessionManager.setGlobalSessionTimeout(-1L); // unlimited: no session expiration
       sessionManager.setSessionIdCookieEnabled(true);
       sessionManager.setSessionIdCookie(sessionIdCookie());
       sessionManager.setSessionValidationSchedulerEnabled(true);
