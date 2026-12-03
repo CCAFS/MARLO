@@ -175,7 +175,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T09 — Runbook and composition map
 
-- **Status:** `[ ]` · **Size:** M · **Depends on:** T08 · **Review:** `full`
+- **Status:** `[x]` · **Size:** M · **Depends on:** T08 · **Review:** `full`
 - **Requirements:** FN-016, FN-017; AC-011 · **Design:** §5.2 runbook outline (12 steps), §5.3, P-4, P-14
 - **Scope:** create `reports/ai-context/redesign-screen-pattern.md` (steps 1–12, clause IDs instead of values,
   `marlo-verify` Gate 3 for cache-busting); add the "Redesign layer" section to

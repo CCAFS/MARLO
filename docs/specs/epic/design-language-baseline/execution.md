@@ -632,3 +632,36 @@ FAIL AC-001 6 sub-check(s) failed
   - Reviewer: ended complete (PASS).
 - **Running totals vs budget:** Tasks 8 / 11; LOC ~1,650 / ~2,000; review rounds 18 / ~28; tripwire not crossed.
 - **Gate:** gated mode — waiting for the owner.
+
+### EPIC-DLB-T09 — Runbook and composition map — PASS (attempt 2)
+
+- **Attempt 1** (2026-12-03) — Implementer `sonnet`, effort `high`, skill `cognitive-doc-design`.
+  - Files: new `reports/ai-context/redesign-screen-pattern.md` (205 lines: Scope, Quick path, Step map, steps 1–12 per
+    spec §5.2, Checklist, Related documents; 25 distinct clause IDs cited; `marlo-verify` Gate 3 by pointer); edited
+    `reports/ai-context/frontend-composition-map.md` (note 1 reworded; new "Redesign Layer" section).
+  - Red run (T01): AC-011 FAIL (runbook not found; map does not link it).
+  - Implementer verification: AC-011 PASS; falsifiers — `#0277a2` appended → "BAD hex value: runbook line 206";
+    link removed → "BAD frontend-composition-map.md does not link redesign-screen-pattern.md".
+  - Evidence re-run (Leader inline): PASS AC-001, 003–011, 013; cited IDs all exist; `global.css:30,39,43,683` are the
+    bare `table` / `del` / `label` / `button` rules → **VERIFIED**.
+  - **Owner review** (2026-12-03, "ok"): the 12 step titles approved.
+  - Reviewer (`opus`): **FAIL** — 1. Map note 1 "Reuse a macro before adding raw HTML fields." reintroduces the
+    macro-first preference DD-6 removed (FN-017, spec §5.3). 2. Map "it does not edit `global.css` or
+    `marlo-redesign.css`" states a rule design.md does not have (FN-016). 3. Runbook step 4 names a spacing token
+    category §7.2 does not have. Five advisories (7-07 vs 7-10 cite, `!important` scope, 10-01 wording, step-map row
+    9, heading case).
+- **Attempt 2** — same Implementer resumed, effort `xhigh`: the three fixes and the five advisories; the Leader also
+  had "and never edit global.css" cut from step 3 (same defect class as finding 2).
+  - Evidence re-run (Leader inline): same PASS set; no macro-first or edit-prohibition wording left in either file →
+    **VERIFIED**.
+  - Reviewer (`opus`, resumed): **PASS**. ADVISORY: step 4's colour list omits "today marker"; map cites bare
+    "(7-09)" while note 1 uses the `docs/ux-ui/design.md 8-01` form. Both applied by the Leader as one-phrase edits
+    (mechanical, no rule change); AC-011 and the full run re-checked: same PASS set.
+- **Final status:** PASS (attempt 2 of 3). Requirements covered: FN-016, FN-017; AC-011 PASS (script part); owner
+  reviewed the 12 steps.
+- **spawns:**
+  - Implementer: 8 calls, 123,982 tokens, ended complete; resumed twice: 2 + 2 calls, ended complete.
+  - Reviewer: 13 calls, 84,007 tokens, ended complete (FAIL); resumed: 2 calls, 90,264 tokens, ended complete (PASS).
+- **Running totals vs budget:** Tasks 9 / 11; LOC ~1,880 / ~2,000; review rounds 20 / ~28; tripwire not crossed —
+  LOC headroom ~120 for T10 (pointer sweep, ~15) and T11 (verification, log only).
+- **Gate:** gated mode — waiting for the owner.
