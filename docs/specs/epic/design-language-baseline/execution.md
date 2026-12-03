@@ -447,3 +447,34 @@ FAIL AC-001 6 sub-check(s) failed
   - Review rounds: 9 / ~20.
   - Tripwire not crossed.
 - **Gate:** gated mode — owner approved commit 2026-12-03.
+
+### Execute-time amendment A1 — Innovations in §8.6 and §13 #10 (amends EPIC-DLB-T05) — PASS (attempt 2)
+
+- **Trigger** (2026-12-03): the owner asked whether Innovations and OICRs were covered. The Leader found the
+  Innovations redesign (A2-2613: `innovationForm.css` on `.dlf.inf`, `innovationList.css` on `.dlv.inv`) recorded in
+  `proposal.md:72` but absent from §8.6 and §13 #10. OICRs (`projectStudy.ftl`, `study.ftl`, `projectStudies.css`)
+  are legacy and correctly appear only in §4. A sweep of every stylesheet carrying custom properties or
+  `var(--marlo-*)` found no other screen missing from §8.6; the owner's follow-up (homepage, project list,
+  deliverables) was already covered by the `(home)`, `(clusters)`, `dlf` and `dlv` rows.
+- **Owner decision** (2026-12-03): "sí, aplica la enmienda de Innovations"; separate commit approved.
+- **Attempt 1** — Implementer `sonnet`, effort `medium`. Two §8.6 rows (`dlf` + `inf` Innovation form, 600/767/991;
+  `inv` on `dlv` Innovations list, `none`) and a §13 #10 paragraph (`--inf-rl` scale; `%23B03028` in five SVG data
+  URIs, `innovationForm.css:1064,1389,1496,1550,1636`). Falsifier: `inf` breakpoint `1300` → AC-004 FAIL.
+  - Evidence re-run (Leader inline): PASS AC-001, 003, 004, 006, 007, 008, 013; AC-005 single T07 BAD; the five
+    literals and the @media set confirmed → **VERIFIED**.
+  - Reviewer (`opus`): **FAIL** — 1. Discovered Issue: §13 #10 says "two further items" and misses the list's
+    hardcoded copy of the readiness scale (`innovationList.css:45,50-58`, same ten values as
+    `innovationForm.css:1255-1264`). Violated: design.md §13 #10 freeze; spec DD-4. Both §8.6 rows and the `inv`
+    palette claim (`projectInnovationList.ftl:10-11` loads `deliverableList.css`; root `.dlv.inv`) confirmed. Not
+    blocking: `innovationList.css:97` `#DCC4BF` is not a palette copy.
+- **Attempt 2** — same Implementer resumed, effort `high`. "three further items" with the `.inv-rl` literals; `inv`
+  Palette cell ends "; readiness scale hardcoded, §13 #10". `#DCC4BF` not added.
+  - Evidence re-run (Leader inline): same PASS set; `innovationList.css:45,50-58` confirmed → **VERIFIED**.
+  - Reviewer (`opus`, resumed): **PASS**. "Five namespaces" wording (l.455, l.663) stays honest: the innovation screens
+    reuse the `dlf` / `dlv` copies and add no namespace that re-declares the palette.
+- **Final status:** PASS (attempt 2 of 3). FN-006 / AC-004 still PASS; §13 #10 record complete for A2-2613.
+- **Forward pointer:** T07 — the A2-2613 §12 row now has §8.6 rows to point to.
+- **spawns:**
+  - Implementer: 9 calls, 92,140 tokens, ended complete; resumed: 2 calls, 96,133 tokens, ended complete.
+  - Reviewer: 13 calls, 56,390 tokens, ended complete (FAIL); resumed, ended complete (PASS).
+- **Running totals vs budget:** LOC ~1,400 / ~2,000; review rounds 11 / ~20; tripwire not crossed.

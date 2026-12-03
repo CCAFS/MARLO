@@ -553,6 +553,8 @@ Each redesigned screen scopes its CSS under one namespace class (§7.5). "Palett
 | `ptn` | Project partners | `projectPartners.css` | `.ptn` | local copy (`--ptn-*`, `--ptn-danger`) | 767, 991 |
 | `dlf` | Deliverable form | `deliverableForm.css` | `.dlf` | local copy (`--dlf-*`, `--dlf-danger`) | 600, 767, 991 |
 | `dlv` | Deliverables list | `deliverableList.css` | `.dlv` | local copy (`--dlv-*`, `--dlv-danger`) | 767 |
+| `dlf` + `inf` | Innovation form | `innovationForm.css` | `.dlf.inf` | local copy (`--dlf-*` from `deliverableForm.css`; `--inf-rl` readiness scale, no shared token) | 600, 767, 991 |
+| `inv` on `dlv` | Innovations list | `innovationList.css` | `.inv` | local copy (`--dlv-*` from `deliverableList.css`; no variables of its own; readiness scale hardcoded, §13 #10) | none |
 | `cpi` | Cluster contribution to performance indicators | `projectContributionCrpRedesign.css` | `.cpi-page` | local copy (`--cpi-*`; `--cpi-soft` has no shared token) | 767 |
 | `opi` | Outcomes (impact pathway) | `outcomes.css` | `.opi-page` | local copy (`--opi-*`, `--opi-danger`) | 480, 575, 767, 991, 1199 |
 | (home) | Home dashboard | `dashboard.css` | `.dashboardBrowse` | shared tokens | 440, 768, 860, 900, 1100, 1250 |
@@ -664,3 +666,5 @@ This is a deliberate constraint — adding dark mode is a non-trivial undertakin
     - `dlv`: `--dlv-danger #B03028` (`deliverableList.css:32`) against `--marlo-danger-text #b03a18` (`marlo-redesign.css:78`).
     - `opi`: `--opi-danger #B03028` (`outcomes.css:409`) against `--marlo-danger-text #b03a18` (`marlo-redesign.css:78`).
     - `cpi`: a copy with no divergence yet; its one value without a shared token is `--cpi-soft #F7F9FB` (`projectContributionCrpRedesign.css:31`), the other six `--cpi-*` variables (`projectContributionCrpRedesign.css:25-31`) equal shared tokens.
+
+    The innovation screens (A2-2613, §8.6) reuse the frozen `dlf` and `dlv` copies above and carry three further items, frozen on the same terms: the readiness scale `--inf-rl` (ten hex values, `innovationForm.css:1255-1264`, no shared token), repeated as literal values in the list's `.inv-rl` classes (`innovationList.css:45,50-58`), and the hardcoded `#B03028` in five SVG data URIs (`innovationForm.css:1064,1389,1496,1550,1636`, written `%23B03028`), a palette copy outside any variable.
