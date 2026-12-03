@@ -2,7 +2,7 @@
 
 **Spec:** EPIC-PHASE-TOPOLOGY
 **Last Updated:** 2026-08-24
-**Read this first.** Open `requirements.md` / `design.md` / `task.md` only for broad, architectural or formally
+**Read this first.** Open `requirements.md` / `design.md` / `tasks.md` only for broad, architectural or formally
 tracked work. This file is the operational summary of how phases and replication actually work today, with
 evidence.
 

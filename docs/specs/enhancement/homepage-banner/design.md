@@ -327,7 +327,7 @@ Added: `dashboard.banner.hide`, `dashboard.banner.show`, `menu.superadmin.homepa
 `.success.saved`.
 
 Property-file changes require a server restart to take effect; that is a deploy step, not a code
-concern, and it is called out in `task.md`.
+concern, and it is called out in `tasks.md`.
 
 ## 6. Persistence & Phase Replication Plan
 
@@ -505,6 +505,6 @@ banner's `active_since` as a query parameter is the follow-up.
   image. Mitigation: the download action warns on the mismatch; a follow-up could have the homepage
   omit the `<img>` when the file is absent, at the cost of a stat per render. Not doing that now.
 - Risk: the AICCRA homepage ships without its map until someone uploads it. Mitigation: release
-  note plus a named owner for the one-time upload, tracked in `task.md`.
+  note plus a named owner for the one-time upload, tracked in `tasks.md`.
 - Risk: an administrator pastes a very long description and the banner layout breaks. Mitigation:
   the collapse control already exists; the manual QA pass includes a long-text case.

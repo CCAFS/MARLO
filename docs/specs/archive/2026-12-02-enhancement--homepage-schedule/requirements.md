@@ -4,10 +4,10 @@
 **Status:** Implemented
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-08-19
+**Last Updated:** 2026-12-02 (amended to the shipped card; see the Decision Log entry of that date)
 **Related PRD sections:** docs/prd.md — homepage / reporting cycle visibility
-**Related System Design sections:** docs/system-design/design.md — homepage information architecture, layout patterns, accessibility commitments
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md §3 (data model), §5 (frontend composition)
+**Related UX/UI Design sections:** docs/ux-ui/design.md §4.1 (Home), §6 (layout patterns), §10 (accessibility)
+**Related TRD sections:** docs/trd/trd.md §6 (frontend architecture)
 **Companion ai-context docs:** reports/ai-context/frontend-composition-map.md
 
 ---
@@ -42,11 +42,14 @@ several phases are open at once — which is the normal state, not the exception
   reporting-phases section, no phase lane and no phase bar. Phase dates reach the user through the
   phase selector above the card and through the "what's next" panel's fallback (FN-012).
 - **ENH-SCHED-FN-002** — *Withdrawn 2026-08-20* with FN-001.
-- **ENH-SCHED-FN-003** — *Withdrawn 2026-08-20* with FN-001, except that `Opens in N days` /
-  `Opens tomorrow` survive in the "what's next" panel when it falls back to a phase.
+- **ENH-SCHED-FN-003** — *Withdrawn 2026-08-20* with FN-001. The `Opens in N days` / `Opens tomorrow`
+  countdown that survived in the phase fallback panel was removed on 2026-10-29 (`118cfcc535`, phase
+  dates hidden across the phase screens): a phase panel now shows the phase name only.
 - **ENH-SCHED-FN-004** — Platform-wide timeline activities (`Timeline`, scoped to the current global
-  unit) MUST be packed into exactly **three** reserved lanes by greedy first-fit, ordered by start
-  date with the `order` field as tiebreaker.
+  unit) MUST be packed into exactly **four** reserved lanes by greedy first-fit, ordered by start
+  date with the `order` field as tiebreaker. (Amended 2026-12-02: three until A2-2424, `550dd2fa10`,
+  added a fourth lane on 2026-08-26. The count lives in two places that must agree: `LANES` in
+  `schedule.js` and the `[#list 0..3]` lane rows in `dashboard.ftl`.)
 - **ENH-SCHED-FN-005** — Activities that do not fit MUST appear as `+N more` chips in a dedicated
   overflow strip, never inside the three packed lanes. Clicking a chip MUST open a popover listing
   those activities with name, date range and status.
@@ -66,23 +69,30 @@ several phases are open at once — which is the normal state, not the exception
 - **ENH-SCHED-FN-011** — The footer MUST report the packing honestly: the window size, the span of
   the rendered range, and how many of the total activities were placed.
 - **ENH-SCHED-FN-012** — The card MUST always use the two-column layout: the timeline (controls,
-  frame, footer, overflow popover) in the main column and a "what's next" panel beside it. The panel
-  MUST name the soonest activity that has not started yet, falling back to the soonest phase still to
-  open, and MUST be omitted when neither exists. (Amended 2026-08-20; this originally specified a
-  separate zero-state that *replaced* the timeline when no phase was open. See the Decision Log.)
-- **ENH-SCHED-FN-014** — The "what's next" panel MUST stack below the timeline at **1250px** and
-  below, because the panel is a fixed 300px and every pixel it takes comes off the track, which packs
-  fewer activities into the three lanes. (Set to 1300px, briefly moved to 1024px, settled at 1250px on
-  2026-08-20.) The panel is 300px wide and
-  offset 44px from the top of the column so it aligns with the timeline frame, not with the zoom
-  controls; the offset MUST be reset when stacked.
+  frame, footer, overflow popover) in the main column and a "what's next" column beside it. The column
+  MUST hold the **two** soonest upcoming items, read as one ordered list: activities that have not
+  started yet, by date, then phases still to open. The second item renders as a compact panel; with a
+  single upcoming item there is no second panel, and with none the column is omitted. An activity
+  panel shows its date range and a `Starts in N days` / `Starts tomorrow` chip; a phase panel shows the
+  phase name only (see FN-003). (Amended 2026-08-20: this originally specified a separate zero-state
+  that *replaced* the timeline when no phase was open. Amended 2026-12-02: one panel until A2-2425,
+  `a7447238f8` and `d2bcb2cd90`, added the second on 2026-08-26.)
+- **ENH-SCHED-FN-014** — The "what's next" column MUST move below the timeline at **1250px** and
+  below, because the column is a fixed 300px and every pixel it takes comes off the track, which packs
+  fewer activities into the four lanes. (Set to 1300px, briefly moved to 1024px, settled at 1250px on
+  2026-08-20.) Side by side, the column is 300px wide and offset 44px from its top so it aligns with
+  the timeline frame, not with the zoom controls, **whether it holds one panel or two**. Stacked, the
+  offset MUST be reset to 12px and the panels sit in a wrapping row (`flex: 1 1 260px`), so a lone
+  panel takes the full width. (Amended 2026-12-02: A2-2453, `7130ede698`, dropped the offset for two
+  panels on 2026-09-08; `118cfcc535` restored it on 2026-10-29.)
 - **ENH-SCHED-FN-013** — The card MUST remain behind the `homepage_timeline_active` specificity.
 
 ### Non-functional
 
-- **ENH-SCHED-NF-001** — The lane region MUST stay **140px** (`3 × 36` activity lanes + `32` overflow)
-  and MUST NOT grow with activity count. Verified at 20, 40 and 400 activities. (Was ~272px while the
-  three phase lanes existed; FN-001 withdrew them.)
+- **ENH-SCHED-NF-001** — The lane region MUST stay **176px** (`4 × 36` activity lanes + `32` overflow)
+  and MUST NOT grow with activity count. (Was ~272px while the three phase lanes existed; FN-001
+  withdrew them, leaving 140px with three lanes, verified at 20, 40 and 400 activities. The fourth lane
+  of FN-004 made it 176px; that height is fixed by the lane rows and was not re-measured.)
 - **ENH-SCHED-NF-002** — The visible track width MUST be measured at runtime. No fixed pixel track
   width is permitted, because `global.css` forces `.container` to `95% !important` below a 1300px
   viewport.
@@ -91,7 +101,9 @@ several phases are open at once — which is the normal state, not the exception
   meaningless lane names and counts the footer already totals. `--sched-label` stays in the stylesheet
   at `0px` because `schedule.js` subtracts it to derive the track width.
 - **ENH-SCHED-NF-004** — WCAG 2.1 AA throughout. No white text on the light brand blue or green. No
-  status conveyed by colour alone. 12px is the type floor.
+  status conveyed by colour alone. 12px is the type floor. A zoom change MUST be announced to screen
+  readers through a polite live region (`#scheduleZoomStatus`, `role="status"`), debounced to the
+  settled zoom stop. (Announcement added 2026-12-02 from A2-2426, `e9e15b885a`.)
 - **ENH-SCHED-NF-005** — Activity descriptions are free text typed by users. The FTL→JS payload MUST
   be escaped for both the JSON and the HTML-attribute layer, and JavaScript MUST write activity text
   with `textContent` only. The attribute layer is covered by FreeMarker's own auto-escaping, which
@@ -121,12 +133,10 @@ several phases are open at once — which is the normal state, not the exception
 
 ## 6. Acceptance Criteria
 
-- **AC-001** (FN-001, FN-002) — Given two open phases with overlapping ranges, when the homepage
-  renders, then each occupies its own lane with its own countdown pill and neither bar obscures the other.
-- **AC-002** (FN-003) — Given a phase ending today, then the pill reads `Last day` in the accent
-  treatment; given an editable phase whose end date has passed, then it reads `Past its end date`.
-- **AC-003** (FN-004, FN-005) — Given N activities, then the sum of the three lane counts plus the
-  overflow count equals N at every zoom stop, and no chip is drawn inside lanes 1–3.
+- **AC-001** (FN-001, FN-002) — *Withdrawn with FN-001 and FN-002.*
+- **AC-002** (FN-003) — *Withdrawn with FN-003.*
+- **AC-003** (FN-004, FN-005) — Given N activities, then the sum of the four lane counts plus the
+  overflow count equals N at every zoom stop, and no chip is drawn inside lanes 1–4.
 - **AC-004b** (FN-006) — Given a single-day activity whose date has passed, then it renders in the
   `Completed` colour with a visible `Completed` dot, and still with the dashed single-day edge.
 - **AC-004** (FN-006) — Given an activity with start equal to end, then it renders as a dashed capsule
@@ -145,14 +155,19 @@ several phases are open at once — which is the normal state, not the exception
   the card and the page body does not scroll horizontally.
 - **AC-010** (NF-005) — Given an activity described as `<script>…</script>`, then no script executes,
   no element is created from the markup, and the text is shown literally.
-- **AC-011** (FN-012) — Given no open phase, then the timeline still renders and the panel names what
-  is next; the reporting-phases section is omitted only when there is no lane at all to draw.
-- **AC-011b** (FN-012) — Given a future activity and a future phase both exist, then the panel names
-  the activity. Given only a future phase, it names the phase. Given neither, it is absent.
-- **AC-011c** (FN-014) — Given a viewport of 1250px or less, then the panel is full-width below the
-  timeline and the track keeps the width it would have had without the panel. At 1251px and above the
-  layout stays side by side.
+- **AC-011** (FN-012) — Given no open phase, then the timeline still renders and the column names what
+  is next.
+- **AC-011b** (FN-012) — Given two future activities and a future phase, then the first panel names the
+  soonest activity and the compact panel the next one. Given one future activity and a future phase,
+  the first panel names the activity and the compact panel the phase. Given only one upcoming item,
+  there is no second panel. Given none, the column is absent.
+- **AC-011c** (FN-014) — Given a viewport of 1250px or less, then the column is below the timeline, a
+  lone panel takes the full width, two panels share a wrapping row, and the track keeps the width it
+  would have had without the column. At 1251px and above the layout stays side by side, with the
+  44px offset for one panel or two.
 - **AC-012** (FN-013) — Given `homepage_timeline_active` is false, then the card is absent entirely.
+- **AC-013** (NF-004) — Given a screen reader, when the zoom changes by button or by modifier + wheel,
+  then the resulting window is announced once, after the zoom settles.
 
 ## 7. Constitutional Compliance Checklist
 
@@ -164,7 +179,7 @@ several phases are open at once — which is the normal state, not the exception
 | 4. Specificities via `parameters` + `custom_parameters` | Honored — reuses the existing `homepage_timeline_active` key; no new specificity. |
 | 5. Schema changes ship as Flyway migrations | Not applicable — no schema change. |
 | 6. GPL header on every new Java file | Not applicable — no new Java file; `DashboardAction.java` already carries it. |
-| 7. Code style, Checkstyle gate | Honored on the rules — Checkstyle 8.18 with `configuration/marlo-checkstyle.xml` reports zero violations on the changed Java file. **The `mvn checkstyle:check` goal is broken repo-wide** (plugin 2.9.1 vs checkstyle 8.18, `NoSuchMethodError`), pre-existing and unrelated to this change — see `task.md` §1. |
+| 7. Code style, Checkstyle gate | Honored on the rules — Checkstyle 8.18 with `configuration/marlo-checkstyle.xml` reports zero violations on the changed Java file. **The `mvn checkstyle:check` goal is broken repo-wide** (plugin 2.9.1 vs checkstyle 8.18, `NoSuchMethodError`), pre-existing and unrelated to this change — see `tasks.md` §1. |
 | 8. English only; user-facing strings i18n-keyed | Honored — 31 keys under `dashboard.schedule.*`. |
 | 9. Branching | Honored — feature branch `A2-2398-US1-Re-design-MARLO-home-page`; `staging` is the integration branch. |
 | 10. Run scripts / Java 17 | Honored — built and verified with Zulu 17. |
@@ -190,6 +205,17 @@ several phases are open at once — which is the normal state, not the exception
 
 ## 9. Decision Log
 
+- 2026-12-02 — **The spec is amended to the card that shipped, and archived.** — `/akili-validate`
+  (`validation-report.md`, V-3 to V-8) found that five merged Jira changes never reached this spec:
+  A2-2424 (a fourth lane), A2-2425 (a second upcoming panel), A2-2426 (a zoom live region), A2-2453 and
+  its revert in `118cfcc535` (the side-column offset), and `118cfcc535` again (phase dates hidden, which
+  removed the `Opens in` countdown). FN-003, FN-004, FN-012, FN-014, NF-001 and NF-004 and their
+  acceptance criteria now describe the code on `staging` `f5cbb901e6`; AC-001 and AC-002 are marked
+  withdrawn with the requirements they tested. **Accepted gap (owner, 2026-12-02):** the card was never
+  verified in a running MARLO against real data (V-1). The local database copies cannot close it: all
+  42 activities there carry the same date. The gap is archived as is, not fixed. Open questions 1 and 2
+  of §8: the local copies hold no `timeline` row with a NULL `global_unit_id`; the hbm/DDL nullability
+  drift of question 2 still stands.
 - 2026-08-19 — **Zoom state lives in `localStorage`, not the database.** — The legacy
   `crp_timeline_week_parameter_visualization` parameter is on a 1/2/4/8 scale and its seeded default
   is `'423'`, which `GlobalUnitCreationManagerImpl` itself comments is invalid. Reusing it would

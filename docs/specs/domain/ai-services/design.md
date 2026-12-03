@@ -238,7 +238,7 @@ behind a second flag would leave the leak (SEC-002) reachable.
   `custom_parameters` before deploy so affected programs can be told.
 - **Order of operations:** migration and code deploy together. The mapping requires the column, and the code requires
   the mapping.
-- **Rollback:** see task.md §Rollback Plan. The column can stay in place on a code revert; the old `findAll()` ignores
+- **Rollback:** see tasks.md §Rollback Plan. The column can stay in place on a code revert; the old `findAll()` ignores
   it.
 
 ## 15. Decision Records
@@ -286,7 +286,7 @@ behind a second flag would leave the leak (SEC-002) reachable.
   Mitigation: OQ-2 — query production `custom_parameters` before deploy; coordinate with PMU if any are found.
 - Risk: the `NOT NULL` step fails if an environment holds a row that the backfill cannot attribute (for example a row
   inserted manually after the seed migration).
-  Mitigation: task.md includes a pre-flight count query; the migration fails loudly rather than silently dropping data.
+  Mitigation: tasks.md includes a pre-flight count query; the migration fails loudly rather than silently dropping data.
 - Risk: mapping `created_by` as `not-null="true"` will surface, as an immediate error, any existing code path that
   saves this entity without setting it. Today that path fails at the database anyway.
   Mitigation: the only caller is `AiAction`, which does not write; verified by grep before implementation.

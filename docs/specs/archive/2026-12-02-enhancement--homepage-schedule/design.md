@@ -3,8 +3,9 @@
 **Spec ID:** ENH-HOMEPAGE-SCHEDULE-001
 **Status:** Implemented
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-08-19
-**Implements requirements:** ENH-SCHED-FN-001 … FN-013, ENH-SCHED-NF-001 … NF-007
+**Last Updated:** 2026-12-02 (amended to the shipped card; see `requirements.md` Decision Log)
+**Implements requirements:** ENH-SCHED-FN-004 … FN-014, ENH-SCHED-NF-001 … NF-007 (FN-001 to FN-003 and
+NF-003 withdrawn)
 **Touches modules:** marlo-web
 
 ---
@@ -34,7 +35,7 @@ schedule.js (ES5 IIFE, DOMContentLoaded)▼
   └─ paints axis ticks, gridlines, today line, bars, pills, chips, counts, footer
 ```
 
-Consequence: all 35 user-facing strings stay in `global.properties`. JavaScript receives only
+Consequence: all 31 user-facing strings stay in `global.properties`. JavaScript receives only
 `{0}`-style templates through `data-*` attributes, the idiom already used at `dashboard.ftl` →
 `dashboard.js`.
 
@@ -53,7 +54,8 @@ Consequence: all 35 user-facing strings stay in `global.properties`. JavaScript 
   injected; `loadScheduleActivities()`; `getScheduleActivities()`.
 - **Modified:** `webapp/crp/js/home/dashboard.js` — `initReportTimeline()` and its call removed.
 - **Modified:** `resources/global.properties` — `dashboard.reportingTimeline.*` (17 keys) replaced by
-  `dashboard.schedule.*` (35 keys); `timelineManagement.help` reworded.
+  `dashboard.schedule.*` (31 keys on `staging` `f5cbb901e6`, after the later additions and removals in
+  the Decision Log); `timelineManagement.help` reworded.
 
 ### marlo-data
 
@@ -97,7 +99,8 @@ plus a track cell whose width JavaScript sets to `totalDays × pxPerDay`.
    │  │                 __frame is already a bordered box. Also the positioning
    │  │                 host for __popover, so the popover cannot drift over the
    │  │                 panel beside it.
-   │  ├─ __controls     4 zoom buttons (aria-pressed) + Today
+   │  ├─ __controls     4 zoom buttons (aria-pressed) + Today; #scheduleZoomStatus,
+   │  │                 a polite live region that announces the settled zoom
    │  ├─ __frame        1px border, radius, overflow hidden, edge masks
    │  │  │              (masks inset by --sched-hbar / --sched-vbar so they
    │  │  │               never veil a scrollbar; schedule.js measures both)
@@ -106,17 +109,21 @@ plus a track cell whose width JavaScript sets to `totalDays × pxPerDay`.
    │  │        ├─ __gridLayer  z 0   absolute, left var(--sched-label)
    │  │        ├─ __nowLayer   z 2   the 2px today hairline
    │  │        ├─ __row--axis  z 4   sticky top; ticks + TODAY badge
-   │  │        ├─ __row--section     TIMELINE ACTIVITIES + count
-   │  │        ├─ __row--lane   ×3   36px; label col + pill track
-   │  │        └─ __row--overflow    32px; OVERFLOW + chip track
+   │  │        ├─ __row--lane   ×4   36px; pill track (no label column)
+   │  │        └─ __row--overflow    32px; chip track
    │  ├─ __foot         window/span (left), placed/hint (right)
    │  └─ __popover      z 20, appended by schedule.js
-   └─ __side            300px column of one or two __next panels; next
-                        activity, else next phase, else absent. margin-top 44px
-                        so its top edge meets __frame's rather than the controls
-                        row's -- dropped to 0 by --pair, because two panels
-                        already reach the frame's bottom without the offset
+   └─ __side            300px column of one or two __next panels (the second is
+                        __next--compact): the two soonest upcoming items,
+                        activities by date then phases still to open; absent
+                        when there are none. margin-top 44px so its top edge
+                        meets __frame's rather than the controls row's, for one
+                        panel or two. Stacked (<=1250px): margin-top 12px and a
+                        wrapping row of panels, flex 1 1 260px
 ```
+
+The section-header row and the `--pair` modifier described in earlier revisions no longer exist: the header
+went with the label column (2026-08-20), and `--pair` was added by A2-2453 and removed by `118cfcc535`.
 
 **Stacking contract.** `.scheduleCard__canvas` is the only stacking context. Order: gridlines 0,
 section-header tints (positioned, `z-index: auto`, later in tree order), bars/pills 1, today line 2,
@@ -129,10 +136,11 @@ edge. The axis row is still `position: sticky; top: 0`.
 
 ### Height budget
 
-`3 × 36` lane + `32` overflow = **140px**, which is the number ENH-SCHED-NF-001 holds. Adding the 32px
-axis and one ~28px section header gives ~200px, comfortably inside the 388px `max-height`, so the
-scroll container no longer scrolls vertically at all — the cap is now only a backstop. Measured card
-height: 375px side-by-side. (Was 272px / 535px while the three phase lanes existed.)
+`4 × 36` lane + `32` overflow = **176px**, which is the number ENH-SCHED-NF-001 holds. Adding the 32px
+axis gives ~208px, comfortably inside the 388px `max-height`, so the scroll container does not scroll
+vertically — the cap is only a backstop. (History: 272px / 535px card while the three phase lanes
+existed; 140px / 347px card with three activity lanes; the fourth lane of A2-2424 added 36px. The card
+height with four lanes was not re-measured.)
 
 ### Zoom and scale
 
@@ -143,7 +151,7 @@ clamped to today ±550 days so one outlier date cannot flatten the track.
 
 ### Packing
 
-Greedy first-fit over three lanes, iterating activities sorted by `(startDate, order, id)`. Activities
+Greedy first-fit over four lanes (`LANES` in `schedule.js`), iterating activities sorted by `(startDate, order, id)`. Activities
 are the only thing plotted; the rendered span is derived from them alone, seeded with today so an
 empty list still produces a valid axis. The only
 absolute lengths are an 8px gutter, a 6px minimum width, 178px for a milestone capsule (shape only —
@@ -223,7 +231,8 @@ the tens of rows. Sorting is in Java on that same small list.
 Client cost is bounded by the packing, which is `O(n × 3)` over activities plus an `O(n log n)` sort,
 and by the DOM, which is bounded by what fits: at 400 activities only 44–108 nodes are created
 because everything else merges into chips. Height and node count were measured at 20, 40 and 400
-activities; the lane region stayed 272px in all three. Reflow is debounced at 120ms behind a
+activities while the phase lanes existed; the lane region stayed 272px in all three. The lane region
+is now a fixed 176px (four 36px rows plus the 32px overflow row) and does not depend on the count. Reflow is debounced at 120ms behind a
 `ResizeObserver`, falling back to `window.resize`.
 
 ## 13. Security Considerations
@@ -275,7 +284,7 @@ The 17 retired i18n keys are safe to remove because no `custom/*.properties` ove
   `async: false` AJAX (would reintroduce a loading state the value stack makes unnecessary), a hidden
   `<span>` of JSON (interpolates raw), and building a JS literal in an inline `<script>` (no
   precedent in the repo for anything but scalars).
-- **ADR-6 — Five new tokens rather than literal colours.** `--marlo-info-solid: #15719B` and
+- **ADR-6 — Four new tokens rather than literal colours (a fifth was added and retired).** `--marlo-info-solid: #15719B` and
   `--marlo-success-solid: #2E7D32` exist because the light brand `--marlo-info` / `--marlo-success`
   fail AA behind white text; `--marlo-warning-ink: #4A3000` is the dark ink for the amber fill;
   `--marlo-today-line: #C7401C` completes the set. The light hues stay for status dots and legend

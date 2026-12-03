@@ -234,7 +234,7 @@ another.
   property path is the only form guaranteed to parse.
 - **DOMAIN-FEEDBACK-001-NF-010** — All user-facing strings MUST stay i18n-keyed under `feedbackManagement.*`,
   `feedbackPermissions.*`, and `CRPAdmin.menu.feedback*`. The runtime JS currently hardcodes English prompt text
-  (`"Reason for disagreement:"`, `"Where clarification is needed:"`, …) — see FN gap tracking in `task.md`.
+  (`"Reason for disagreement:"`, `"Where clarification is needed:"`, …) — see FN gap tracking in `tasks.md`.
 
 ## 4. Out-of-Scope
 
@@ -307,7 +307,7 @@ another.
 | Rule | Status |
 |---|---|
 | 1. Phased data forward-only | **Not applicable.** Comments are phase-scoped rows created in the actual phase; there is no replication path. Configuration tables are phase-agnostic. |
-| 2. Save pipeline `validate()` → `Validator` → manager chain | **Deviation, pre-existing.** Both admin actions have empty `validate()` and no `Validator`. Recorded as NF-006 and scheduled in `task.md`; not introduced by this spec. |
+| 2. Save pipeline `validate()` → `Validator` → manager chain | **Deviation, pre-existing.** Both admin actions have empty `validate()` and no `Validator`. Recorded as NF-006 and scheduled in `tasks.md`; not introduced by this spec. |
 | 3. Spring MVC owns `/api/*` | **Honored.** All feedback endpoints are pre-existing `*.do` Struts JSON actions in the same module; no new `.json` paths. |
 | 4. Specificities via `parameters` + `custom_parameters`, constants in both `APConstants.java` | **Honored.** All six keys are present in `marlo-data` and `marlo-web` `APConstants.java` with values equal to `parameters.key`. |
 | 5. Schema changes as Flyway migrations with the mandated naming | **Honored.** All ~40 feedback migrations follow `V<major>_<minor>_<patch>_<YYYYMMDD>_<HHMM>__<Description>.sql`. |
