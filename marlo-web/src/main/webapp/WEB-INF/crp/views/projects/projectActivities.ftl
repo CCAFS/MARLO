@@ -11,7 +11,7 @@
      (A2-2607); projectActivities.css only adds what is new here --]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
-  "${baseUrlMedia}/css/projects/projectActivities.css?20261119-6"
+  "${baseUrlMedia}/css/projects/projectActivities.css?20261203"
   ]
 /]
 [#assign currentStage = "activities" /]

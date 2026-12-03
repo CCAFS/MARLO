@@ -729,3 +729,11 @@
   .cac .cac-grid > .cac-field:last-child { grid-column: 1 / -1; }
   .cac .cac-act__head { flex-wrap: wrap; }
 }
+
+/* ---------- Phones ---------- */
+
+/* The header "Add activity" button is the 36px .dlv-btn; on a phone it needs
+   a 44px touch target (A2-2764). min-height wins over the shared height. */
+@media (max-width: 767px) {
+  .cac .dlv-btn[data-cac-add] { min-height: 44px; }
+}
