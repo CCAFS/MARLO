@@ -8,7 +8,7 @@ MARLO's spec-driven work runs on **AKILI-SPECS**, a methodology distributed as a
 |---|---|
 | Methodology | AKILI-SPECS by Juan Carlos Cadavid — [jcadavid.com](https://jcadavid.com/es/methodology/) |
 | License | MIT (the methodology). MARLO itself is GPL — see [`LICENSE`](../LICENSE) |
-| Package | `akili-specs`, installed version **2.27.0** |
+| Package | `akili-specs`, installed version **2.47.0** |
 | Confirmed host | Claude Code only. OpenCode and Antigravity are recorded in the model registry but unverified here |
 | Versioned in this repo | `.agents/*.md` (personas) and `.claude/agents/akili-*.md` (model wrappers) — **only these**. Commands and skills come from the package |
 
@@ -164,7 +164,7 @@ Recorded so a future session does not mistake absence for breakage.
 
 | Gap | Consequence |
 |---|---|
-| `/usr/local/lib/node_modules` is root-owned | `akili update` fails at its npm step with `EACCES`. Run `sudo npm install -g akili-specs@latest`, then `akili install --force --tool claude` to refresh the files in `~/.claude` |
+| `/usr/local/lib/node_modules` is root-owned | Resolved: `akili update` runs without `EACCES` as of 2.47.0. If permissions break again, the manual fallback is `sudo npm install -g akili-specs@latest`, then `akili install --force --tool claude` |
 | No `.agents/agents/` nested wrappers | Google Antigravity cannot discover the personas. Claude Code is unaffected |
 | `/akili-audit` has never run | `docs/specs/audits/` holds only its README. There is no drift baseline yet |
 | `/akili-quick` has never run | `docs/specs/quick/` does not exist; it is created on first use |
