@@ -665,3 +665,34 @@ FAIL AC-001 6 sub-check(s) failed
 - **Running totals vs budget:** Tasks 9 / 11; LOC ~1,880 / ~2,000; review rounds 20 / ~28; tripwire not crossed —
   LOC headroom ~120 for T10 (pointer sweep, ~15) and T11 (verification, log only).
 - **Gate:** gated mode — waiting for the owner.
+
+### EPIC-DLB-T10 — Pointer sweep — PASS (attempt 1)
+
+- **Attempt 1** (2026-12-03) — Implementer `sonnet`, effort `medium`, skill `cognitive-doc-design`. +6/−5 in five files:
+  - `docs/prd.md` §9 #8: "See `docs/ux-ui/design.md` §12." → "§13 #3." (Per-program visual identity scope).
+  - `docs/trd/trd.md` §6.1: new "Redesign layer" bullet (load order `header.ftl:44,51`; namespace + `--marlo-*`;
+    pointers to design.md §7 / §8.6 and the runbook).
+  - `docs/trd/trd.md` §6.4 (now `:365`): "extend existing macros before introducing new components" → the rule by
+    purpose citing 8-01 / 8-02.
+  - `CLAUDE.md:28` UI row: runbook appended (shared file; named by the approved task, so the exemption applies).
+  - Spec `design.md` §14 and `requirements.md` AC-012: exclusion written as "the retire-covid19 citers (line 161 and
+    §4)".
+  - Red run (T01): AC-012 FAIL ("prd.md §9 #8 does not cite design.md §13 #3 (reads: design.md` §12.)").
+  - Implementer verification: full run exit 0, every AC PASS; falsifier — prd back to §12 → AC-012 FAIL.
+  - Evidence re-run (Leader inline): full run exit 0, PASS AC-001, 003–013 → **VERIFIED**.
+  - Reviewer (`opus`): **PASS**. Each edit true to source and to design.md 7-07 / 7-08 / 8-01 / 8-02; every P-11
+    citer still holds its claim; CLAUDE.md edit confined to the row; spec edits consistent. The §6.4 summary omits the
+    permissive clause but forbids nothing §8.4 allows and points to it. The spec's P-11 row keeps `trd.md:364` /
+    `prd.md:259 (§12)` as a frozen evidence snapshot at 572c8578c4 (AC-012 resolves by section) — not edited.
+- **Owner review** (2026-12-03, "sí"): each citer confirmed to hold its claim.
+- **Pending items for staging** (shared files, not named by this spec's tasks):
+  - Align `.agents/implementer.md:62` and `.agents/reviewer.md:111` with DD-6 (rule by purpose) — carried from the
+    pre-run decisions.
+  - Add `reports/ai-context/redesign-screen-pattern.md` beside the `frontend-composition-map.md` bullet at
+    `AGENTS.md:218` (AGENTS.md has no "When to consult" table).
+- **Final status:** PASS (attempt 1 of 3). Requirements covered: FN-018, NF-002; AC-012 PASS; owner review done.
+- **spawns:**
+  - Implementer: 6 calls, 87,069 tokens, ended complete.
+  - Reviewer: 17 calls, 56,671 tokens, ended complete (PASS).
+- **Running totals vs budget:** Tasks 10 / 11; LOC ~1,940 / ~2,000; review rounds 21 / ~28; tripwire not crossed.
+- **Gate:** gated mode — owner approved commit 2026-12-03.

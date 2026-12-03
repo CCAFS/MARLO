@@ -25,7 +25,7 @@ This file is the entry point for Claude Code (and any AI assistant) working on M
 | Task | Primary document(s) |
 |---|---|
 | Understand product scope, personas, success metrics | `docs/prd.md` |
-| Add a UI screen, component, or navigation change | `docs/ux-ui/design.md` + `reports/ai-context/frontend-composition-map.md` |
+| Add a UI screen, component, or navigation change | `docs/ux-ui/design.md` + `reports/ai-context/frontend-composition-map.md` + `reports/ai-context/redesign-screen-pattern.md` |
 | Touch a save path, validator, interceptor stack, or REST endpoint | `docs/trd/trd.md` + `reports/ai-context/save-validation-matrix.md` + `reports/ai-context/interceptor-validator-playbook.md` + `reports/ai-context/struts-critical-routing-catalog.md` |
 | Touch a `ManagerImpl` save / delete chain | `docs/trd/trd.md` §3, §5 + `reports/ai-context/persistence-replication-managerimpl.md` |
 | Add a feature flag conditional on Global Unit | `AGENTS.md` "Specificity Implementation Guide" |

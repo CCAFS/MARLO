@@ -344,6 +344,7 @@ The constant value MUST equal the `parameters.key`. Both `APConstants.java` file
 - **Styling:** custom CSS over Bootstrap. Sources under `marlo-web/src/main/webapp/global/css/`.
 - **JS libraries:** managed via Bower (`bower_components/`) plus targeted modules in `marlo-web/src/main/webapp/global/js/` and `crp/js/`.
 - **Build:** Grunt (`Gruntfile.js`) for asset orchestration.
+- **Redesign layer:** `marlo-redesign.css` loads after `global.css` (`header.ftl:44,51`). A redesigned screen scopes its CSS to a namespace and consumes the `--marlo-*` tokens. See `docs/ux-ui/design.md` §7 / §8.6 and `reports/ai-context/redesign-screen-pattern.md`.
 
 ### 6.2 Composition (per `reports/ai-context/frontend-composition-map.md`)
 
@@ -361,7 +362,7 @@ The constant value MUST equal the `parameters.key`. Both `APConstants.java` file
 
 ### 6.4 Reusable UI primitives
 
-See `docs/ux-ui/design.md` §8. Constitutional rule: extend existing macros before introducing new components.
+See `docs/ux-ui/design.md` §8. Constitutional rule, by purpose (§8.4): a `customForm` macro is mandatory for a field that carries the QA feedback hook or a server-side field error (8-01); every control keeps the hooks the page scripts find it by (8-02).
 
 ---
 

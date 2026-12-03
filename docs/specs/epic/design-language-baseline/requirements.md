@@ -182,7 +182,7 @@ CTA, there is no *Design Waivers* list, no clause carries a stable ID, and no vi
   in FN-016 and cites `design.md` clause IDs instead of token values, and the map points to it.
 - **AC-012** (FN-018, NF-002) — Given the pointer sweep, when every citer recorded in `design.md` of this spec is
   re-read, then each still names a section that holds what it claims. The `retire-covid19-impact-section` citation of
-  "line 161", already stale before this spec, is excluded (`design.md` §14).
+  "line 161" and §4 (the retire-covid19 citers), already stale before this spec, are excluded (`design.md` §14).
 - **AC-013** (NF-003, NF-005) — Given the diff of this epic's commits (subject prefix
   `[SPEC:epic/design-language-baseline]`), then no file outside `docs/`,
   `reports/` and `CLAUDE.md` is touched, and no root `DESIGN.md` or `PRODUCT.md` appears.

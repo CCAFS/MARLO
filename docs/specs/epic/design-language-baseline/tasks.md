@@ -190,7 +190,7 @@ later tasks cite it. **Consumers** lists documents outside the spec that read th
 
 ### EPIC-DLB-T10 — Pointer sweep
 
-- **Status:** `[ ]` · **Size:** S · **Depends on:** T07, T09 · **Review:** `full`
+- **Status:** `[x]` · **Size:** S · **Depends on:** T07, T09 · **Review:** `full`
 - **Requirements:** FN-018, NF-002; AC-012 · **Design:** §2, §14, P-11, P-24
 - **Scope:** `prd.md` §9 #8 → `design.md` §13 #3; `trd.md` §6.1 names the redesign layer; `trd.md` §6.4 (`:364`)
   states the DD-6 rule; `CLAUDE.md` *When to consult* UI row names the runbook. Write the §14 / AC-012 exclusion as

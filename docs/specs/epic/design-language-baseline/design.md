@@ -138,7 +138,7 @@ None. The documents carry no credentials, hosts or personal data.
 
 - Top-level section numbers and titles unchanged, so the citers in P-11 keep resolving.
 - **AC-012 scope:** the `retire-covid19-impact-section` citation of "line 161" was already stale before this spec
-  (the line now holds another view). It is excluded from AC-012: that spec owns its own text, and clause IDs are
+  (the line now holds another view). It is excluded from AC-012 (the retire-covid19 citers, line 161 and §4): that spec owns its own text, and clause IDs are
   the future fix. AC-012 covers the other citers of P-11.
 - **AC-013 scope:** the branch also carries the AKILI documentation clean-up, so the diff-scope gate runs over this
   epic's commits only (subject prefix `[SPEC:epic/design-language-baseline]`).
