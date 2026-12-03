@@ -512,3 +512,52 @@ FAIL AC-001 6 sub-check(s) failed
   - Implementer: 13 calls, 101,945 tokens, ended complete; resumed: 3 calls, 108,006 tokens, ended complete.
   - Reviewer: 22 calls, 62,323 tokens, ended complete (FAIL); resumed, ended complete (PASS).
 - **Running totals vs budget:** LOC ~1,450 / ~2,000; review rounds 13 / ~20; tripwire not crossed.
+
+### Execute-time amendment A3 — Coverage-audit gaps in §5.1, §7.1, §7.4, §8.5, §8.6, §13 #10 (amends T04, T05, T06) — PASS (attempt 2)
+
+- **Trigger** (2026-12-03): the owner asked whether every section had been analysed or only the ones they named. The
+  Leader answered that §4 is exhaustive (AC-008) but the §8.6 / §13 #10 map was not: the T05 stylesheet sweep keyed on
+  custom properties and `var(--marlo-*)`, which missed redesigns written inside `global.css` and redesigns with no
+  variables. Owner approved a systematic read-only audit ("sí, lanza la auditoría").
+- **Audit** — `Explore` agent: every A2 key in CSS comments and in `git log` since 2026-08-01, Figtree declarations,
+  post-August `global.css` blocks, popups, Center, summaries. Classified each lead as redesign / fix / not UI.
+  Not redesigns: A2-2620, A2-2623 (fixes in `cpi`); A2-2497, 2501, 2505, 2469, 2470, 2609 (fixes in `opi`); A2-2752
+  (overflow fix in `.dashboardBrowse`); A2-2595 (floating help, already §5.1/§7.2); A2-2274, A2-2272 (pre-August
+  grids); A2-2416 (empty states); A2-2452, 2022, 2631, 2614, 2657, 2484 (no webapp UI); A2-2457, A2-2395. Center and
+  summaries carry no redesign namespace; popups use `prq-dialog` (covered).
+- **Owner decision** (2026-12-03): apply audit items 1–7 as A3; item 8 (legacy side-nav polish, c2feaacce3) left out
+  as polish, not redesign.
+- **Attempt 1** — Implementer `sonnet`, effort `high`. +19/−4:
+  - §5.1 "Unauthenticated shell": sign-in and 401 render `.login-split` (`login.ftl:10`, `401.ftl:12`), A2-2106.
+  - §7.1: `customLogin.css` moved out of "third-party widget skins" (it is the login redesign, `@import`ed at
+    `global.css:5`).
+  - §7.4: Poppins 400/500/700 (`customLogin.css:2`) recorded as the one exception to Figtree, frozen, with a
+    load-cost note.
+  - §8.6: login row (`.login-split`, 767); Home row widened to `.homepageBanner`, `.scheduleCard`; home, cycles,
+    clusters palette "shared tokens + hex literals (§13 #10)".
+  - §8.5: "Radio card" row (`.dlf .dlf-scopeRadios`, A2-2706; `.dlf .inf-radioCards`).
+  - §13 #10: hex debt outside the five namespaces (white excluded): `customLogin.css` 40 lines, `projectsList.css`
+    16 (incl. `#b03028` `:155,:749`), `crpPhases.css` 4, `dashboard.css` 10; `marlo-redesign.css` outside `:root`
+    `:880,:1121,:1157`.
+  - Audit claims corrected by the Implementer: login path is `global/views/login/login.ftl`; raw counts 48 / ~20
+    included white (40 / 16 non-white); `dashboard.css` has ten non-white lines, not three groups.
+  - Falsifier: login breakpoint `1300` → AC-004 FAIL.
+  - Evidence re-run (Leader inline): PASS AC-001, 003, 004, 006, 007, 008, 013; AC-005 single T07 BAD;
+    `login.ftl:10`, single @media 767 at `customLogin.css:719`, non-white counts 40 / 16, `header.ftl:181` avoidHeader
+    → **VERIFIED**.
+  - Reviewer (`opus`): **FAIL** — 1. "Three more stylesheets" heads four bullets (FN-004). 2. The new text starts at
+    column 0, closing the numbered list, so it renders outside #10 although §8.6 cites "§13 #10". All cites and counts
+    spot-checked correct; §7.4 exception does not weaken FN-002 / AC-001 or §7.5; no hex outside §13 (DD-4).
+- **Attempt 2** — same Implementer resumed, effort `xhigh`: "Four more"; tail indented under #10.
+  - Evidence re-run (Leader inline): same PASS set; no column-0 prose after the numbered items → **VERIFIED**.
+  - Reviewer (`opus`, resumed): **PASS**.
+- **Pending items for staging (code, out of scope):**
+  - Poppins is fetched on every page because `global.css:5` imports `customLogin.css`; only the login uses it.
+  - `marlo-redesign.css:1688-1694` stale comment (from A2).
+- **Final status:** PASS (attempt 2 of 3). FN-002, FN-004, FN-006, FN-008 and AC-001, 003, 004, 006 still PASS.
+- **spawns:**
+  - Explore (audit): 40 calls, 99,955 tokens, ended complete.
+  - Implementer: 18 calls, 115,229 tokens, ended complete; resumed: 1 call, 118,119 tokens, ended complete.
+  - Reviewer: 26 calls, 72,920 tokens, ended complete (FAIL); resumed, ended complete (PASS).
+- **Running totals vs budget:** Tasks 6 / 11 plus amendments A1–A3; LOC ~1,520 / ~2,000; review rounds 15 / ~20;
+  tripwire not crossed, but the review-round headroom is now 5 for T07–T11.

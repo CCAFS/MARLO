@@ -350,6 +350,8 @@ The page shell is composed by global FTL fragments under `WEB-INF/global/pages/`
 | Superadmin | `menu-superadmin.ftl:54` | `adminMenu superadminMenu` | `marlo-redesign.css:1684-1825` (same section); own rules `:1723` (top margin) and `:1729` (gap between groups) |
 | Outcomes (impact pathway) | `sidebar-opi.ftl:41` | `opi-menu` (rules scoped by `.opi-sidebar #secondaryMenu`; only the child classes `.opi-menu__*` are styled) | `outcomes.css:599-776` (A2-2437) |
 
+**Unauthenticated shell.** The sign-in page and the 401 page do not use the module shell above. Both render a two-panel split layout, `<div class="login-split">` (`login.ftl:10`, `401.ftl:12`), with the brand and the sign-in form on the left (`loginForm.ftl`, included by both) and a photo panel on the right. Both set `avoidHeader`. The layout was redesigned under A2-2106 (restored in `feab510fcf`, 2026-08-05) and is styled by `global/css/customLogin.css` (§7.1, §8.6). The 401 page differs only by its headline key, `login.headline.unauthorized`.
+
 The superadmin side nav (`menu-superadmin.ftl`, included by 15 templates) reuses the CRP admin card styling (the template comment at `:52-53` says so). It has several groups, each an eyebrow title over its own card: the SRF group (rendered only when it has visible items), Standards (`:74`), Tools (`:91`) and Section Managers (`:108`). Its own rules set a 20px top margin, because no phase bar sits above it (`marlo-redesign.css:1723`), and a gap between groups (`:1729`).
 
 The admin and superadmin side navs read the shared `--marlo-*` tokens (section 7 of `marlo-redesign.css` holds no hex literal), so the palette-copy debt of §13 #10 does not apply to them. The projects side nav is the contrast: `.clusterMenu` colours are hex literals in `global.css` (§13 #10). The outcomes side nav reads the `--opi-*` copy already counted there.
@@ -425,7 +427,8 @@ MARLO has a token layer: the `:root` block of `marlo-redesign.css`. Redesigned s
 - `global/css/custom.bootstrap.css` — Bootstrap overrides.
 - `global/css/custom-forms-min.css` — form input visuals.
 - `global/css/customDataTable.css`, `customDataTable-flat.css` — tables.
-- `global/css/customChosen.css`, `customInputsFlat.css`, `customLogin.css`, `customTrumbowyg.css`, `custom.pickadate.css` — third-party widget skins.
+- `global/css/customChosen.css`, `customInputsFlat.css`, `customTrumbowyg.css`, `custom.pickadate.css` — third-party widget skins.
+- `global/css/customLogin.css` — the login redesign stylesheet (A2-2106, §5.1, §8.6): 779 lines, one `@media` block. It is not a widget skin. `global.css` pulls it in with `@import` (`global.css:5`), so it reaches every page that loads `global.css`, not only the login page.
 - `global/css/global-center.css` — centers (CGIAR center) layout overrides.
 - `global/css/jquery-ui.custom.css`, `glossary.css`, `legalInformation.css`, `403.css` / `404.css` / `500.css` — auxiliary screens.
 
@@ -472,6 +475,7 @@ The legacy stylesheets (`global.css`, Bootstrap overrides) do not read the `--ma
 - The redesign typeface is Figtree, loaded by `header.ftl:41` at weights 400, 500, 600 and 700; no other weight is loaded. The token is `--marlo-font-sans`; the monospace token is `--marlo-font-mono`.
 - Load order on every page that includes `header.ftl`: the Figtree stylesheet (`header.ftl:41`), then `global.css` (`header.ftl:44`), then `marlo-redesign.css` (`header.ftl:51`). The redesign layer overrides `global.css` by coming after it.
 - `global.css` keeps its role for screens not yet redesigned: it is the base for their typography and layout. It is no longer the source of the typeface on redesigned screens.
+- Exception: the login screen (§5.1) is set in Poppins at weights 400, 500 and 700, not in Figtree. `customLogin.css:2` loads it with an `@import`, and its rules name `"Poppins"` (for example `customLogin.css:123`). Because `global.css:5` imports `customLogin.css`, the Poppins request is made on every page that loads `global.css`, not only the login page. This is a load-cost note, frozen like §13 #10; any change belongs to a separate code-bearing spec.
 - Headings on a redesigned screen take their size from the screen's namespace stylesheet; a new heading scale needs a constitutional update.
 
 ### 7.5 Rule for new screens
@@ -553,6 +557,7 @@ Reference implementations on `staging`: the component to copy, not a library to 
 | Card | head, body and foot container | `marloInstitutions.css` | `.prq-card`, `.prq-card__head`, `.prq-card__foot` |
 | Sticky save bar | save state, info and actions pinned to the page | `projectPartners.css` | `.ptn-saveBar`, `.ptn-saveBar__state`, `.ptn-saveBar__actions` |
 | Toast | transient message with an undo action | `projectPartners.css` | `.ptn-toast`, `.ptn-toast__undo` |
+| Radio card | a group of radio options laid out as selectable cards, one choice per group | `deliverableForm.css`, `innovationForm.css` | `.dlf .dlf-scopeRadios` (`deliverableForm.css:976`, A2-2706), `.dlf .inf-radioCards` (`innovationForm.css:285`) |
 | Dialog | modal panel with a title and a close control | `marloInstitutions.css` | `.prq-dialog`, `.prq-dialog__panel`, `.prq-dialog__title`, `.prq-dialog__x` |
 
 ### 8.6 Screen namespaces
@@ -570,9 +575,10 @@ Each redesigned screen scopes its CSS under one namespace class (§7.5). "Palett
 | `inv` on `dlv` | Innovations list | `innovationList.css` | `.inv` | local copy (`--dlv-*` from `deliverableList.css`; no variables of its own; readiness scale hardcoded, §13 #10) | none |
 | `cpi` | Cluster contribution to performance indicators | `projectContributionCrpRedesign.css` | `.cpi-page` | local copy (`--cpi-*`; `--cpi-soft` has no shared token) | 767 |
 | `opi` | Outcomes (impact pathway) | `outcomes.css` | `.opi-page` | local copy (`--opi-*`, `--opi-danger`) | 480, 575, 767, 991, 1199 |
-| (home) | Home dashboard | `dashboard.css` | `.dashboardBrowse` | shared tokens | 440, 768, 860, 900, 1100, 1250 |
-| (cycles) | Planning / Reporting cycles (admin) | `crpPhases.css` | `.phaseCycles` | shared tokens | 991 |
-| (clusters) | Projects / clusters list | `projectsList.css` | `.clustersPage` | shared tokens | 600, 1100 |
+| (home) | Home dashboard: browse panel, banner (`.homepageBanner`, `dashboard.ftl:50`) and schedule card (`.scheduleCard`) | `dashboard.css` | `.dashboardBrowse`, `.homepageBanner`, `.scheduleCard` | shared tokens + hex literals (§13 #10); `--sched-label` and `--sched-axis` (`dashboard.css:249-250`) are layout variables, not palette | 440, 768, 860, 900, 1100, 1250 |
+| (cycles) | Planning / Reporting cycles (admin) | `crpPhases.css` | `.phaseCycles` | shared tokens + hex literals (§13 #10) | 991 |
+| (clusters) | Projects / clusters list | `projectsList.css` | `.clustersPage` | shared tokens + hex literals (§13 #10) | 600, 1100 |
+| (login) | Sign-in and 401 pages (§5.1; A2-2106) | `customLogin.css` | `.login-split` | hex literals (§13 #10) | 767 |
 
 ---
 
@@ -683,3 +689,12 @@ This is a deliberate constraint — adding dark mode is a non-trivial undertakin
     The innovation screens (A2-2613, §8.6) reuse the frozen `dlf` and `dlv` copies above and carry three further items, frozen on the same terms: the readiness scale `--inf-rl` (ten hex values, `innovationForm.css:1255-1264`, no shared token), repeated as literal values in the list's `.inv-rl` classes (`innovationList.css:45,50-58`), and the hardcoded `#B03028` in five SVG data URIs (`innovationForm.css:1064,1389,1496,1550,1636`, written `%23B03028`), a palette copy outside any variable.
 
     The projects side nav (`.clusterMenu`, §5.1) is a palette copy outside the five namespaces: its colours are hex literals in `global.css:9359-9770` (for example `#0277A2`, `#2E6B2F`, `#1F2A37`, `#6B7280`), with no variables and no shared token. It is frozen on the same terms: no new literals, no new variables in it, and its migration to `--marlo-*` belongs to the same separate code-bearing spec.
+
+    Four more stylesheets are palette copies outside the five namespaces. They read the shared tokens for most values and carry hex literals for the rest, with no variable and no shared token behind them. They are frozen on the same terms. Counts are lines holding a hex value, `#fff` and `#ffffff` left out as neutral white:
+
+    - The login stylesheet (`.login-split`, §5.1) is the largest: 40 such lines in `customLogin.css`, for example `#d9d9d9` (`:102`), `#f5f5f5` (`:116`) and `#7f7f7f` (`:125`). It declares no variables.
+    - `projectsList.css` (`.clustersPage`) has 16 such lines (for example `:155`, `:162`, `:318`, `:748`). Two of them, `#b03028` at `:155` and `:749`, are the same value as the `ptn`, `dlf`, `dlv` and `opi` divergence above, against `--marlo-danger-text`.
+    - `crpPhases.css` (`.phaseCycles`) has four: `:442`, `:446`, `:450` and `:792`. The first three match the values of `--marlo-brand`, `--marlo-warning-text` and `--marlo-success-text` but are written as literals; `:792` has no shared token.
+    - `dashboard.css` (home) has ten such lines: four in rules before the redesigned blocks (`:41`, `:54`, `:67`, `:76`) and six inside them (`:182`, `:184`, `:220`, `:1232`, `:1236`, `:1402`), among them the banner edge colours at `:182-184`.
+
+    The redesign layer itself has three literal values outside its `:root` block: `#dce2e9` (`marlo-redesign.css:880` and `:1157`) and `#b6c0cc` (`marlo-redesign.css:1121`), all borders with no matching token. Its `color: #fff` declarations are neutral white and are not counted. The three lines are not in section 7 of `marlo-redesign.css` (the admin side nav, §5.1), so §5.1's statement that this section holds no hex literal still holds.
