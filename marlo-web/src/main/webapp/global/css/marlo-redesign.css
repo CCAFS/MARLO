@@ -1330,6 +1330,31 @@ header {
   font: 600 12px/1.4 var(--marlo-font-sans);
 }
 
+/* ---- Phones ---- */
+@media (max-width: 767px) {
+  /* The 380px panel hung off the "All phases" button and ran past a phone's
+     right edge, clipping every status badge (A2-2763). Releasing the button's
+     positioning context anchors the panel to the whole selector instead, which
+     spans the content column, so the panel can take exactly that width. */
+  .phaseSelector__all {
+    position: static;
+  }
+
+  .phasePanel {
+    top: calc(100% + 6px);
+    right: 0;
+    width: auto;
+  }
+
+  /* 44px touch targets for the controls people tap most on a phone (A2-2764).
+     min-height, not height, so it wins over each section's fixed height. */
+  .phasePanel .phaseRow,
+  .phasePanel .phaseSearchBox,
+  .button-save {
+    min-height: 44px;
+  }
+}
+
 /************* 5. FOOTER ***************/
 .footer {
   margin-top: 24px;
