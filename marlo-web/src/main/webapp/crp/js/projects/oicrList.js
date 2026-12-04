@@ -287,5 +287,118 @@ $(document).ready(function() {
     // Storage blocked: no toast
   }
 
+  // ---- A2-2747 "Add an OICR": the OICR is created only from this dialog, once it has a title ----
+  var $new = $root.find('[data-ocl-new]');
+  var $newOpen = $root.find('[data-ocl-new-open]');
+  if($new.length && $newOpen.length) {
+    var NEW_MAX_WORDS = 30;
+    var $newForm = $new.find('[data-ocl-new-form]');
+    var $newInput = $new.find('[data-ocl-new-input]');
+    var $newError = $new.find('[data-ocl-new-error]');
+    var $newCount = $new.find('[data-ocl-new-count]');
+    var $newSubmit = $new.find('[data-ocl-new-submit]');
+    var newSubmitText = $newSubmit.text();
+    var newTouched = false;
+
+    // Same rule as ProjectExpectedStudiesListAction.add() and the form's validator: runs of whitespace split words
+    var countWords = function(text) {
+      var trimmed = $.trim(text);
+      return trimmed ? trimmed.split(/\s+/).length : 0;
+    };
+
+    var newProblem = function() {
+      var words = countWords($newInput.val());
+      if(!words) {
+        return $newForm.attr('data-required');
+      }
+      return words > NEW_MAX_WORDS ? $newForm.attr('data-too-long') : '';
+    };
+
+    var updateNew = function() {
+      var words = countWords($newInput.val());
+      $newCount.text(String($newForm.attr('data-words')).replace('{0}', words))
+        .toggleClass('is-over', words > NEW_MAX_WORDS);
+      var problem = newTouched ? newProblem() : '';
+      $newError.text(problem);
+      $newInput.attr('aria-invalid', problem ? 'true' : 'false');
+    };
+
+    var closeNew = function() {
+      $new.prop('hidden', true);
+      $('html').removeClass('ocl-newOpen');
+      $newOpen.trigger('focus');
+    };
+
+    var openNew = function() {
+      newTouched = false;
+      $newInput.val('');
+      $newSubmit.prop('disabled', false).text(newSubmitText);
+      updateNew();
+      $new.prop('hidden', false);
+      $('html').addClass('ocl-newOpen');
+      $newInput.trigger('focus');
+    };
+
+    $newOpen.on('click', openNew);
+    $new.on('click', '[data-ocl-new-close]', closeNew);
+
+    // A click on the backdrop closes; one that started inside the dialog (a text selection) does not
+    var downOnBackdrop = false;
+    $new.on('mousedown', function(e) {
+      downOnBackdrop = e.target === this;
+    }).on('click', function(e) {
+      if(downOnBackdrop && e.target === this) {
+        closeNew();
+      }
+    });
+
+    // Escape closes, Tab stays inside the dialog, Enter in the title creates (a title is one line)
+    $new.on('keydown', function(e) {
+      if(e.key === 'Escape') {
+        e.preventDefault();
+        closeNew();
+        return;
+      }
+      if(e.key === 'Tab') {
+        var $focusable = $new.find('textarea, button:not([disabled])').filter(':visible');
+        var first = $focusable.get(0);
+        var last = $focusable.get($focusable.length - 1);
+        if(e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if(!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    $newInput.on('keydown', function(e) {
+      if(e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        $newForm.trigger('submit');
+      }
+    });
+
+    $newInput.on('input', updateNew).on('blur', function() {
+      if($.trim($newInput.val())) {
+        newTouched = true;
+        updateNew();
+      }
+    });
+
+    $newForm.on('submit', function(e) {
+      newTouched = true;
+      updateNew();
+      if(newProblem() || $newSubmit.prop('disabled')) {
+        e.preventDefault();
+        $newInput.trigger('focus');
+        return;
+      }
+      // One OICR per submit: a second click while the page loads must not create another
+      $newInput.val($.trim($newInput.val()).replace(/\s+/g, ' '));
+      $newSubmit.prop('disabled', true).text($newForm.attr('data-creating'));
+    });
+  }
+
   render();
 });

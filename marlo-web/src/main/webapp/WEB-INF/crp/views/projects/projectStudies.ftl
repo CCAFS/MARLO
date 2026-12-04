@@ -3,12 +3,12 @@
 [#assign currentSectionString = "project-${actionName?replace('/','-')}-${projectID}-phase-${(actualPhase.id)!}" /]
 [#-- The list reuses the deliverables list redesign (A2-2607); oicrList.css only adds what is new here --]
 [#assign customJS = [
-  "${baseUrlMedia}/js/projects/oicrList.js?20261130-1",
+  "${baseUrlMedia}/js/projects/oicrList.js?20261204-1",
   "${baseUrlCdn}/global/js/fieldsValidation.js"
 ] /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
-  "${baseUrlMedia}/css/projects/oicrList.css?20261130-2"
+  "${baseUrlMedia}/css/projects/oicrList.css?20261204-1"
 ] /]
 [#assign currentSection = "projects" /]
 [#assign currentStage = "projectStudies" /]
@@ -116,9 +116,10 @@
                 aria-label="[@s.text name="project.oicrList.redesign.search.label" /]" />
             </span>
             [#if canEdit]
-              <a class="dlv-btn dlv-btn--primary ocl-add" href="[@s.url action='${crpSession}/addNewStudy'][@s.param name="projectID"]${projectID}[/@s.param][@s.param name="studyTypeID" value="1" /][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url]">
+              [#-- A2-2747: opens the "Add an OICR" dialog; the OICR is created only once it has a title --]
+              <button type="button" class="dlv-btn dlv-btn--primary ocl-add" data-ocl-new-open aria-haspopup="dialog" aria-controls="ocl-new">
                 [@oclIcon "plus" /][@s.text name="project.oicrList.redesign.add" /]
-              </a>
+              </button>
             [/#if]
           </div>
 
@@ -238,6 +239,41 @@
         [/#if]
 
         <div class="ocl-toast" role="status" aria-live="polite" data-ocl-toast hidden></div>
+        [#-- A2-2747 "Add an OICR": posts addNewStudy.do (relative, so the cluster namespace is kept) with the title, which
+             ProjectExpectedStudiesListAction.add() requires before it creates anything --]
+        [#if canEdit]
+          <div class="ocl-new" id="ocl-new" data-ocl-new hidden>
+            <form class="ocl-new__dialog" role="dialog" aria-modal="true" aria-labelledby="ocl-new-title" aria-describedby="ocl-new-intro"
+              method="post" action="addNewStudy.do" novalidate data-ocl-new-form
+              data-words="[@s.text name="project.oicrList.redesign.new.words"][@s.param]{0}[/@s.param][/@s.text]"
+              data-required="[@s.text name="project.oicrList.redesign.new.required" /]"
+              data-too-long="[@s.text name="project.oicrList.redesign.new.tooLong" /]"
+              data-creating="[@s.text name="project.oicrList.redesign.new.creating" /]">
+              <div class="ocl-new__head">
+                <span class="ocl-new__title" id="ocl-new-title">[@s.text name="project.oicrList.redesign.add" /]</span>
+                <button type="button" class="ocl-new__x" data-ocl-new-close aria-label="[@s.text name="project.oicrList.redesign.new.close" /]"></button>
+              </div>
+              <div class="ocl-new__body">
+                <p class="ocl-new__intro" id="ocl-new-intro">[@s.text name="project.oicrList.redesign.new.intro" /]</p>
+                <label class="ocl-new__label" for="ocl-new-input">[@s.text name="study.generalInformation.title" /] <span class="ocl-new__req" aria-hidden="true">*</span></label>
+                <span class="ocl-new__hint" id="ocl-new-hint">[@s.text name="study.redesign.title.hint" /]</span>
+                <textarea class="dlv-input ocl-new__input" id="ocl-new-input" name="title" rows="3" required aria-required="true"
+                  aria-describedby="ocl-new-hint ocl-new-meta" placeholder="[@s.text name="project.oicrList.redesign.new.placeholder" /]" data-ocl-new-input></textarea>
+                <span class="ocl-new__meta" id="ocl-new-meta">
+                  <span class="ocl-new__error" role="alert" data-ocl-new-error></span>
+                  <span class="ocl-new__count" data-ocl-new-count></span>
+                </span>
+              </div>
+              <input type="hidden" name="projectID" value="${projectID?c}" />
+              <input type="hidden" name="studyTypeID" value="1" />
+              <input type="hidden" name="phaseID" value="${(actualPhase.id?c)!}" />
+              <div class="ocl-new__foot">
+                <button type="button" class="dlv-btn dlv-btn--ghost" data-ocl-new-close>[@s.text name="project.oicrList.redesign.new.cancel" /]</button>
+                <button type="submit" class="dlv-btn dlv-btn--primary" data-ocl-new-submit>[@s.text name="project.oicrList.redesign.new.submit" /]</button>
+              </div>
+            </form>
+          </div>
+        [/#if]
         [#-- Undo of the last "Continue": the server keeps the previous year and tag in the session --]
         [#if canContinueAny]
           <form method="post" action="undoContinueStudy.do" data-ocl-undo hidden>
