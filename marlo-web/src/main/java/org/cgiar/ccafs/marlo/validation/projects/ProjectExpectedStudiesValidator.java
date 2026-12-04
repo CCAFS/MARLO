@@ -600,28 +600,21 @@ public class ProjectExpectedStudiesValidator extends BaseValidator {
             // When the Impact area is not null
           } else if (projectExpectedStudy.getImpactArea() != null
             && projectExpectedStudy.getImpactArea().getId() != null) {
-            if (projectExpectedStudy.getImpactArea().getGlobalTargets() == null) {
-              action.addMessage(this.getTextCustom(action, "expectedStudy.globalTargets"));
-              action.getInvalidFields().put("input-expectedStudy.impactArea.globalTargets[0].id",
-                InvalidFieldsMessages.EMPTYFIELD);
-            } else if (projectExpectedStudy.getImpactArea().getGlobalTargets() != null) {
-              int globalTargetIndex = 0;
-              boolean isSelectedGlobalTarget = false;
+            // A2-2819: at least one 2030 Global Target. A save sends no list when none is checked, while a load
+            // builds an empty one; both count as missing, once, so the tab agrees before and after the redirect.
+            boolean isSelectedGlobalTarget = false;
+            if (projectExpectedStudy.getImpactArea().getGlobalTargets() != null) {
               for (GlobalTarget globalTarget : projectExpectedStudy.getImpactArea().getGlobalTargets()) {
                 if (globalTarget != null && globalTarget.getId() != null) {
                   isSelectedGlobalTarget = true;
+                  break;
                 }
               }
-              if (isSelectedGlobalTarget == false) {
-                for (int i = 0; i < projectExpectedStudy.getImpactArea().getGlobalTargets().size(); i++) {
-                  action.addMessage(this.getTextCustom(action, "expectedStudy.globalTargets"));
-                  action.getInvalidFields().put(
-                    "input-expectedStudy.impactArea.globalTargets[" + globalTargetIndex + "].id",
-                    InvalidFieldsMessages.EMPTYFIELD);
-                  globalTargetIndex++;
-                }
-              }
-
+            }
+            if (!isSelectedGlobalTarget) {
+              action.addMessage(this.getTextCustom(action, "expectedStudy.globalTargets"));
+              action.getInvalidFields().put("input-expectedStudy.impactArea.globalTargets[0].id",
+                InvalidFieldsMessages.EMPTYFIELD);
             }
 
           }

@@ -249,3 +249,71 @@
   .ocl .ocl-carry__row > .ocl-continue { flex: 1 1 100%; margin-left: 56px; }
   .ocl .ocl-carry__row > .ocl-continue .ocl-continue__btn { width: 100%; }
 }
+
+/* A2-2747 "Add an OICR" dialog: the deliverable form's types guide (brand header, white body, footer actions) at a
+   form's width. The OICR is created only from here, with its title; the page behind stays still while it is open. */
+html.ocl-newOpen,
+html.ocl-newOpen body { overflow: hidden; }
+.ocl-new {
+  position: fixed;
+  inset: 0;
+  z-index: 1003;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(31, 42, 55, .45);
+}
+.ocl-new[hidden] { display: none; }
+.ocl-new__dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 48px);
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--dlv-radius);
+  background: var(--dlv-surface);
+  box-shadow: 0 20px 50px rgba(31, 42, 55, .3);
+}
+.ocl-new__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: var(--dlv-primary); }
+.ocl-new__title { font: 600 16px Figtree, sans-serif; color: #fff; }
+.ocl .ocl-new__x {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat;
+  cursor: pointer;
+}
+.ocl .ocl-new__x:hover { background-color: var(--dlv-primary-dark); }
+.ocl .ocl-new__x:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.ocl-new__body { display: flex; flex-direction: column; gap: 6px; padding: 18px; overflow: auto; }
+.ocl-new__intro { margin: 0 0 8px; font: 400 13.5px/1.55 Figtree, sans-serif; color: var(--dlv-ink-soft); text-wrap: pretty; }
+.ocl .ocl-new__label { margin: 0; font: 600 13px Figtree, sans-serif; color: var(--dlv-ink); }
+.ocl-new__req { color: var(--dlv-danger); }
+.ocl-new__hint { font: 400 12.5px/1.5 Figtree, sans-serif; color: var(--dlv-muted); text-wrap: pretty; }
+.ocl .ocl-new__input {
+  height: auto;
+  min-height: 76px;
+  margin-top: 4px;
+  padding: 9px 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.ocl .ocl-new__input[aria-invalid="true"] { border-color: var(--dlv-danger); }
+.ocl .ocl-new__input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(176, 48, 40, .12); }
+.ocl-new__meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 18px; }
+.ocl-new__error { font: 500 12.5px/1.45 Figtree, sans-serif; color: var(--dlv-danger); }
+.ocl-new__count { margin-left: auto; font: 500 12px Figtree, sans-serif; color: var(--dlv-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ocl-new__count.is-over { color: var(--dlv-danger); }
+.ocl-new__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--dlv-border); background: var(--dlv-surface-alt); }
+.ocl-new__foot .dlv-btn[disabled] { opacity: .6; cursor: progress; }
+
+@media (max-width: 479px) {
+  .ocl-new { align-items: flex-end; padding: 12px; }
+  .ocl-new__foot .dlv-btn { flex: 1 1 0; }
+}

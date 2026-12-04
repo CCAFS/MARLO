@@ -63,6 +63,9 @@ public class ProjectExpectedStudiesListAction extends BaseAction {
   private static final long serialVersionUID = 5533305942651533875L;
   // The year and tag an OICR had before "Continue", kept for the list's Undo ("expectedID:year:tagID")
   private static final String CONTINUE_UNDO_KEY = "studyContinueUndo";
+  // A2-2747: the title sent by the list's "Add an OICR" dialog, and its limit (as ProjectExpectedStudiesValidator)
+  private static final String NEW_TITLE_PARAM = "title";
+  private static final int NEW_TITLE_MAX_WORDS = 30;
   private final Logger logger = LoggerFactory.getLogger(ProjectExpectedStudiesListAction.class);
 
   // Managers
@@ -111,6 +114,13 @@ public class ProjectExpectedStudiesListAction extends BaseAction {
 
   @Override
   public String add() {
+    // A2-2747: a cluster OICR is created only from the "Add an OICR" dialog, with its title. A click alone must not
+    // leave an empty OICR behind, so a missing or too long title creates nothing and the list is shown again.
+    String title = StringUtils.trimToNull(this.getRequest().getParameter(NEW_TITLE_PARAM));
+    if (project != null && (title == null || title.split("\\s+").length > NEW_TITLE_MAX_WORDS)) {
+      return INPUT;
+    }
+
     ProjectExpectedStudy projectExpectedStudy = new ProjectExpectedStudy();
 
     if (project != null) {
@@ -132,6 +142,9 @@ public class ProjectExpectedStudiesListAction extends BaseAction {
     projectExpectedStudyInfo.setProjectExpectedStudy(projectExpectedStudy);
     projectExpectedStudyInfo.setYear(this.getActualPhase().getYear());
     projectExpectedStudyInfo.setIsContribution(true);
+    if (title != null) {
+      projectExpectedStudyInfo.setTitle(title);
+    }
 
     try {
       projectExpectedStudyInfo.setTag(this.projectExpectedStudyTagManager.getProjectExpectedStudyTagById(1));
