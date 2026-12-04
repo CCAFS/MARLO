@@ -111,7 +111,7 @@ The read-only branch was never given the same treatment.
   defect and the identical two-line remedy, and it was implemented and verified during this spec before being
   deliberately withdrawn. It is deferred because 74 of those call sites render once per row, so fixing them
   initializes a Hibernate proxy per row on read-only list screens — a performance profile that has to be measured
-  before it ships, and that has nothing to do with the reported bug. Tracked as T03 in `task.md`, with the verified
+  before it ships, and that has nothing to do with the reported bug. Tracked as T03 in `tasks.md`, with the verified
   patch recorded there so the follow-up starts from evidence rather than from scratch.
 - Removing the `forcedValue` at `outcomes.ftl:476`. It remains load-bearing while the entity branch is unfixed.
 - Removing the manual bypass at `projectDescription.ftl:206-217`. Same reason.
@@ -173,7 +173,7 @@ shows the `form.values.fieldEmpty` text and the page renders normally.
 2. Should `forcedValue` be retired now that it is redundant? Leaving it is harmless — it acts as a fallback — but it
    is now a misleading pattern for anyone reading `outcomes.ftl:476` as an example to copy.
 3. Does the added lazy-association traversal on read-only list screens need an eager-fetch or a projection? Depends
-   on the measurement in `task.md` T04.
+   on the measurement in `tasks.md` T04.
 
 ## 9. Decision Log
 

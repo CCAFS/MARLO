@@ -3,7 +3,7 @@
 **Spec ID:** ENH-HOMEPAGE-SCHEDULE-001
 **Status:** Done
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-08-19
+**Last Updated:** 2026-12-02 (amendment note in §10)
 **Implements design:** docs/specs/enhancement/homepage-schedule/design.md
 **Branching:** feature branch `A2-2398-US1-Re-design-MARLO-home-page` (continues the homepage redesign)
 **Target merge:** staging (then promoted per release process)
@@ -268,7 +268,8 @@ The card disappears and nothing else changes.
 - [x] No closed-phase lanes and no "show closed phases" control anywhere in the card.
 - [x] `mvn compile` passes; Checkstyle rules clean on the changed Java file (the Maven goal is broken repo-wide, pre-existing).
 - [x] User-entered activity text cannot inject markup or script.
-- [ ] Verified in a running MARLO instance against real data (Operational Steps 1–2).
+- [ ] Verified in a running MARLO instance against real data (Operational Steps 1–2). **Accepted as an
+      archived gap by the owner on 2026-12-02** (`requirements.md` Decision Log; `validation-report.md` V-1).
 
 ## 9. QA Follow-ups
 
@@ -317,3 +318,25 @@ offset to apply to the one-panel case only.
 
 The flag counts *panels*, not activities: the second slot can be filled by the phase fallback, and the
 column's height — the thing the offset is wrong about — is the same either way.
+
+The offset change above was reverted on 2026-10-29 by `118cfcc535` ("keeps the 44px offset on the dashboard side
+column"): `.scheduleCard__side--pair` and the `scSidePair` flag no longer exist, and the column keeps its 44px
+offset for one panel or two (`dashboard.css:779`).
+
+## 10. Amendment 2026-12-02
+
+`/akili-validate` found the spec describing a card that no longer exists (`validation-report.md`, V-3 to V-8).
+The requirements and design were amended to the code on `staging` `f5cbb901e6`; the rows above are kept as the
+record of what was built in August. Read them with these corrections:
+
+| Where | Recorded then | Now |
+|---|---|---|
+| T01, §5 | 44 / 35 `dashboard.schedule.*` keys | 31 keys, all defined and referenced |
+| T11 | Label column held at 276px | Superseded: NF-003 withdrew the column (`--sched-label: 0px`) |
+| §5 client table, §8 first DoD item | Lane region ~272px / 140px | 176px with the fourth lane (A2-2424, `550dd2fa10`) |
+| §5 countdown edges, `Opens in` scenarios | Phase countdowns | Removed: phase panels show the name only (`118cfcc535`) |
+| — | One "what's next" panel | Up to two panels (A2-2425, `a7447238f8`, `d2bcb2cd90`) |
+| — | No zoom announcement | Polite live region (A2-2426, `e9e15b885a`) |
+
+None of the later changes carries verification evidence in this spec, and the live run of §6 step 1 was never
+done; the owner accepted both as archived gaps.

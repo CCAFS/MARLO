@@ -2,7 +2,7 @@
 
 **Spec:** ENH-LOGGING-STANDARDIZATION-001
 **Last Updated:** 2026-10-08
-**Read this first.** Open `requirements.md` / `design.md` / `task.md` only for broad, architectural or
+**Read this first.** Open `requirements.md` / `design.md` / `tasks.md` only for broad, architectural or
 formally tracked work.
 
 ---
@@ -252,4 +252,4 @@ See `requirements.md` §4 for why each is out, and §8 for the questions still o
 
 ## 10. Verification Log
 
-Recorded as tasks complete. Every entry states what was run and what it printed — see `task.md` §8.
+Recorded as tasks complete. Every entry states what was run and what it printed — see `tasks.md` §8.

@@ -620,7 +620,7 @@ T13 (manual QA) after everything.
 - [ ] `grep -ri cluster` over `dashboard.ftl`, `dashboard.css` and `dashboard.js` returns only references to
       the pre-existing Struts `/clusters` namespace of the projects module.
 - [ ] QA pass complete; defects closed or accepted with PMU sign-off.
-- [ ] Documentation updated: this `task.md` carries a verification note per task;
+- [ ] Documentation updated: this `tasks.md` carries a verification note per task;
       `reports/ai-context/struts-critical-routing-catalog.md` lists both new routes.
 - [ ] Merged to `staging`.
 - [ ] Promoted to `main` via the release pipeline.

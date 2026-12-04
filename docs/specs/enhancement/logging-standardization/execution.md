@@ -518,3 +518,11 @@ performance).
   the info without `@Transactional` in the chain.
 
 - **Final verification:** PASS (batch 2). T17 complete.
+
+### Leader note — task file renamed to `tasks.md` (2026-12-02)
+
+- The task list is now `tasks.md`, the instance name AKILI reads and writes (`CLAUDE.md` *Spec taxonomy*). The
+  content is unchanged. Earlier entries in this log keep `task.md` because they record what the file was called at
+  the time; read them as `tasks.md`.
+- The same rename was applied to the other twelve active specs that still carried the template name, in one
+  documentation commit on `docs/akili-spec-hygiene`.
