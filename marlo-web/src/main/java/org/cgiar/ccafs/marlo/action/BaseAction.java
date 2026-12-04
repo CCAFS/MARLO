@@ -4324,6 +4324,10 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
     return this.invalidFields;
   }
 
+  public Map<String, Object> getAjaxUpdatedFields() {
+    return new HashMap<>();
+  }
+
   public String getJustification() {
     return this.justification;
   }
