@@ -62,7 +62,7 @@
 | Target | `docs/specs/general-setup/task.md` |
 | Edit | In the task verification guidance, add: "Every contract the design states for an endpoint (HTTP method, auth, content type, status codes) is named in the verification step of the task that implements it." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; task template "Authoring rules" block) |
 
 ### P2
 
@@ -72,7 +72,7 @@
 | Target | methodology |
 | Edit | `/akili-specify` tasks phase: trace every endpoint contract in `design.md` (method, auth, content type, status codes) to a task verification step, so `/akili-execute` Reviewers check it per task instead of `/akili-validate` finding it at the end. |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -82,7 +82,7 @@
 | Target | `AGENTS.md` |
 | Edit | Add under the database guidance: "MARLO removes memberships and many catalog rows by soft delete (`active` / `is_active = false`, e.g. `CrpUserMySQLDAO.deleteCrpUser`). Any eligibility or existence check must filter on it, and probes must remove rows through the same DAO, not with `DELETE`." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P4
 
@@ -92,7 +92,7 @@
 | Target | `KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1` |
 | Edit | Add `changes/center-email-otp-login` as a source spec; raise severity Medium → High; recurrence note: "T21 replaced the allow-list, but design, requirements, tasks and runbook text still described it until validation (V-5, V-10, V-11)." |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1) |
 
 ### P5
 
@@ -102,7 +102,7 @@
 | Target | `docs/trd/trd.md` §8.1 Authentication |
 | Edit | Verbatim from `runbook.md` Part D, row 1: add the Center email one-time-code route as a second non-CGIAR sign-in path beside Cognito (active membership only, `OtpAuthenticationToken` in `APCustomRealm`, switch `system_otp_login_active`, exclusion `system_otp_excluded_email_domains`, password-off override, POST only, secret `OTP_HMAC_SECRET`). Note at apply time: §8.1 still names the Active Directory realm as primary, which the Cognito family also made stale. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; text from runbook.md Part D row 1. §8.1 still names the Active Directory realm as primary — left for a TRD clean-up, not part of this item) |
 
 ### P6
 
@@ -112,7 +112,7 @@
 | Target | `docs/trd/trd.md` §9.5 Rate limiting |
 | Edit | Add: "OTP sign-in endpoints are limited in the database (`otp_rate_limits`, `otp_cooldowns`), shared by every instance: request 5 per email and 20 per IP per 15 minutes, 30 s cooldown; verify 10 per email and 50 per IP per 15 minutes; 3 attempts per code; 5-minute expiry." |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04; limits re-checked in OtpRateLimiter) |
 
 ### P7
 
@@ -122,7 +122,7 @@
 | Target | `docs/infrastructure.md` §6 Local Environment |
 | Edit | Verbatim from `runbook.md` Part D, row 3: document `otp.hmac.secret` / `OTP_HMAC_SECRET` (precedence, ≥ 32 decoded bytes, feature off without it), `OTP_TRUSTED_PROXIES`, optional `otp.smtp.timeout.ms`, the local relay refusing non-CGIAR recipients (needs a local SMTP sink), and the `MYSQL_DATABASE` / `EMAIL_*` overrides. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04; docs/infrastructure.md §6.3 note and §6.4 gap row) |
 
 ### P8
 
@@ -132,4 +132,4 @@
 | Target | `reports/ai-context/struts-critical-routing-catalog.md` |
 | Edit | Add a `homeOtp` entry: namespace `/`, extends `marlo-default,json-default`, actions `otpRequestCode.do` and `otpVerifyCode.do`, POST only (`validation-report.md` §10, item 4). |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |

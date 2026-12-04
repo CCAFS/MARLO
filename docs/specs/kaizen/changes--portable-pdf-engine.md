@@ -72,7 +72,7 @@
 | Target | `docs/specs/general-setup/design.md` (security section guidance) |
 | Edit | When a design adds a trusted transform to content that has already passed a sanitizer (inserting markup, fonts or scripts), it states the insertion anchor and shows that the anchor cannot be moved by template or payload text: a fixed position such as document start or after a leading DOCTYPE, never a text search over sanitized output. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; design template "Authoring rules" block) |
 
 ### P2
 
@@ -82,7 +82,7 @@
 | Target | methodology |
 | Edit | `/akili-specify` design template, security section: "A trusted transform applied after a sanitizer must name a content-independent insertion anchor; a text search over sanitized output is a sanitizer bypass, because raw-text contexts (`<style>`, attribute values) survive sanitization." Source: KZ-changes--portable-pdf-engine-1. |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -92,7 +92,7 @@
 | Target | KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1 |
 | Edit | Add source spec `changes/portable-pdf-engine` and raise severity Medium → High. Recurrence note: "the forward sweep must include strings the spec quotes from code (log messages, error texts) — the FN-007 amendment's sweep skipped the WARN quoted in design §11 and the Implementer reproduced the stale quote into a Reviewer FAIL (T04 attempt 1)." |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1) |
 
 ### P4
 
@@ -102,7 +102,7 @@
 | Target | KZ-changes--password-login-switch-2 |
 | Edit | Add source spec `changes/portable-pdf-engine` and raise severity Low → Medium. Recurrence note: "LOC budgets keep omitting test volume — here tests were ~1,300 lines against ~400 estimated (≈1.7 test lines per main line, matrix and seam-heavy tasks); size test LOC per task from its Tests list rather than a flat share." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--password-login-switch-2) |
 
 ### P5
 
@@ -112,7 +112,7 @@
 | Target | `.agents/implementer.md`, `.agents/leader.md`, `.agents/reviewer.md`, `.agents/tester.md` |
 | Edit | Merge the akili-specs v2.45.0 persona sections (checkpoint protocol with the 60-call / 3-cycle bound and the seven checkpoint fields; bounded reads) into MARLO's adapted personas, through the constitutional change process. Recorded in this spec's execution.md Document Control ("Known persona drift", 2026-11-24). |
 | Severity | Medium |
-| Status | pending |
+| Status | deferred (2026-12-04: the item itself requires the constitutional change process; open a persona-merge epic) |
 
 ### P6
 
@@ -122,4 +122,4 @@
 | Target | `docs/trd/trd.md` |
 | Edit | Decision (supersedes: none — amends the pending CHG-LPRE decision in `docs/specs/kaizen/changes--local-pdf-report-engine.md` P7; apply together, no ADR number here): "The local PDF engine ships the PhantomJS 2.1.1 build for Linux x86_64, macOS (Intel and Apple Silicon) and Windows x86/x86_64 in the WAR, chosen by OS and architecture together; `pdf.phantomjs.path` is an optional override only. On Linux x86_64 without font libraries (glibc ≥ 2.36) MARLO extracts seven verified Debian 12 libraries and gives `LD_LIBRARY_PATH` to the PhantomJS child only; on macOS and Windows the DejaVu fonts are placed in the page after the sanitizer. Any other platform fails fast with the generic 500." Source: archive/2026-11-25-changes--portable-pdf-engine design DD-1…DD-7. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; merged into ADR-15 together with changes--local-pdf-report-engine P7) |

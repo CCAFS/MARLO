@@ -61,7 +61,7 @@
 | Target | `reports/ai-context/frontend-composition-map.md` (Redesign Layer section) |
 | Edit | Add: *"Redesign coverage is found from the views, not from one stylesheet: a screen is redesigned when its view loads a screen stylesheet or `global.css` carries its namespace block, whether or not it uses `marlo-redesign.css` variables. A CSS comment is not evidence of a screen's state; open the view."* |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P2
 
@@ -71,7 +71,7 @@
 | Target | `.agents/reviewer.md` (append) |
 | Edit | Add: *"For every clause-ID or section citation in a documentation diff, open the cited clause and confirm it states the claim attributed to it; a citation to a real clause that does not hold the claim is a FAIL."* |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P3
 
@@ -81,7 +81,7 @@
 | Target | `.agents/implementer.md:62`, `.agents/reviewer.md:111` |
 | Edit | Replace "extend an existing FTL macro before introducing a new component" with the DD-6 rule by purpose: a `customForm` macro is mandatory for any field that carries the QA hook or a server-side error; every control keeps `name`, `div[listname]`, `label[for]`, `img.qaComment`, `.fieldError` (`docs/ux-ui/design.md` 5-01, 8-01 … 8-03). |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P4
 
@@ -91,7 +91,7 @@
 | Target | `AGENTS.md` — "Operational Context Documentation › Frontend & Composition" |
 | Edit | Add a bullet `- reports/ai-context/redesign-screen-pattern.md` under `frontend-composition-map.md`. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P5
 
@@ -101,7 +101,7 @@
 | Target | methodology |
 | Edit | Reviewer persona template: "For every clause-ID or section citation in a documentation diff, open the cited clause and confirm it states the attributed claim; existence of the ID is not enough." |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P6
 
@@ -111,7 +111,7 @@
 | Target | KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1 |
 | Edit | Add source `epic/design-language-baseline`: an owner budget raise amended the spec `design.md` §18 but its closure sweep missed `execution.md` Document Control (validation DC-1). Recurrence; severity stays Low unless already higher. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1) |
 
 ### P7
 
@@ -121,4 +121,4 @@
 | Target | `reports/ai-context/redesign-screen-pattern.md` (last section, "the spec behind the clause IDs") |
 | Edit | Repoint `docs/specs/epic/design-language-baseline/` → `docs/specs/archive/2026-12-03-epic--design-language-baseline/` (moved by `/akili-archive`). |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |
