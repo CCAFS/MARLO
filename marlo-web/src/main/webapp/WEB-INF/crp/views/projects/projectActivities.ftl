@@ -4,14 +4,14 @@
 [#assign pageLibs = ["select2"] /]
 [#assign customJS = [
   "${baseUrlCdn}/global/js/fieldsValidation.js",
-  "${baseUrlMedia}/js/projects/projectActivities.js?20261119-3"
+  "${baseUrlMedia}/js/projects/projectActivities.js?20261204-1"
   ]
 /]
 [#-- The shell of the page (header, note, toolbar, confirm, empty state) reuses the deliverables list redesign
      (A2-2607); projectActivities.css only adds what is new here --]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
-  "${baseUrlMedia}/css/projects/projectActivities.css?20261203"
+  "${baseUrlMedia}/css/projects/projectActivities.css?20261204-1"
   ]
 /]
 [#assign currentStage = "activities" /]
@@ -259,6 +259,7 @@
 [#-- Texts the script composes --]
 <div id="cacTexts" hidden
   data-new-activity="[@s.text name="project.activities.redesign.newActivity" /]"
+  data-save-locked-new="[@s.text name="project.activities.redesign.save.lockedNew" /]"
   data-new-code="[@s.text name="project.activities.redesign.newCode" /]"
   data-select-catalog="[@s.text name="project.activities.redesign.selectFromCatalog" /]"
   data-no-leader="[@s.text name="project.activities.redesign.noLeader" /]"
