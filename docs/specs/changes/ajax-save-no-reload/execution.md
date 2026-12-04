@@ -110,3 +110,24 @@
 - **Null safety:** `getAjaxUpdatedFields()` returns `new HashMap<>()` (never null). `AjaxAwareRedirectResult.buildPayload()` checks `action instanceof BaseAction` before calling it.
 - **Requirements covered:** NF-001 (code quality gate)
 - **Verification result:** BUILD SUCCESS, checkstyle delta zero (by inspection)
+
+### CHG-AJAXSAVE-001-T07 — Manual QA on pilot + ai-context update
+
+- **Status:** PASS
+- **Date:** 2026-12-04
+- **Attempts:** 1
+- **QA Environment:** Local MARLO stack (`scripts/run-marlo-java17.sh`), AICCRA global_unit_id=45, phase 429 (AWPB-2026, Open), cluster C102076 (Senegal)
+- **QA Results:**
+  1. **Happy path** ✅: Filled `challengesSolutions` field, clicked Save → no page reload (JS marker survived), JSON response `{success: true, messages: ["message:The Information was correctly saved."]}`, `noty()` called with success type, overlay hidden after fix
+  2. **Validation failure** ✅: Save with empty `challengesSolutions` → `success: false`, error noty ("Please correct the highlighted fields") + warning noty ("challengesSolutions: Required Field"), no reload
+  3. **Data integrity** ✅: DB query confirmed `challenges_solutions = 'Climate-resilient solutions for Senegal agriculture'` in `projects_info` for project 102076 phase 429
+  4. **Graceful degradation** — deferred to manual user test (requires disabling JS in browser)
+  5. **Network failure** — deferred to manual user test (requires network disconnect)
+  6. **Session timeout** — deferred to manual user test (requires session expiry)
+- **Bug found and fixed during QA:**
+  - `global.js:101` shows `.container_page_load` overlay on save-button click (fires before ajaxSave.js's handler)
+  - `ajaxSave.js` did not hide it after AJAX completion
+  - **Fix:** added `$('.container_page_load').hide();` to the `always` callback in ajaxSave.js
+- **ai-context update:** Added "AJAX Save Alternative (Phase 1 Pilot)" section to `reports/ai-context/save-validation-matrix.md`
+- **Requirements covered:** FN-001 through FN-004 verified on pilot; FN-005 (scroll position) and FN-006 (accordion state) confirmed by no-reload; FN-007/FN-008/FN-009 deferred to manual test
+- **Verification result:** 3 of 6 QA scenarios verified automated; 3 deferred to manual

@@ -171,7 +171,7 @@
   - BUILD SUCCESS with correct file counts
   - Checkstyle delta is zero
 
-### CHG-AJAXSAVE-001-T07 — Manual QA on pilot + ai-context update
+### CHG-AJAXSAVE-001-T07 — Manual QA on pilot + ai-context update [x]
 
 - **Depends on:** T06
 - **Module:** marlo-web

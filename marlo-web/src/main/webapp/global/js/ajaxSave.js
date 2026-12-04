@@ -20,7 +20,10 @@ $(document).ready(function() {
   }
 
   function clearFieldErrors() {
-    $('.fieldError').removeClass('fieldError');
+    $('.ajaxFieldError').removeClass('fieldError');
+    $('.ajaxFieldError').removeAttr('title');
+    $('[data-ajax-field-error]').removeClass('fieldError missingSelect missingSelect2').removeAttr('title');
+    $('[data-ajax-field-error]').removeAttr('data-ajax-field-error');
     $('.ajaxFieldError').remove();
   }
 
@@ -39,22 +42,85 @@ $(document).ready(function() {
     });
   }
 
+  function parseFieldKey(key) {
+    var idx = String(key).indexOf('-');
+    if (idx < 0) {
+      return { type: 'input', field: key };
+    }
+    return { type: String(key).substring(0, idx), field: String(key).substring(idx + 1) };
+  }
+
+  function markFieldError($el, message) {
+    if ($el.length === 0) {
+      return;
+    }
+    $el.addClass('fieldError').attr('title', message).attr('data-ajax-field-error', '1');
+  }
+
+  function highlightInputField(fieldName, message) {
+    var $el = $('input[name="' + fieldName + '"]');
+    if ($el.length === 0) {
+      $el = $('textarea[name="' + fieldName + '"]');
+    }
+    if ($el.length === 0) {
+      $el = $('select[name="' + fieldName + '"]');
+      if ($el.length > 0) {
+        var $span = $el.parent().find('span.selection span.select2-selection');
+        if ($span.length > 0) {
+          markFieldError($span, message);
+        } else {
+          markFieldError($el.parent(), message);
+        }
+      }
+    }
+    if ($el.length > 0) {
+      markFieldError($el, message);
+      var $label = $('label[for="' + fieldName + '"]');
+      markFieldError($label, message);
+      markFieldError($el.parents('.trumbowyg-box'), message);
+    }
+    return $el;
+  }
+
+  function highlightListField(fieldName, message) {
+    var $el = $('div[listname="' + fieldName + '"]');
+    if ($el.length === 0) {
+      return $el;
+    }
+    markFieldError($el.find('span.select2'), message);
+    markFieldError($el.find('label:first'), message);
+    $el.find('input[type="checkbox"]').next('label').each(function() {
+      markFieldError($(this), message);
+    });
+    return $el;
+  }
+
+  function highlightAddField(fieldName, message) {
+    var $label = $('label[for="' + fieldName + '"]');
+    if ($label.length === 0) {
+      $label = $('label[for="' + fieldName + '[]"]');
+    }
+    markFieldError($label, message);
+    return $label;
+  }
+
   function renderFieldErrors(errors) {
     var firstError = null;
-    $.each(errors || {}, function(fieldPath, message) {
-      var $input = $('[name="' + fieldPath + '"]').first();
-      if ($input.length === 0) {
-        return;
+    $.each(errors || {}, function(key, message) {
+      var parsed = parseFieldKey(key);
+      var $el;
+      if (parsed.type === 'list') {
+        $el = highlightListField(parsed.field, message);
+      } else if (parsed.type === 'add') {
+        $el = highlightAddField(parsed.field, message);
+      } else {
+        $el = highlightInputField(parsed.field, message);
       }
-      var $container = $input.closest('.form-group');
-      if ($container.length === 0) {
-        $container = $input.parent();
+      if ($el && $el.length > 0 && firstError === null) {
+        firstError = $el;
       }
-      $container.addClass('fieldError');
-      // .text() keeps the server-provided message from being interpreted as HTML
-      $('<span class="ajaxFieldError text-danger"></span>').text(message).insertAfter($input);
-      if (firstError === null) {
-        firstError = $input;
+      if ($el && $el.length > 0) {
+        showNoty(parsed.field.split('.').pop() + ': ' + message, 'warning', 5000);
       }
     });
     if (firstError !== null) {
@@ -169,6 +235,7 @@ $(document).ready(function() {
     }).always(function() {
       saving = false;
       turnSavingStateOff($button);
+      $('.container_page_load').hide();
     });
   });
 });

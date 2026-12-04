@@ -40,6 +40,35 @@ Validation path for critical save sections:
    `Policies2018Validator`, `Innovations2018Validator`, `StudiesOICR2018Validator`, `OutcomeMilestonesValidator`.
    The `getGlobalUnitById` in each validator's `getAutoSaveFilePath()` runs only when `!saving` and is safe.
 
+## AJAX Save Alternative (Phase 1 Pilot)
+
+Sections whose Struts result uses `type="ajaxAwareRedirect"` instead of `type="redirectAction"` are reachable via
+AJAX. The save pipeline itself is unchanged — the interceptor stack, `validate()`, `Validator`, and manager save chain
+all execute identically. The difference is the result type:
+
+- **Traditional (`redirectAction`):** `validate()` → save → HTTP 302 → GET → `prepare()` → FTL render.
+- **AJAX (`ajaxAwareRedirect`):** `validate()` → save → JSON 200 with `{success, messages, errors, fieldErrors,
+  updatedFields, concurrency}` → client-side DOM update (noty, field errors, updated fields).
+
+Fallback: when the request does not carry `X-Requested-With: XMLHttpRequest` (JS disabled, non-browser client),
+`AjaxAwareRedirectResult` delegates to `super.execute()` which performs the standard 302 redirect.
+
+**Currently piloted on:** Projects Description (`struts-projects.xml`, `{crp}/description` SUCCESS result).
+
+**Client module:** `global/js/ajaxSave.js` (loaded globally via `footer.ftl` after `global.js`). Intercepts the save
+button click, posts via `$.ajax`, and renders the JSON response in-place. The `global.js` save-button click handler
+fires first (shows `.container_page_load`); `ajaxSave.js` hides it in the `always` callback.
+
+**Files:**
+- `marlo-web/src/main/java/org/cgiar/ccafs/marlo/result/AjaxAwareRedirectResult.java` — custom Struts result type
+- `marlo-web/src/main/webapp/global/js/ajaxSave.js` — client-side AJAX save module
+- `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java` — `getAjaxUpdatedFields()` (empty default)
+
+**To add AJAX save to another section:** change its SUCCESS result `type` from `redirectAction` to
+`ajaxAwareRedirect` in the relevant `struts-*.xml`. No other change needed.
+
+**To revert:** change the `type` attribute back to `redirectAction`.
+
 ## Key References
 - `marlo-web/src/main/resources/struts-projects.xml`
 - `marlo-web/src/main/resources/struts-fundingSources.xml`
