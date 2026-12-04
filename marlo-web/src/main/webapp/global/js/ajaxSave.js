@@ -9,6 +9,9 @@ $(document).ready(function() {
   }
 
   var saving = false;
+  // global.js clears autoSaveActive on the save click and a full reload would recompute it from
+  // javascript-constants.ftl (user preference, edit rights), so keep the page-load value to restore
+  var pageAutoSaveActive = typeof autoSaveActive !== 'undefined' ? autoSaveActive : null;
 
   function showNoty(text, type, timeout) {
     noty({
@@ -187,6 +190,9 @@ $(document).ready(function() {
       if (typeof setFormHash === 'function') {
         setFormHash();
       }
+      if (typeof pushSave === 'function') {
+        pushSave();
+      }
     } else {
       showNoty('Please correct the highlighted fields', 'error', 5000);
       renderFieldErrors(response ? mergeFieldErrors(response.errors, response.fieldErrors) : null);
@@ -236,6 +242,9 @@ $(document).ready(function() {
       saving = false;
       turnSavingStateOff($button);
       $('.container_page_load').hide();
+      if (pageAutoSaveActive !== null) {
+        autoSaveActive = pageAutoSaveActive;
+      }
     });
   });
 });
