@@ -294,6 +294,12 @@ the `## Agent-Lean Verification Commands` section of the root guides:
 
 `-q` suppresses passing noise only. **Failure output is evidence: print it complete and verbatim.**
 
+**One-time-code sign-in (CHG-OTP-LOGIN-001):** set `otp.hmac.secret` (`openssl rand -base64 48`, at least 32
+decoded bytes) in `marlo-<profile>.properties` or as `OTP_HMAC_SECRET`, which takes precedence; the feature is off
+without it. `OTP_TRUSTED_PROXIES` takes comma-separated IPv4/IPv6 literals or CIDR ranges, no link-local.
+`otp.smtp.timeout.ms` is optional. The `MYSQL_DATABASE` and `EMAIL_*` environment overrides point a run at a
+throwaway copy.
+
 ### 6.4 Known local-vs-governed gaps
 
 An agent verifying locally must know what local cannot show:
@@ -306,6 +312,7 @@ An agent verifying locally must know what local cannot show:
 | Context path `/marlo-web/` locally vs `ROOT` in the image | A hardcoded absolute path may work in one and fail in the other |
 | **No Glowroot agent** | Performance characteristics are not comparable |
 | Development dataset, not production scale | Query-performance and phase-replication timing differ |
+| The local mail relay refuses non-CGIAR recipients | Center email one-time codes cannot be received locally without a local SMTP sink |
 
 ---
 
