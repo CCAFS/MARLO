@@ -31,6 +31,7 @@ MARLO (Managing Agricultural Research for Learning and Outcomes) is an online ma
 ## Configuration & Properties
 - Location: `marlo-web/src/main/resources/config/`
 - Files `marlo-dev.properties`, are in `.gitignore`; create them locally or use a template (e.g. `marlo-test.properties`).
+- Live-probe evidence under `docs/specs/**/probes/` is committed: before each commit, grep it for the local `email.notification` address, personal emails or names, home or scratchpad paths, and DB credentials; write `<notification mailbox>`.
 - Spring profile selects the file: `marlo-${spring.profiles.active}.properties`. Active profiles: `dev`, `api`, `pro`, `test`.
 
 ## Required File Header (Java)
@@ -83,6 +84,7 @@ Use the GPL header for new Java files (as specified in the project setup guide):
 - Location: `marlo-web/src/main/resources/database/migrations/`
 - Follow the existing naming pattern in that directory.
 - Naming format (examples in repo): `V<major>_<minor>_<patch>_<YYYYMMDD>_<HHMM>__<Description>.sql`
+- MARLO removes memberships and many catalog rows by soft delete (`active` / `is_active = false`, e.g. `CrpUserMySQLDAO.deleteCrpUser`). Any eligibility or existence check must filter on it, and probes must remove rows through the same DAO, not with `DELETE`.
 
 ## Specificity Implementation Guide
 Use this workflow when creating a new specificity (feature flag based on `parameters` + `custom_parameters`).
@@ -216,6 +218,8 @@ Use these documents as the primary operational context for semi-autonomous work 
 
 ### Frontend & Composition
 - `reports/ai-context/frontend-composition-map.md`
+- `reports/ai-context/redesign-screen-pattern.md`
+- An FTL change is verified by rendering it through the running app (Struts' FreeMarker configuration, auto-escaping on). An out-of-repo harness or replica is supporting evidence only and never closes the check.
 
 ### Save & Validation
 - `reports/ai-context/save-validation-matrix.md`
@@ -264,6 +268,7 @@ These failures happen in the filesystem, not in the diff, so no code review catc
 | **One AKILI session per checkout.** Additional sessions use `git worktree` | Two Leaders in one tree interleave commits, overwrite each other's `tasks.md` transitions, and append to the same `execution.md` — the audit trail stops being an account of what happened |
 | **Never run a measurement command while a delegated agent is active** | A Maven build, a Cargo/Tomcat run, or an E2E pass is not read-only: it competes for `target/` directories, port 8080, and the `marlo-dev.properties` the run scripts rewrite. A build taken while an Implementer is compiling is not a slow measurement — it is a **wrong** one |
 | **Measure after the worker reports, never beside it** | You already wait for the completion report. Take the measurement in that quiet window |
+| **The IDE's Java language server (VS Code / JDT) also builds into `target/`** | Close it or pause its build during Maven runs, and wipe `marlo-data/target/generated-sources` with the classes when a build fails strangely. A race corrupted a generated mapper on 2026-11-12 |
 
 MARLO-specific sharpener: `scripts/run-marlo-java17.sh` **kills any `cargo:run` process, deletes `marlo-{utils,data,web}/target`, and rewrites `marlo-dev.properties`** before it builds. Running it while another agent works does not merely perturb that agent's environment — it destroys its build output and mutates its configuration mid-task. Never run it concurrently.
 
@@ -279,6 +284,8 @@ Record these in their failure-only form. A green run should cost one summary lin
 | Checkstyle | checkstyle 8.18 run directly with `-c configuration/marlo-checkstyle.xml` on the changed files, compared against the same files at HEAD | **Required.** A hard gate, not advisory. `mvn checkstyle:check` **cannot run in this checkout**: maven-checkstyle-plugin 2.9.1 against checkstyle 8.18 throws `NoSuchMethodError: Checker.setClassloader`, which says nothing about the code. Only the delta against HEAD is the change's: `BaseAction.java` alone carries 9 violations at HEAD |
 | Unit tests | `mvn -q -o -pl marlo-web -am test` | Run and claim **only** when the task actually authored tests. **Keep `-am`:** without it Maven takes marlo-data from `~/.m2`, and the tests run against whatever the last `install` left there (three wrong readings on 2026-09-28) |
 | i18n | Review every added or changed `.properties` line | **Required** when `.properties` change. `getText` passes every value through `MessageFormat`, even without arguments, so a single `'` is dropped (`can't` renders as `cant`): write `''`. A `{` that is not a `{0}` argument is parsed as a format element |
+| FreeMarker parse | a parse-only test over each changed `.ftl` (FreeMarker `Configuration` with square-bracket tag syntax; precedent: `PartnerRequestReviewTemplatesParseTest`) | **Required** when a `.ftl` changes. Compile, Checkstyle and the suite never read a template: a `[@… />` closing passed all three and broke the screen at the first render (CHG-PARTUNIT-001 T07) |
+| Cache-busting | `.claude/skills/marlo-verify/scripts/cache-bust-check.sh` | **Required** when CSS/JS change: the referencing FTL carries `?YYYYMMDD` = the edit date; a second bump the same day uses `-N` (`-1`, `-2`), never a letter or a future date. Quote the script's ok line |
 
 **The asymmetry rule travels with the commands:** `-q` suppresses *passing* noise only. **Failures always print complete and verbatim** — they are evidence. Never truncate, summarize, or paraphrase a compile error, a Checkstyle violation, or a test failure.
 

@@ -256,6 +256,11 @@ Maven + Cargo route below is the **primary** route, and the container route is t
 4. Runs `mvn install -DskipTests -pl marlo-web -am` (no `clean` phase — step 2 already cleaned).
 5. Starts `mvn -pl marlo-web cargo:run` and opens a browser once the app responds.
 
+> **A running `cargo:run` reads `marlo-dev.properties` from the packaged war:** editing the source file or
+> `target/classes` changes nothing. To override one value for a live check, restart cargo with
+> `MAVEN_OPTS=-D<key>=<value>`. A live check that must not reach an external system sets that override
+> **before** the first submit.
+
 > **Never run this while another agent is working in the same checkout.** Steps 1–3 kill processes,
 > delete build output, and mutate configuration. See the `## Concurrency` section in `AGENTS.md` /
 > `CLAUDE.md`.
