@@ -167,6 +167,8 @@
   border: 1px solid var(--dlv-border);
   border-radius: var(--dlv-radius);
   box-shadow: var(--dlv-shadow);
+  /* Scrolled into view (a new activity), its head clears the 50px sticky navbar */
+  scroll-margin-top: 70px;
 }
 .cac .cac-act.is-new { border-color: var(--dlv-info-border); }
 
@@ -678,6 +680,16 @@
 .cac .cac-saveBar .button-edit:hover,
 .cac .cac-saveBar .button-edit:focus,
 .cac .cac-saveBar .button-edit:active { border: 0; background: var(--dlv-primary-dark); color: #fff; }
+/* Locked while a new activity has no title (see refreshSaveLock) */
+.cac .cac-saveBar .button-save.is-locked,
+.cac .cac-saveBar .button-save.is-locked:hover,
+.cac .cac-saveBar .button-save.is-locked:focus {
+  background: var(--dlv-primary);
+  opacity: .45;
+  cursor: not-allowed;
+}
+/* The shared last-edit message is not part of this save bar */
+.cac #lastUpdateMessage { display: none !important; }
 .cac .cac-saveBar .button-cancel,
 .cac .cac-saveBar .button-history,
 .cac .cac-saveBar .form-button:not(.button-save):not(.button-edit) {

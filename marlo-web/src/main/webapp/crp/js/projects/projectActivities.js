@@ -76,6 +76,7 @@ function initActivities() {
       function() {
         refreshActivity($(this).closest('[data-cac-activity]'));
         refreshList();
+        refreshSaveLock();
       });
 
   // ---- Deliverables of an activity ----
@@ -605,6 +606,19 @@ function refreshAll() {
     refreshActivity($(this));
   });
   refreshList();
+  refreshSaveLock();
+}
+
+/**
+ * While a new activity has no title, the section Save waits for one or for the activity to be removed: the save
+ * would drop a blank activity, and store one with data as a placeholder named "New Activity".
+ */
+function refreshSaveLock() {
+  var locked = $('[data-cac] [data-cac-activity][data-new="true"]').filter(function() {
+    return !activityTitle($(this)).id;
+  }).length > 0;
+  $('[data-cac] .cac-saveBar button[name="save"]').prop('disabled', locked).toggleClass('is-locked', locked).attr(
+      'title', locked ? cacTexts.saveLockedNew : null);
 }
 
 /** Catalog entries taken by another activity cannot be picked again */
@@ -899,9 +913,8 @@ function addActivity() {
   stripLabelColons($card);
   refreshAll();
   setOpen($card, true);
-  if(atEnd) {
-    $card[0].scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }
+  // Both add buttons bring the new activity into view
+  $card[0].scrollIntoView({ block: 'start', behavior: 'smooth' });
   $card.find('select.activityTitle').select2('open');
   $card.find('input.activityTitle').focus();
   $(this).closest('form').trigger('cac:changed');
