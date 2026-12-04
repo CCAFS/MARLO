@@ -214,7 +214,7 @@
 - **Files touched:**
   - `docs/specs/domain/ai-services/agent-context.md` — rewrite "The tenant caveat" (no longer true), the persistence
     caveats (soft delete and write path now work), and the `findAll()` section.
-  - `docs/specs/domain/ai-services/task.md` (this file) — verification notes per task.
+  - `docs/specs/domain/ai-services/tasks.md` (this file) — verification notes per task.
 - **Constitutional checks:** commit prefixed `[SPEC:docs/specs/domain/ai-services]`.
 - **Tests:** not applicable.
 - **Done when:** the agent-context no longer describes behaviour that the change removed.
@@ -330,7 +330,7 @@ Strictly linear: the mapping needs the column, the DAO needs the mapping, and th
 - [ ] QA pass complete; defects closed or accepted with PMU sign-off. **T08 not started.**
 - [x] Documentation updated:
   - `agent-context.md` no longer describes the removed behaviour.
-  - This `task.md`: verification notes recorded per task, including what was not verified.
+  - This `tasks.md`: verification notes recorded per task, including what was not verified.
   - No `reports/ai-context/*.md` update needed — confirmed by grep: none of them mention this module.
 - [ ] A2-2433 transitioned and linked to the merge commit. **Not done** — the Jira issue was read but not updated.
 - [ ] Merged to `staging`. **Not done** — commit `be714a066a` is local and unpushed.

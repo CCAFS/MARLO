@@ -13,7 +13,7 @@ This file is the entry point for Claude Code (and any AI assistant) working on M
 3. **[docs/ux-ui/design.md](./docs/ux-ui/design.md)** — UI / UX system blueprint: information architecture, screen inventory, navigation, layout patterns, component inventory, accessibility commitments.
 4. **[docs/trd/trd.md](./docs/trd/trd.md)** — technical blueprint: modules, data model, API surface, save pipeline, security model, observability, testing strategy, ADR snapshots.
 5. **[docs/infrastructure.md](./docs/infrastructure.md)** — environments blueprint: target environment, core components, deployment strategy, network & security, and the **Local Environment contract** (how to start the local stack). Consult it instead of guessing run commands.
-6. **[docs/akili.md](./docs/akili.md)** — the AKILI-SPECS lifecycle: the eleven `/akili-*` commands, the artifacts each phase writes, the review gates, and the documentation-depth ladder. Read it before running any `/akili-*` command.
+6. **[docs/akili.md](./docs/akili.md)** — the AKILI-SPECS lifecycle: the fifteen `/akili-*` commands, the artifacts each phase writes, the review gates, and the documentation-depth ladder. Read it before running any `/akili-*` command.
 7. **[docs/specs/general-setup/](./docs/specs/general-setup/)** — methodology templates for module specs (`requirements.md`, `design.md`, `task.md`, and `family.md` for spec families).
 8. **[reports/ai-context/](./reports/ai-context/)** — operational runbooks for the most touched flows (frontend composition, save validation matrix, persistence replication, struts routing, interceptor playbook). Treat these as authoritative companions when modifying critical sections.
 9. **[EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md](./EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md)** — debugging runbook for accordion-style list UIs.
@@ -25,7 +25,7 @@ This file is the entry point for Claude Code (and any AI assistant) working on M
 | Task | Primary document(s) |
 |---|---|
 | Understand product scope, personas, success metrics | `docs/prd.md` |
-| Add a UI screen, component, or navigation change | `docs/ux-ui/design.md` + `reports/ai-context/frontend-composition-map.md` |
+| Add a UI screen, component, or navigation change | `docs/ux-ui/design.md` + `reports/ai-context/frontend-composition-map.md` + `reports/ai-context/redesign-screen-pattern.md` |
 | Touch a save path, validator, interceptor stack, or REST endpoint | `docs/trd/trd.md` + `reports/ai-context/save-validation-matrix.md` + `reports/ai-context/interceptor-validator-playbook.md` + `reports/ai-context/struts-critical-routing-catalog.md` |
 | Touch a `ManagerImpl` save / delete chain | `docs/trd/trd.md` §3, §5 + `reports/ai-context/persistence-replication-managerimpl.md` |
 | Add a feature flag conditional on Global Unit | `AGENTS.md` "Specificity Implementation Guide" |
@@ -264,6 +264,10 @@ Do not commit generated CodeGraph databases. `.codegraph/.gitignore` already exc
 | `/akili-archive` | T5 |
 | `/akili-quick` | T2 |
 | `/akili-resume` | T5 |
+| `/akili-finops` | T2 |
+| `/akili-marketing` | T2 |
+| `/akili-review` | T3 |
+| `/akili-security` | T3 + T5 |
 | `/akili-seo` | T3 + T5 |
 | `/akili-specify` — UX/UI design (only when visual design is in scope) | T6 |
 | Visual / screenshot verification | T6 |

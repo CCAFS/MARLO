@@ -2,7 +2,7 @@
 
 Read this before changing anything in the MARLO Feedback (QA comments) module. This is a compact, as-built
 operational guide. Inspect the target source files after reading it; open `requirements.md` / `design.md` /
-`task.md` in this folder only for broad, architectural, or formally tracked work.
+`tasks.md` in this folder only for broad, architectural, or formally tracked work.
 
 ## What The Module Is
 
@@ -270,4 +270,4 @@ Constants live in **both** `APConstants.java` files. `BaseAction.feedbackModule(
 - Manager save/delete: `reports/ai-context/persistence-replication-managerimpl.md`
 - Accordion/expandable list bugs (both admin screens use that pattern):
   `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`
-- Broad or architectural Feedback work: `requirements.md`, `design.md`, `task.md` in this folder.
+- Broad or architectural Feedback work: `requirements.md`, `design.md`, `tasks.md` in this folder.

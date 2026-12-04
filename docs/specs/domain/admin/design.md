@@ -52,7 +52,7 @@ Three properties drive everything the catalog says:
 ### docs
 - New: `docs/specs/domain/admin/requirements.md`
 - New: `docs/specs/domain/admin/design.md`
-- New: `docs/specs/domain/admin/task.md`
+- New: `docs/specs/domain/admin/tasks.md`
 - New: `docs/specs/domain/admin/agent-context.md`
 - New: `docs/specs/domain/admin/roles-permissions-catalog.md`
 

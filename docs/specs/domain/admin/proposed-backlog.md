@@ -7,7 +7,7 @@ the §13.6 code cross-check)
 **Last Updated:** 2026-09-03
 
 The team confirmed that the audited database carries the same data as production, so the findings are production
-facts and no reconfirmation step is pending (`task.md` T11 closed on that basis).
+facts and no reconfirmation step is pending (`tasks.md` T11 closed on that basis).
 
 ## Conclusion first
 
@@ -220,7 +220,7 @@ this ticket has to reason about, and both touch the same two tables.
 
 ## Decisions for PMU — prerequisites, not tickets
 
-Tracked as `task.md` T10. None of these is a defect; each needs a decision before any work exists.
+Tracked as `tasks.md` T10. None of these is a defect; each needs a decision before any work exists.
 
 > **Deferred — 2026-09-01.** The team decided that understanding the configuration as it stands comes first.
 > These are recorded for later evaluation; nobody is waiting on them and no recommendation is offered.
