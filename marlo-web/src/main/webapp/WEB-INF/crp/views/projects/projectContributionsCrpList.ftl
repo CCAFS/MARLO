@@ -50,6 +50,9 @@
 [#assign feedbackActive = action.hasSpecificities('feedback_active') /]
 [#assign ipIndicatorActive = action.hasSpecificities('crp_ip_outcome_indicator') /]
 [#assign phaseLabel = "${(actualPhase.name)!} ${(actualPhase.year?c)!}"?trim /]
+[#-- Removing in a Planning phase also removes the indicator from every later phase; in Reporting it does not --]
+[#assign isPlanningCycle = (action.isPlanningActive())!false /]
+[#assign removeConfirmKey = isPlanningCycle?then("projectContributionsCrpList.redesign.remove.confirm.planning", "projectContributionsCrpList.redesign.remove.confirm") /]
 [#assign componentLabel = (action.getText("global.flagship"))!"Flagship" /]
 
 [#-- Grid tracks follow the columns this global unit shows --]
@@ -533,7 +536,7 @@
     [#-- Inline confirm: the link runs removeProjectOuctome.do --]
     [#if canEdit && canDelete]
       <div class="dlv-confirm" id="ci-confirm-${id}" role="alertdialog" aria-labelledby="ci-confirm-text-${id}" data-ci-confirm hidden>
-        <span class="dlv-confirm__text" id="ci-confirm-text-${id}">[@s.text name="projectContributionsCrpList.redesign.remove.confirm"][@s.param]${label}[/@s.param][@s.param]${sectionNoun}[/@s.param][@s.param]${phaseLabel}[/@s.param][/@s.text]</span>
+        <span class="dlv-confirm__text" id="ci-confirm-text-${id}">[@s.text name=removeConfirmKey][@s.param]${label}[/@s.param][@s.param]${sectionNoun}[/@s.param][@s.param]${phaseLabel}[/@s.param][/@s.text]</span>
         <button type="button" class="dlv-btn dlv-btn--ghost dlv-btn--sm" data-ci-keep>[@s.text name="projectContributionsCrpList.redesign.remove.keep" /]</button>
         <a class="dlv-btn dlv-btn--danger dlv-btn--sm" href="${baseUrl}/projects/${crpSession}/removeProjectOuctome.do?projectID=${projectID}&outcomeId=${id}&phaseID=${(actualPhase.id)!}">[@s.text name="projectContributionsCrpList.redesign.remove.submit" /]</a>
       </div>
