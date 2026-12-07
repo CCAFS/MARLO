@@ -569,6 +569,66 @@ $(document).ready(function() {
   $statusField.on('change', 'select', syncStatus);
   syncStatus();
 
+  // ---- Status justification: Extended and Cancelled need one ----
+  // ProjectDescriptionValidator refuses that save with a field error, and the page Struts then returns is read-only:
+  // it showed the chosen status and "Not provided" as if they had been saved. Stopping the save here keeps the form
+  // editable and says what is missing next to the field.
+  var $justification = $root.find('textarea[name="project.projectInfo.statusJustification"]');
+  var $justificationError = $root.find('[data-pdn-justification-error]');
+  var savePressed = false;
+  // The page sets it once (javascript-constants.ftl); the Save click in global.js turns it off.
+  var autoSaveWasActive = typeof autoSaveActive !== 'undefined' && autoSaveActive;
+  var $saveButton = $form.find('button[name="save"]');
+  var saveText = $saveButton.find('.saveText').html();
+
+  function justificationMissing() {
+    var select = $statusField.find('select')[0];
+    if(!select || !$justification.length) {
+      return false;
+    }
+    var needsJustification = isStatusExtended(select.value) || isStatusCancelled(select.value);
+    return needsJustification && !$.trim($justification.val());
+  }
+
+  function showJustificationError(show) {
+    $justificationError.prop('hidden', !show);
+    $justification.toggleClass('fieldError', show);
+    $justification.closest('.textArea').find('label').first().toggleClass('fieldError', show);
+  }
+
+  $justification.on('input change', function() {
+    if(!justificationMissing()) {
+      showJustificationError(false);
+    }
+  });
+  $statusField.on('change', 'select', function() {
+    if(!justificationMissing()) {
+      showJustificationError(false);
+    }
+  });
+
+  if($form.length) {
+    // Only Save is checked: Cancel posts the same form to discard the draft.
+    $form.on('click', 'button[type="submit"]', function() {
+      savePressed = this.name === 'save';
+    });
+    $form.on('submit', function(e) {
+      if(savePressed && justificationMissing()) {
+        e.preventDefault();
+        // The Save click in global.js already showed the loading overlay, put the button in its disabled "Saving"
+        // state (a disabled button ignores the next click) and stopped the auto-save. No page is coming to undo that.
+        closeLoadPage();
+        // turnSavingStateOff() would write an English "Save"; put back the label the page rendered.
+        $saveButton.removeClass('disabled animated flipInY').find('.saveText').html(saveText);
+        autoSaveActive = autoSaveWasActive;
+        showJustificationError(true);
+        $justification[0].scrollIntoView({block: 'center'});
+        $justification.trigger('focus');
+      }
+      savePressed = false;
+    });
+  }
+
   // ---- Dates: the end-year rule of the validator and the duration line ----
   var $start = $root.find('input.startDate');
   var $end = $root.find('input.endDate');

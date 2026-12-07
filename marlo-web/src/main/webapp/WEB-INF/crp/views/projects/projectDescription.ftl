@@ -3,7 +3,7 @@
 [#assign currentSectionString = "project-${actionName?replace('/','-')}-${projectID}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = ["select2"] /]
 [#assign customJS = [
-  "${baseUrlMedia}/js/projects/projectDescription.js?20261112",
+  "${baseUrlMedia}/js/projects/projectDescription.js?20261207",
   "${baseUrlCdn}/global/js/autoSave.js?20210616",
   "${baseUrlCdn}/global/js/fieldsValidation.js"
   ]
@@ -49,7 +49,8 @@
 [#assign sectionNoun = (action.getText("projects.menu.status.noun"))!"project" /]
 [#assign projectCode = action.isAiccra()?then("C", "P") + project.id?c /]
 [#assign phaseLabel = (actualPhase.composedName)!"" /]
-[#assign challengesYear = (project.projectInfo.endDate?date?string('yyyy'))!((actualPhase.year?c)!"") /]
+[#-- The guidance asks about the challenges of the phase being reported, so it names the phase year --]
+[#assign challengesYear = (actualPhase.year?c)!"" /]
 
 [#include "/WEB-INF/global/pages/header.ftl" /]
 [#include "/WEB-INF/global/pages/main-menu.ftl" /]
@@ -269,6 +270,10 @@
               </div>
               <div id="statusDescription" class="pdn-subpanel" style="display:${((project.projectInfo.statusJustificationRequired)!false)?string('block','none')}">
                 [@customForm.textArea name="project.projectInfo.statusJustification" i18nkey="project.statusJustification" required=true className="project-statusJustification limitWords-100" editable=canEditStatus /]
+                [#-- Shown by projectDescription.js before a save without justification, and here when the server already
+                     refused one: ProjectDescriptionValidator raises a field error, so nothing was saved. --]
+                [#assign justificationRefused = (action.fieldErrors['input-project.projectInfo.statusJustification'])?? /]
+                <p class="pdn-fieldError" data-pdn-justification-error [#if !justificationRefused]hidden[/#if]>[@s.text name="projectDescription.redesign.statusJustification.required" /]</p>
               </div>
             </section>
 
