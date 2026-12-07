@@ -90,7 +90,7 @@ The nine rework attempts:
 | Target | root `CLAUDE.md` (and the mirrored `AGENTS.md`) — `## Agent-Lean Verification Commands` table, add a row |
 | Edit | `\| Cache-busting \| .claude/skills/marlo-verify/scripts/cache-bust-check.sh \| **Required** when CSS/JS change: the referencing FTL carries ?YYYYMMDD = the edit date; a second bump the same day uses -N (-1, -2), never a letter or a future date. Quote the script's ok line \|` |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P2
 
@@ -100,7 +100,7 @@ The nine rework attempts:
 | Target | `docs/specs/general-setup/task.md` — task decomposition / PR split guidance |
 | Edit | When tasks are split across PRs, each PR must work against the client it ships with: a server contract change (HTTP method, parameter names, response shape) whose client update lives in a later PR needs a bridge task in the same PR, or the split is invalid. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; task template "Authoring rules" block) |
 
 ### P3
 
@@ -110,7 +110,7 @@ The nine rework attempts:
 | Target | methodology |
 | Edit | `/akili-specify` tasks decomposition: add a "PR shippability" check. For every PR boundary, list the contracts the PR changes and confirm each consumer that ships in the same PR still works; a consumer updated only in a later PR requires a bridge task. (Source: KZ-changes--revive-local-partner-request-approval-2) |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P4
 
@@ -120,7 +120,7 @@ The nine rework attempts:
 | Target | root `CLAUDE.md` / `AGENTS.md` — `## Hard rules` item 12 (credential files) |
 | Edit | Append: "Live-probe evidence under `docs/specs/**/probes/` is committed: before each commit, grep it for the local `email.notification` address, personal emails or names, home or scratchpad paths, and DB credentials; write `<notification mailbox>`." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; CLAUDE.md hard rule 12, and the AGENTS.md "Configuration & Properties" list, which has no hard-rules section) |
 
 ### P5
 
@@ -130,7 +130,7 @@ The nine rework attempts:
 | Target | KZ-changes--migrate-ad-authentication-to-cognito--directory-abstraction-1 |
 | Edit | Add `changes/revive-local-partner-request-approval` as a source spec. Recurrence: a validate-time security sink sweep scoped to the files already named missed `allInstitutionsPopup.js` on the same page (validation-report.md §13, F2 attempt 1), and T12 docs generalised "every action calls `isHttpPost()`". Severity stays High. |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--migrate-ad-authentication-to-cognito--directory-abstraction-1) |
 
 ### P6
 
@@ -140,7 +140,7 @@ The nine rework attempts:
 | Target | root `CLAUDE.md` (line ~201) and `AGENTS.md` (line ~285): "Honest state of testing in MARLO (measured 2026-09-17)" |
 | Edit | Stale: "36 test files exist under `marlo-web/src/test/java/`, 35 of them carrying `@Test` methods, 271 in total." Replace with: "146 test files exist under `marlo-web/src/test/java/` with 1,367 `@Test` methods (measured 2026-11-20; a full `-am` run executes 1,360)." Keep the rest of the paragraph. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04, reconciled: re-measured on staging, 169 files / 160 with @Test / 1,699 @Test) |
 
 ### P7
 
@@ -150,7 +150,7 @@ The nine rework attempts:
 | Target | root `CLAUDE.md` (line ~194) and `AGENTS.md` (line ~278): Compile gate command |
 | Edit | Stale: the wipe list `rm -rf marlo-web/target/classes marlo-web/target/test-classes marlo-data/target/classes` alone. Replace with `rm -rf marlo-web/target/classes marlo-web/target/test-classes marlo-data/target/classes marlo-web/target/generated-sources marlo-web/target/generated-test-sources marlo-web/target/maven-status marlo-data/target/maven-status`. Without the last four, stale classes and MapStruct `generated-sources` read errors recurred (execution.md T01, T11b). |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P8
 
@@ -160,4 +160,4 @@ The nine rework attempts:
 | Target | `docs/specs/domain/admin/agent-context.md` line ~317, and `reports/ai-context/role-assignment-email-catalog.md` line ~508 |
 | Edit | Repoint the spec citations to the archived folder: `changes/revive-local-partner-request-approval/probes/t04-*.out` → `archive/2026-11-20-changes--revive-local-partner-request-approval/probes/t04-*.out`. The catalog's `(changes/revive-local-partner-request-approval; …` gets the same archive path. The spec ID (CHG-PARTREQ-001) and the reference at agent-context line ~276 stay valid as text. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |

@@ -38,7 +38,8 @@ As of A2-2484, all 8 role/welcome senders read the `email.role.*` copies of `dea
 `support.noCrpAdmins`/`getStarted` instead of the shared `email.*` keys. The copies exist so the role
 and welcome notifications can be restyled (or, for AICCRA, have their support/get-started lines moved
 into the shell footer) without touching the ~12 other notifications — submissions, comments,
-deliverables — that still call the original `email.*` keys unchanged.
+deliverables — that still call the original `email.*` keys unchanged — except project submit and unsubmit, which
+read `email.role.*` inside the shell since CHG-EMAIL-LAYOUT-001 (DD-4).
 
 ### The shell (`email.layout`)
 
@@ -505,8 +506,8 @@ text-only ticket, and still open.
 
 ## 17. Partner and country-office request emails
 
-Six emails of the request flow (`changes/revive-local-partner-request-approval`; recipients of the two alerts changed by
-`changes/partner-request-approval-per-unit`, CHG-PARTUNIT-001; flow in
+Six emails of the request flow (`archive/2026-11-20-changes--revive-local-partner-request-approval`; recipients of the two alerts changed by
+`archive/2026-11-30-changes--partner-request-approval-per-unit`, CHG-PARTUNIT-001; flow in
 `docs/specs/domain/admin/agent-context.md` § *Partner requests*). They are **not** role emails, but they use the
 same shell and the `email.role.dear` / `email.role.bye` blocks, so they are catalogued here.
 

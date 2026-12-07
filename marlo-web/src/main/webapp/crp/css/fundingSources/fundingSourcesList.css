@@ -185,3 +185,35 @@ td.institutionLead hr {
   border-radius: 0 4px 4px 0;
   display: flex;
 }
+
+/* ---------- Phones (A2-2825) ---------- */
+
+/* The 8-column table is wider than a phone: let it scroll inside its own box
+   instead of widening the whole page, and fit the search box to the screen. */
+@media (max-width: 767px) {
+  #active-tab .dataTables_wrapper .row > .col-sm-12,
+  #archived-tab .dataTables_wrapper .row > .col-sm-12 {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #active-tab .dataTables_filter,
+  #archived-tab .dataTables_filter,
+  #active-tab .dataTables_filter label,
+  #archived-tab .dataTables_filter label {
+    float: none !important;
+    width: 100%;
+  }
+
+  #active-tab .dataTables_filter label input,
+  #archived-tab .dataTables_filter label input {
+    width: 100% !important;
+    padding-right: 48px;
+  }
+
+  #active-tab .iconSearch,
+  #archived-tab .iconSearch {
+    right: 0;
+    margin-left: 0;
+  }
+}

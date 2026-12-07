@@ -109,7 +109,7 @@ passed none.** Every code task passed with zero findings. The document describin
 | Target | **Upstream — AKILI methodology repository** (`/akili-validate`, Correction Closure) |
 | Edit | Correction Closure currently sweeps *the corrected value*. Add the inverse sweep: *the set of correction notes is itself the index of every defect class the spec has already identified* — harvest and grep them. |
 | Severity | High |
-| Status | pending — recommended for upstreaming (no local edit; the target is the AKILI methodology repository, not MARLO) |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -129,7 +129,7 @@ passed none.** Every code task passed with zero findings. The document describin
 | Target | **Upstream — AKILI methodology repository** (`docs/specs/general-setup/task.md`, *Disqualifies the evidence*) |
 | Edit | Note that a task-level *Disqualifies the evidence* clause describing a **fixture shape** generalises across sibling fields and requirements, and should be promoted to a spec-wide rule rather than repeated per task. |
 | Severity | Medium |
-| Status | pending — recommended for upstreaming (no local edit; the target is the packaged AKILI template, not MARLO's copy) |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P5
 
@@ -149,7 +149,7 @@ passed none.** Every code task passed with zero findings. The document describin
 | Target | **Upstream — AKILI methodology repository** (execution-log template) |
 | Edit | Same rule as P5, at the template level — it is a property of every append-only AKILI audit log, not of this project. |
 | Severity | Medium |
-| Status | pending — recommended for upstreaming (no local edit; the target is the packaged execution-log template) |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P7
 

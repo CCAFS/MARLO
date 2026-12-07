@@ -67,7 +67,7 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | `docs/specs/general-setup/design.md` (Decision Records guidance) |
 | Edit | A decision record that restates a conditional rule quotes its full condition or cites the rule table by section; never a shorthand such as "X is refused under Y", which loses its condition when copied. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; design template "Authoring rules" block) |
 
 ### P2
 
@@ -77,7 +77,7 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | methodology |
 | Edit | Spec templates (design decision records, amendment notes): a restated conditional rule must carry its full condition or cite the normative rule table; shorthand restatements are a known source of correction-sweep failures (KZ-changes--password-login-switch-1). |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -87,7 +87,7 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | `.agents/leader.md` (append, budget tracking) |
 | Edit | The `execution.md` Budget Tracking table tallies every measure the design budget names (tasks, LOC, review rounds), not review rounds alone. When estimating, budget 2–3 review rounds for each `full`-review security or cross-spec task. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P4
 
@@ -97,7 +97,7 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | methodology |
 | Edit | `/akili-execute` Budget Tracking: add a column for every budgeted measure (LOC included) so each tripwire can fire; `/akili-specify` budget guidance: a `full`-review security task averages ~3 review rounds, not 1 (two MARLO specs overran 25/20 and 19/10). |
 | Severity | Low |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P5
 
@@ -107,7 +107,7 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | `KZ-changes--migrate-ad-authentication-to-cognito--directory-abstraction-1` |
 | Edit | Add `changes/password-login-switch` as a source spec. Recurrence note: in T08 a regex family sweep found the quoted wording but missed 2 paraphrased siblings (a Decision Log opening sentence and a runbook support row). Only reading every added line by meaning closed it (`t08-cognito-line-review.out`, 66 lines). Refinement: a sweep greps the wording **and** reads each added line that mentions the rule's subject. |
 | Severity | High (unchanged) |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--migrate-ad-authentication-to-cognito--directory-abstraction-1) |
 
 ### P6
 
@@ -117,7 +117,7 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | root `CLAUDE.md:201` and `AGENTS.md:285` ("Honest state of testing") |
 | Edit | Stale: "36 test files … 35 of them carrying `@Test` methods, 271 in total". Measured 2026-10-18 on `A2-2631`: 88 test files, 85 carrying `@Test`, 990 `@Test` annotations, 983 tests run by `mvn -o -pl marlo-web -am test`. Re-measure on `staging` at apply time: the figures depend on which branches have merged. Keep the Surefire / JaCoCo / `-DskipTests` sentence, which is still true. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04, reconciled: re-measured on staging, 169 files / 160 with @Test / 1,699 @Test) |
 
 ### P7
 
@@ -127,4 +127,4 @@ Recurrence of an existing lesson → P5 (`digest-update`).
 | Target | `docs/trd/trd.md` §8.1 Authentication |
 | Edit | No ADR is superseded, so no number is allocated. Add the sign-in method rule: per Global Unit, `system_password_login_active` (default on, read uncached) can turn password sign-in off on the login page. While it is off and the code key is valid, the emailed one-time code is the default method for every account without Sign in with CGIAR, and the password endpoints refuse a password before any credential check. Without a valid code key the password stays as last resort. One rule (`SignInMethodRule`) serves step 3, the password and code endpoints, and the welcome email. Apply together with the pending `CHG-OTP-LOGIN-001` §8.1 text (its `runbook.md`, TRD table). |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; trd.md §8.1, no ADR number, applied together with CHG-OTP-LOGIN-001) |
