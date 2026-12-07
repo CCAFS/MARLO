@@ -6,7 +6,7 @@
   "${baseUrlCdn}/global/js/fieldsValidation.js"
   ]
 /]
-[#assign customCSS = ["${baseUrlMedia}/css/projects/deliverableList.css?20261019-4"] /]
+[#assign customCSS = ["${baseUrlMedia}/css/projects/deliverableList.css?20261207"] /]
 
 [#assign currentStage = "deliverableList" /]
 [#assign isListSection = true /]

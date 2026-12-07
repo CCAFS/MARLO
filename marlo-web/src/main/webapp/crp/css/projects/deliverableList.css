@@ -629,6 +629,9 @@
   .dlv-filters__end,
   .dlv-foot__size { margin-left: 0; }
   .dlv-template { flex-wrap: wrap; }
+  /* Primary actions (Add deliverable, Add innovation, Add indicator...) need a
+     44px touch target on phones (A2-2822). min-height wins over the 36px height. */
+  .dlv-btn--primary { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
