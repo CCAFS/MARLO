@@ -49,7 +49,8 @@
 [#assign sectionNoun = (action.getText("projects.menu.status.noun"))!"project" /]
 [#assign projectCode = action.isAiccra()?then("C", "P") + project.id?c /]
 [#assign phaseLabel = (actualPhase.composedName)!"" /]
-[#assign challengesYear = (project.projectInfo.endDate?date?string('yyyy'))!((actualPhase.year?c)!"") /]
+[#-- The guidance asks about the challenges of the phase being reported, so it names the phase year --]
+[#assign challengesYear = (actualPhase.year?c)!"" /]
 
 [#include "/WEB-INF/global/pages/header.ftl" /]
 [#include "/WEB-INF/global/pages/main-menu.ftl" /]
