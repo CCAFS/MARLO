@@ -673,7 +673,8 @@ div#impactGraphic-fullscreen {
     scrollbar-width: thin;
   }
 
-  .scheduleCard__popover[hidden] {
+  .scheduleCard__popover[hidden],
+  .scheduleCard__popoverTitle[hidden] {
     display: none;
   }
 
@@ -888,6 +889,31 @@ div#impactGraphic-fullscreen {
 
     .scheduleCard__side > .scheduleCard__next {
       flex: 1 1 260px;
+    }
+  }
+
+  /* Phones (A2-2827): even at the 2-week default most names are wider than
+     their bar. The lanes grow so a name can take two lines, and a tap on a bar
+     opens the popover with the full name, dates and status (schedule.js),
+     because there is no hover to show the tooltip. */
+  @media (max-width: 767px) {
+    .scheduleCard__row--lane {
+      height: 46px;
+    }
+
+    .scheduleCard__pill {
+      top: 4px;
+      height: 38px;
+      cursor: pointer;
+    }
+
+    .scheduleCard__pill > span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-height: 1.25;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 
