@@ -70,6 +70,14 @@ public interface DeliverableCrossCuttingMarkerManager {
     long cgiarCrossCuttingMarkerID, long phaseID);
 
   /**
+   * Gets every deliverable cross-cutting marker of a phase in one query, oldest first.
+   *
+   * @param phaseID is the phase identifier.
+   * @return the markers of the phase, an empty list when it has none.
+   */
+  public List<DeliverableCrossCuttingMarker> getDeliverableCrossCuttingMarkersByPhase(long phaseID);
+
+  /**
    * This method saves the information of the given deliverableCrossCuttingMarker
    * 
    * @param deliverableCrossCuttingMarker - is the deliverableCrossCuttingMarker object with the new information to be

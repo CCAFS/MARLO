@@ -46,10 +46,12 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -468,6 +470,7 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
           .filter(pf -> pf.getProject() != null && pf.getProject().isActive()).collect(Collectors.toList())) {
           projects.add((projectPhase.getProject()));
         }
+        Map<Long, Map<Long, DeliverableCrossCuttingMarker>> markersByDeliverable = this.getMarkersByDeliverable();
         for (Project project : projects) {
           ProjectInfo projectInfo = project.getProjecInfoPhase(this.getSelectedPhase());
           for (Deliverable deliverable : project.getDeliverables().stream()
@@ -484,12 +487,14 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
               "", null, false);
             String gender = "", youth = "", capacityDevelopment = "";
             // gender, youth, capDev matches: a marker only counts as a match when its level targets the dimension
-            DeliverableCrossCuttingMarker deliverableCrossCuttingMarkerGender = deliverableCrossCuttingMarkerManager
-              .getDeliverableCrossCuttingMarkerId(deliverable.getId(), 1, this.getSelectedPhase().getId());
-            DeliverableCrossCuttingMarker deliverableCrossCuttingMarkerYouth = deliverableCrossCuttingMarkerManager
-              .getDeliverableCrossCuttingMarkerId(deliverable.getId(), 2, this.getSelectedPhase().getId());
-            DeliverableCrossCuttingMarker deliverableCrossCuttingMarkerCapDev = deliverableCrossCuttingMarkerManager
-              .getDeliverableCrossCuttingMarkerId(deliverable.getId(), 3, this.getSelectedPhase().getId());
+            Map<Long, DeliverableCrossCuttingMarker> deliverableMarkers =
+              markersByDeliverable.getOrDefault(deliverable.getId(), Collections.emptyMap());
+            DeliverableCrossCuttingMarker deliverableCrossCuttingMarkerGender =
+              deliverableMarkers.get(APConstants.CGIAR_CROSS_CUTTING_MARKERS_GENDER);
+            DeliverableCrossCuttingMarker deliverableCrossCuttingMarkerYouth =
+              deliverableMarkers.get(APConstants.CGIAR_CROSS_CUTTING_MARKERS_YOUTH);
+            DeliverableCrossCuttingMarker deliverableCrossCuttingMarkerCapDev =
+              deliverableMarkers.get(APConstants.CGIAR_CROSS_CUTTING_MARKERS_CAPDEV);
 
             if (deliverableCrossCuttingMarkerGender != null
               && deliverableCrossCuttingMarkerGender.getRepIndGenderYouthFocusLevel() != null) {
@@ -580,6 +585,42 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
       }
     }
     return model;
+  }
+
+  /**
+   * Loads the cross-cutting markers of the selected phase in one query, keyed by deliverable and then by CGIAR
+   * cross-cutting marker. Looking them up one by one cost three queries per deliverable of the phase, every one a
+   * round trip to the database.
+   */
+  private Map<Long, Map<Long, DeliverableCrossCuttingMarker>> getMarkersByDeliverable() {
+    if (this.getSelectedPhase() == null || this.getSelectedPhase().getId() == null) {
+      return new HashMap<>();
+    }
+    return groupMarkersByDeliverable(
+      deliverableCrossCuttingMarkerManager.getDeliverableCrossCuttingMarkersByPhase(this.getSelectedPhase().getId()));
+  }
+
+  /**
+   * Groups cross-cutting markers by deliverable and then by CGIAR cross-cutting marker. When a deliverable has more
+   * than one row for the same marker, the first one in the list is kept; the DAO returns the rows ordered by id, so
+   * that is the oldest. Rows without a deliverable or a marker are skipped.
+   *
+   * @param markers the markers of a phase, oldest first; may be null.
+   * @return the markers keyed by deliverable id and then by CGIAR cross-cutting marker id, never null.
+   */
+  static Map<Long, Map<Long, DeliverableCrossCuttingMarker>>
+    groupMarkersByDeliverable(List<DeliverableCrossCuttingMarker> markers) {
+    Map<Long, Map<Long, DeliverableCrossCuttingMarker>> markersByDeliverable = new HashMap<>();
+    if (markers == null) {
+      return markersByDeliverable;
+    }
+    for (DeliverableCrossCuttingMarker marker : markers) {
+      if (marker != null && marker.getDeliverable() != null && marker.getCgiarCrossCuttingMarker() != null) {
+        markersByDeliverable.computeIfAbsent(marker.getDeliverable().getId(), id -> new HashMap<>())
+          .putIfAbsent(marker.getCgiarCrossCuttingMarker().getId(), marker);
+      }
+    }
+    return markersByDeliverable;
   }
 
   private String getFieldMatches(Object field, Pattern pattern, String stringCrossCutting, String scoring,
