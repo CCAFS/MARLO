@@ -1092,6 +1092,20 @@ public class ProjectDescriptionAction extends BaseAction {
         project.getProjectInfo().setClusterType(null);
       }
 
+      // Block the save when the status justification is missing or too long
+      if (this.getInvalidFields().containsKey("input-project.projectInfo.statusJustification")) {
+        this.setActionMessages(null);
+        List<String> invalidKeys = new ArrayList<String>(this.getInvalidFields().keySet());
+        for (String key : invalidKeys) {
+          this.addActionMessage(key + ": " + this.getInvalidFields().get(key));
+        }
+        Path draftPath = this.getAutoSaveFilePath();
+        if (draftPath.toFile().exists()) {
+          draftPath.toFile().delete();
+        }
+        return SUCCESS;
+      }
+
       // Saving the flaghsips
       if (project.getFlagshipValue() != null && project.getFlagshipValue().length() > 0) {
 
