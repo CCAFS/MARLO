@@ -55,19 +55,42 @@ Fallback: when the request does not carry `X-Requested-With: XMLHttpRequest` (JS
 
 **Currently piloted on:** Projects Description (`struts-projects.xml`, `{crp}/description` SUCCESS result).
 
-**Client module:** `global/js/ajaxSave.js` (loaded globally via `footer.ftl` after `global.js`). Intercepts the save
-button click, posts via `$.ajax`, and renders the JSON response in-place. The `global.js` save-button click handler
-fires first (shows `.container_page_load`); `ajaxSave.js` hides it in the `always` callback.
+**Client module:** `global/js/ajaxSave.js` (loaded globally via `footer.ftl` after `global.js`). It is active only where
+`ajaxSaveEnabled` is true: `javascript-constants.ftl` reads `BaseAction.isAjaxSaveEnabled()`, which checks that the
+current action's success result is `AjaxAwareRedirectResult`. Never intercept a `redirectAction` section: the XHR would
+follow the 302 and that GET would consume the messages `RedirectMessageInterceptor` keeps for the reloaded page.
+
+It posts from a `window` `submit` listener, not from the button click, so everything a native submit runs still runs
+first: the `global.js` save-click handler (overlay, justification check, `autoSaveActive = false`), HTML constraint
+validation, `global.js` `sanitizeInputs` and the `utils.js` currency/percentage unformatting. A cancelled submit is
+never posted, and a save with `#redirectionUrl` set (the "Save Changes?" modal) stays native so the `redirect` result
+navigates.
+
+Every JSON answer means the save ran, `success: false` included (fields still missing). Both run the same bookkeeping
+as the reload. HTML answers are classified:
+- `.errorContent` (500/403/404 pages, HTTP 200): error noty, edits kept.
+- Same form with a save button (`input` result, nothing saved): native resubmit.
+- Anything else (login): reload.
+
+`AjaxAwareRedirectResult` clears the action's messages after writing the JSON, because `RedirectMessageInterceptor`
+would otherwise keep them for the next request.
 
 **Files:**
 - `marlo-web/src/main/java/org/cgiar/ccafs/marlo/result/AjaxAwareRedirectResult.java` — custom Struts result type
 - `marlo-web/src/main/webapp/global/js/ajaxSave.js` — client-side AJAX save module
-- `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java` — `getAjaxUpdatedFields()` (empty default)
+- `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java` — `getAjaxUpdatedFields()` (empty default),
+  `isAjaxSaveEnabled()`
+- `marlo-web/src/main/webapp/WEB-INF/global/pages/javascript-constants.ftl` — `ajaxSaveEnabled`
 
 **To add AJAX save to another section:** change its SUCCESS result `type` from `redirectAction` to
-`ajaxAwareRedirect` in the relevant `struts-*.xml`. No other change needed.
+`ajaxAwareRedirect` in the relevant `struts-*.xml`; the client follows automatically. First check the prerequisites in
+`docs/specs/changes/ajax-save-no-reload/design.md` §14:
+- The section loads `autoSave.js`, which provides `validateThisSection()`. Project Partners does not.
+- `showNotificationMessages()` has no section-specific notice that the JSON cannot reproduce. Deliverables have several.
+- The page does not need `actionErrors`, which are not in the payload.
+- The form posts to its own action.
 
-**To revert:** change the `type` attribute back to `redirectAction`.
+**To revert:** change the `type` attribute back to `redirectAction`; `ajaxSaveEnabled` turns false with it.
 
 ## Key References
 - `marlo-web/src/main/resources/struts-projects.xml`

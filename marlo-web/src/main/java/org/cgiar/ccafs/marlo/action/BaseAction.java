@@ -91,6 +91,7 @@ import org.cgiar.ccafs.marlo.data.manager.SrfTargetUnitManager;
 import org.cgiar.ccafs.marlo.data.manager.UserManager;
 import org.cgiar.ccafs.marlo.data.manager.UserRoleManager;
 import org.cgiar.ccafs.marlo.data.model.*;
+import org.cgiar.ccafs.marlo.result.AjaxAwareRedirectResult;
 import org.cgiar.ccafs.marlo.security.APCustomRealm;
 import org.cgiar.ccafs.marlo.security.BaseSecurityContext;
 import org.cgiar.ccafs.marlo.security.Permission;
@@ -137,8 +138,10 @@ import javax.servlet.http.HttpServletRequest;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.opensymphony.xwork2.ActionContext;
+import com.opensymphony.xwork2.ActionInvocation;
 import com.opensymphony.xwork2.ActionSupport;
 import com.opensymphony.xwork2.Preparable;
+import com.opensymphony.xwork2.config.entities.ResultConfig;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -6377,6 +6380,24 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
 
   public boolean isAiccra() {
     return this.getCurrentCrp() != null && this.getCurrentCrp().isAiccra();
+  }
+
+  /**
+   * Whether ajaxSave.js may intercept the save of this section: only when the success result of the current action
+   * answers AJAX requests with JSON (result type ajaxAwareRedirect). Any other section keeps the native submit,
+   * because an AJAX request would follow its redirect and consume the messages RedirectMessageInterceptor keeps for
+   * the reloaded page. Assumes the section form posts to its own action, the [@s.form action=actionName] convention.
+   *
+   * @return true when the success result of the current action is an AjaxAwareRedirectResult
+   */
+  public boolean isAjaxSaveEnabled() {
+    ActionContext context = ActionContext.getContext();
+    ActionInvocation invocation = context != null ? context.getActionInvocation() : null;
+    if (invocation == null || invocation.getProxy() == null || invocation.getProxy().getConfig() == null) {
+      return false;
+    }
+    ResultConfig successResult = invocation.getProxy().getConfig().getResults().get(SUCCESS);
+    return successResult != null && AjaxAwareRedirectResult.class.getName().equals(successResult.getClassName());
   }
 
   /**

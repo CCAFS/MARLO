@@ -200,6 +200,41 @@
   - ai-context doc updated
   - Ready for code review
 
+### CHG-AJAXSAVE-001-T08 — Reload parity: cross-section QA findings [~]
+
+- **Depends on:** T07
+- **Module:** marlo-web
+- **Skills:** `marlo-verify`, `error-handling-patterns`, `marlo-commit`
+- **Files touched:**
+  - `marlo-web/src/main/webapp/global/js/ajaxSave.js` (modified — submit-event interception, response classification, bookkeeping on every JSON answer)
+  - `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java` (modified — `isAjaxSaveEnabled()`)
+  - `marlo-web/src/main/java/org/cgiar/ccafs/marlo/result/AjaxAwareRedirectResult.java` (modified — clear messages after the JSON)
+  - `marlo-web/src/main/webapp/WEB-INF/global/pages/javascript-constants.ftl` (modified — `ajaxSaveEnabled`)
+  - `marlo-web/src/main/webapp/WEB-INF/global/pages/footer.ftl` (modified — cache-bust `?20261204-2`)
+  - `reports/ai-context/save-validation-matrix.md` (modified — activation, interception, prerequisites)
+- **What:** close the gaps found by comparing the AJAX save with the native save on aiccratest and by auditing the page-load and submit handlers:
+  1. `success: false` is a save with missing fields: reload wording + full bookkeeping (FN-003)
+  2. "Save Changes?" modal keeps the native submit so the redirect result navigates (FN-011)
+  3. HTML answers are classified: `input` result → native resubmit; error page → noty, edits kept; other → reload without `#fragment` (FN-004, FN-005, DD-5)
+  4. Submit-event interception, so click handlers, constraint validation, `sanitizeInputs` and currency/percentage unformatting run first, and formatted inputs are restored (FN-010, DD-6)
+  5. Activation only where the success result is `ajaxAwareRedirect` (NF-003, DD-7)
+  6. Messages cleared after the JSON so they are not carried to the next page (FN-002, DD-8)
+- **Tests (browser, local stack):**
+  - Description, missing field: one warning noty with the reload text, field highlighted, sidebar status refreshed, draft cleared, no reload
+  - Description, "Save Changes?" modal: saves and lands on the chosen section
+  - Description, simulated `input` HTML: form resubmitted natively (no GET reload); simulated `.errorContent` HTML: error noty, edits kept
+  - Description, empty justification (when the field is shown): nothing posted
+  - Description, then open Partners: no repeated save message
+  - Partners (`redirectAction`): native POST + reload, saved message and missing fields shown
+- **Results (2026-12-04):**
+  - Every test above passed side by side against a local staging instance, with identical database rows.
+  - The `input` and error-page cases ran as real server responses (invalid date, emoji on a utf8mb3 column), not simulated ones.
+  - Error cases E1–E4 ran on 2026-12-09: empty justification (field injected, since project 102076 does not show it), server rejection, lost session, network loss. The database was unchanged in all four.
+  - Open: display differences D1–D6 in execution.md.
+- **Done when:**
+  - Clean compile, Checkstyle delta 0, hygiene check, cache-bust check, `node --check` green
+  - Browser tests above pass
+
 ---
 
 ## 4. Dependency Graph
@@ -214,6 +249,7 @@ T03 (ajaxSave.js)                               ← parallel with T01/T02
            T05 (pilot XML swap)
               └── T06 (compile gate + checkstyle)
                     └── T07 (manual QA + ai-context)
+                          └── T08 (reload parity: cross-section QA findings)
 ```
 
 T01 and T03 are independent and can run in parallel.
@@ -240,8 +276,8 @@ Covered by T07's QA scenarios:
 
 ### Regression
 
-- Smoke test: Project Partners, Deliverables, Activities (sections NOT on `ajaxAwareRedirect`) to confirm no regression from the `struts.xml` or `header.ftl` changes.
-- Verify autoSave still works (the `ajaxSave.js` must not interfere with `autoSave.js`).
+- Smoke test: Project Partners, Deliverables, Activities (sections NOT on `ajaxAwareRedirect`) to confirm no regression from the `struts.xml` or `footer.ftl` changes: `ajaxSaveEnabled` is false there and the save reloads with its messages (T08).
+- Verify autoSave still works (the `ajaxSave.js` must not interfere with `autoSave.js`; `autoSaveActive` returns to its page-load value after the response).
 
 ### Non-functional
 

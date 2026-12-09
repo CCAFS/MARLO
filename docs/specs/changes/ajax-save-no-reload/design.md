@@ -4,7 +4,7 @@
 **Status:** Draft
 **Owner:** IBD Team
 **Last Updated:** 2026-12-04
-**Implements requirements:** FN-001 through FN-009, NF-001 through NF-004
+**Implements requirements:** FN-001 through FN-011, NF-001 through NF-004
 **Touches modules:** marlo-web
 
 ---
@@ -42,7 +42,9 @@ The design introduces two components — one Java class and one JS module — th
 - **New:** `src/main/webapp/global/js/ajaxSave.js` — client-side AJAX save module
 - **Modified:** `src/main/resources/struts.xml` — register the new result type in `<result-types>`
 - **Modified:** `src/main/resources/struts-projects.xml` — pilot: change Project Description's `type="redirectAction"` to `type="ajaxAwareRedirect"` (Phase 1)
-- **Modified:** `src/main/webapp/WEB-INF/global/pages/header.ftl` — include `ajaxSave.js` after `global.js`
+- **Modified:** `src/main/webapp/WEB-INF/global/pages/footer.ftl` — include `ajaxSave.js` after `global.js`
+- **Modified:** `src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java` — `isAjaxSaveEnabled()`, true when the current action's success result is `AjaxAwareRedirectResult` (DD-7)
+- **Modified:** `src/main/webapp/WEB-INF/global/pages/javascript-constants.ftl` — exposes it as `ajaxSaveEnabled`
 - **Modified (phases 2–4):** remaining `struts-*.xml` files — mechanical `type` swap per section
 
 ### marlo-data / marlo-core / marlo-utils
@@ -101,40 +103,54 @@ Field mapping from the action:
 
 ### ajaxSave.js module
 
-Loaded after `global.js` via `header.ftl`. Activates when it detects the standard Struts save button (`[name="save"]` or `.button-save`).
+Loaded after `global.js` via `footer.ftl`. Activates only when `ajaxSaveEnabled` is true (DD-7) and the page has a `[name="save"]` button.
 
 **Initialization flow:**
 
-1. On `document.ready`, find the form's save button(s)
-2. Attach a click handler that calls `event.preventDefault()` before the native submit
-3. Build `FormData` from `$('form:first')` — handles both text-only and multipart forms
-4. POST via `$.ajax` with `X-Requested-With: XMLHttpRequest` (jQuery sets this by default)
-5. On success: parse JSON, render messages, render errors, sync fields, call `validateThisSection()`
-6. On error: show noty error, re-enable save button
-7. On non-JSON response (session timeout): `window.location.href = loginUrl`
+1. On `document.ready`, return unless `ajaxSaveEnabled` and a save button exist
+2. Capture-phase `submit` listener on `window`: when the submitter is the save button, snapshot value and readonly state of `.currencyInput, .percentageInput` (before `utils.js` strips their format)
+3. Bubble-phase `submit` listener on `window` (DD-6): it runs after every click handler, HTML constraint validation and jQuery `submit` handler. It leaves the native submit alone when the submit was cancelled, has no `SubmitEvent.submitter`, is not from the save button, or `#redirectionUrl` holds a value (FN-011). Otherwise it calls `preventDefault()`
+4. Build `FormData` from the submitted form (plus the submitter's name/value) — handles both text-only and multipart forms
+5. POST via `$.ajax` with `X-Requested-With: XMLHttpRequest` (jQuery sets this by default)
+6. On a JSON answer: restore the snapshot, then apply the response (table below)
+7. On anything else: classify it (DD-5)
 
-**Message rendering** (replaces `showNotificationMessages()` for the AJAX path):
+**Response handling:**
+
+| Response | Meaning | Client action |
+|---|---|---|
+| JSON, `success: true` | Saved | Bookkeeping + success noty |
+| JSON, `success: false` | Saved, fields missing | Bookkeeping + the reload's "correctly saved, fields missing" warning + field highlighting |
+| HTML with `.errorContent` (500/403/404 pages, HTTP 200) | Exception or permission error; part of the save may have run | Error noty, page and edits kept |
+| HTML with the same form action and a save button | `input` result; nothing saved | Native resubmit of the form (`HTMLFormElement.prototype.submit`, hidden `save` input) |
+| Other HTML (login page) | Session timeout | Reload without `#fragment` |
+| Status 0 / other errors | Network or server failure | Error noty, page and edits kept |
+
+Bookkeeping = clear old field errors, `syncUpdatedFields`, `resetDraftState`, concurrency notice, `validateThisSection()`, `setFormHash()` (after the inputs are reformatted), `pushSave()`, and `autoSaveActive` restored to its page-load value.
+
+**Message rendering** (replaces `showNotificationMessages()` for the AJAX path; `global.js` keeps that function and `notifyErrorMessage()` inside its ready closure, and the top alert bar would be out of view at the save button):
 
 | Message format | Display |
 |---|---|
-| `"message:..."` | Green success noty (same as current `showNotificationMessages()` success branch) |
+| `"message:..."` | Green success noty (same text as the `showNotificationMessages()` success branch, rendered as HTML like the reload) |
 | `"draft:..."` | Blue info noty (same as current draft branch) |
-| Other strings with errors present | Orange warning noty: "saved with warnings" |
-| `success: false` | Red error noty with error summary |
+| Other strings on `success: true` | Orange warning noty |
+| `success: false` | One orange warning noty with the reload's text; the `"field: text"` messages are shown as field highlights, not as notifications |
 
 **Field error rendering:**
 
-1. Clear all previous `.fieldError` markers and error `<span>` elements
-2. For each entry in `errors`: find the input by `name` attribute, add `.fieldError` class to its container, inject error `<span>` after the input
+1. Clear all previous AJAX `.fieldError` markers (tracked with `data-ajax-field-error`)
+2. For each entry in `errors` (and flattened `fieldErrors`): parse the `list-` / `add-` / `input-` prefix, find the target (`div[listname]`, `label[for]`, or the input/textarea/select by `name`), add `.fieldError` and the message as `title`
 3. Scroll to the first error if not in viewport
 
 **Save button state:**
 
 | Phase | Button state |
 |---|---|
-| Click | `turnSavingStateOn(button)` — existing function in `global.js:699` |
-| AJAX success | `turnSavingStateOff(button)` — existing function in `global.js:705` |
-| AJAX error | `turnSavingStateOff(button)` + error noty |
+| Click | `turnSavingStateOn(button)` — existing function in `global.js:699` (the `global.js` click handler also shows `.container_page_load` and clears `autoSaveActive`) |
+| AJAX success | `turnSavingStateOff(button)` — existing function in `global.js:705`, overlay hidden |
+| AJAX error | `turnSavingStateOff(button)` + error noty, overlay hidden |
+| Resubmit or reload | Saving state kept until the next page arrives |
 
 ### No changes to FTL macros
 
@@ -170,7 +186,7 @@ Request → Interceptor Stack → prepare() → ParametersInterceptor → valida
 
 Unchanged. The same interceptors (`EditProjectInterceptor`, `AccessibleStageInterceptor`, etc.) run on the AJAX POST. A user without edit rights receives the same `NOT_AUTHORIZED` result.
 
-For AJAX requests that hit a non-200 result (401, 403, 404), the `AjaxAwareRedirectResult` returns a JSON error body with the appropriate status code, and `ajaxSave.js` handles it (redirect to login for 401, show error for others).
+`AjaxAwareRedirectResult` only runs for the success result. A permission or exception outcome goes through the global results (`401`, `403`, `404`, `unhandledException` → `500.ftl`), which render HTML with HTTP 200 (neither `ErrorStatusLogInterceptor` nor `UnhandledExceptionAction` sets the status). `ajaxSave.js` classifies that HTML (DD-5): `.errorContent` pages → error noty with the edits kept; the login page → reload.
 
 ---
 
@@ -227,7 +243,18 @@ The AJAX save eliminates the full `prepare()` + FTL render cycle on the response
 
 ### Rollback path
 
-For any section: change `type="ajaxAwareRedirect"` back to `type="redirectAction"` in the Struts XML. No code changes needed. The `ajaxSave.js` module detects the form submission succeeded (the native POST navigates away) and does nothing.
+For any section: change `type="ajaxAwareRedirect"` back to `type="redirectAction"` in the Struts XML. No code changes needed: `BaseAction.isAjaxSaveEnabled()` reads the result type, so `ajaxSaveEnabled` turns false for that section and `ajaxSave.js` does not intercept its save.
+
+### Prerequisites before a section joins (Phase 2+)
+
+Changing the result type is the only switch, but a section is ready only when the reload behaviour it relies on is covered:
+
+| Check | Why |
+|---|---|
+| `autoSave.js` is in the section's `customJS` | `validateThisSection()` lives there; without it the sidebar status is not refreshed after the save (Project Partners does not load it) |
+| No section-specific notice in `showNotificationMessages()` | Deliverables add cluster-submitted, remaining-trainees and `alertAdminForChangingStatusWithTrainess()` notices that need server data the JSON does not carry |
+| Action errors are not needed on the page | `actionErrors` are not in the payload |
+| Currency / percentage inputs, page submit handlers | Covered generically by FN-010; verify once per section in the browser |
 
 ### Migration
 
@@ -263,18 +290,38 @@ None — no database changes, no data migration.
 
 **Rationale:** These keys match the `name` attributes on the form inputs, which are the same names that `forms.ftl` macros use in `[@s.fielderror fieldName="..."]`. The client-side error renderer can use `$('[name="' + key + '"]')` to find the target input.
 
-### DD-5: Session timeout detection via content-type sniffing
+### DD-5: Classify HTML answers instead of always reloading
 
-**Decision:** `ajaxSave.js` detects session timeout by checking the response `Content-Type`. If it's not `application/json`, the response is assumed to be the HTML login page, and the user is redirected.
+**Decision:** An HTML answer (HTTP 200, `text/html`) is parsed with `DOMParser` (inert: no scripts run) and classified: `.errorContent` → error page; a form with the same `action` that contains a save button → `input` result; anything else → login page (session timeout) → reload without `#fragment`.
 
-**Rationale:** When the session expires, Shiro/Struts redirects to the login page. The AJAX call follows this redirect transparently (browsers follow 302s on XHR), receiving the login HTML as the response body. Checking `Content-Type` is simpler and more reliable than parsing the response body.
+**Rationale:** The first version reloaded on any HTML, which is right for the login page but loses the user's edits for the `input` result and hides an exception page behind a silent reload. The HTTP status cannot tell these apart: every one of them is served with 200. The `input` result saved nothing, so resubmitting it natively is safe and shows the server-rendered errors exactly as the reload flow did. An error page may follow a partial save, so it is never resubmitted.
+
+**Alternative rejected:** Writing the HTML into the current document (`document.write`): it re-runs every script on top of the live page (Pusher connection, autosave timers).
+
+### DD-6: Intercept the form submit, not the button click
+
+**Decision:** `ajaxSave.js` listens to `submit` on `window`, bubble phase, and posts only when the submit was not cancelled and its `SubmitEvent.submitter` is the save button.
+
+**Rationale:** The first version handled the button click with `preventDefault()` + `stopImmediatePropagation()`. That skipped what a native submit runs: the justification check of the `global.js` click handler (it posted even when that handler cancelled), the click handlers bound later, HTML constraint validation, `sanitizeInputs` (it strips the non-BMP characters a utf8 column rejects) and the `utils.js` currency/percentage unformatting. A `window` bubble listener runs after all of them, including jQuery handlers bound later, because jQuery dispatches through one native listener per element. Browsers without `SubmitEvent.submitter` (Safari < 15.4) keep the native submit.
+
+### DD-7: Activation derived from the result type
+
+**Decision:** `BaseAction.isAjaxSaveEnabled()` returns true when the current action's `success` `ResultConfig` class is `AjaxAwareRedirectResult`; `javascript-constants.ftl` exposes it as `ajaxSaveEnabled`.
+
+**Rationale:** `ajaxSave.js` is loaded on every page. Without a gate it intercepted every section. On a `redirectAction` section the XHR followed the 302, and that GET consumed the messages `RedirectMessageInterceptor` kept in the session. The reload that followed showed no saved message and no missing fields. Deriving the flag from the result type keeps the XML attribute as the single switch (NF-003, NF-004). It assumes the section form posts to its own action (`[@s.form action=actionName]`).
+
+### DD-8: Clear the messages after writing the JSON
+
+**Decision:** `AjaxAwareRedirectResult` calls `clearErrorsAndMessages()` once the JSON is written.
+
+**Rationale:** `RedirectMessageInterceptor.after()` stores messages for any `ServletActionRedirectResult`, and `AjaxAwareRedirectResult` extends it. Without the clear, the JSON's messages stayed in the session until the next request through that interceptor, which can be the next page the user opens (shown again there, out of context).
 
 ---
 
 ## 16. Premise Ledger
 
-**Verified: 7 | UNVERIFIED: 1**
-**UNVERIFIED split: High: 0, Low: 1**
+**Verified: 15 | UNVERIFIED: 0**
+**UNVERIFIED split: High: 0, Low: 0**
 **Blast-radius triggers: `live-path` (save button → result type → response), `shared-state` (289 XML mappings share the result type), `consumer` (ajaxSave.js consumes the JSON schema)**
 
 | # | Claim | Class | Citation (as run) | Verified at | If false | Settled by |
@@ -288,7 +335,12 @@ None — no database changes, no data migration.
 | P-7 | `autoSave.js` successfully POSTs via `$.ajax` and handles JSON responses | `existence` | `codegraph_explore`: `autoSave.js:33-86` — `$.ajax({dataType: 'json', method: 'POST', url: baseURL + '/autosaveWriter.do', ...})` | `feab710698` | jQuery AJAX infrastructure assumption changes (Low) | — |
 | P-8 | `save()` on BaseAction returns `SUCCESS`; some actions also return `REDIRECT` for URL-based redirect | `live-path` | `BaseAction.java:8722-8724`: `public String save() { return SUCCESS; }`; `ProjectDescriptionAction.java:1390`: `return SUCCESS;`, `ProjectDescriptionAction.java:1397`: `return REDIRECT;` | `feab710698` | AjaxAwareRedirectResult must handle both result codes (Low) | — |
 | P-9 | The `marlo-default` package's `<result-types>` currently only defines `freemarker` | `location` | `struts.xml:43-47`: `<result-types><result-type name="freemarker" ... /></result-types>` | `feab710698` | Registration of the new result type may conflict (Low) | — |
-| P-10 | jQuery is globally available on all MARLO pages via `header.ftl` | `existence` | UNVERIFIED — confirm at source before relying on it | — | DD-3 and the entire JS module design change (Low) | T01 implementer confirms during pilot |
+| P-10 | jQuery is globally available on all MARLO pages via `header.ftl` | `existence` | `header.ftl:4`: `globalLibs` includes `jquery`, `noty` (execution.md pre-flight) | `68e585f815` | DD-3 and the entire JS module design change (Low) | — |
+| P-11 | `RedirectMessageInterceptor` stores messages for any `ServletActionRedirectResult`, subclasses included | `live-path` | `RedirectMessageInterceptor.java` `after()`: `result instanceof ServletRedirectResult \|\| result instanceof ServletActionRedirectResult` → `session.put(...)`; `before()` removes and re-adds them | `ce24ab6eee` | DD-7 and DD-8 are unneeded (Low) | — |
+| P-12 | The 500, 403 and 404 pages share `.errorContent`; the 401 page is the login form | `location` | `WEB-INF/global/pages/error/{500,403,404}.ftl`: `<div class="borderBox errorContent">`; `401.ftl` includes `loginForm.ftl` | `ce24ab6eee` | DD-5 misclassifies an error page as a session timeout and reloads (Low) | — |
+| P-13 | Project Description's `input` result renders the same section FTL | `location` | `struts-projects.xml:406`: `<result name="input">/WEB-INF/crp/views/projects/projectDescription.ftl` | `ce24ab6eee` | The resubmit branch of DD-5 never fires on the pilot (Low) | — |
+| P-14 | The native submit runs `sanitizeInputs` and the currency/percentage unformatting as jQuery `submit` handlers | `live-path` | `global.js:31` `$('form').on('submit', … sanitizeInputs())`; `utils.js:66-71` and `utils.js:93-98` `$("form").submit(…)` set readonly + strip the format | `ce24ab6eee` | DD-6 snapshot/restore is unneeded (Low) | — |
+| P-15 | The error and permission outcomes are served with HTTP 200 | `live-path` | `struts.xml:595-632` global results; `ErrorStatusLogInterceptor` and `UnhandledExceptionAction` only log the code, no `setStatus` | `ce24ab6eee` | DD-5 could branch on the status code instead (Low) | — |
 
 ---
 
@@ -299,6 +351,10 @@ None — no database changes, no data migration.
 | R-1 | A section's `save()` returns a non-standard result code the custom result doesn't handle | Low | Medium | P-8 identifies `REDIRECT` as the known alternative; the result type delegates unknown codes to the parent class |
 | R-2 | Some sections' save logic populates `actionMessages` with HTML that breaks JSON serialization | Low | Low | Messages are i18n strings; HTML content in messages is already escaped by Struts |
 | R-3 | A browser extension or corporate proxy strips `X-Requested-With` header | Low | Low | Graceful degradation: native POST fires as fallback |
+| R-4 | After a save that completes the last missing section, the project Submit button stays hidden until a reload: `validateThisSection()` only hides it | Medium | Low | The menu's Check button (`projectSubmit.js`) still reveals it in place; revisit if users miss it |
+| R-5 | The `concurrency` flag reads session key `concurrenceMessage`, which no Java code sets | High | Low | FN-009 is inert today, as the field was before; decide in Phase 2 whether to wire it |
+| R-6 | `ajaxSave.js` strings are hardcoded English, like the ones in `global.js` | High | Low | i18n debt shared with `global.js`; move both to i18n keys in a later change |
+| R-7 | A section form that posts to another action would get its flag from the rendering action (DD-7) | Low | Medium | Convention `[@s.form action=actionName]`; check per section before it joins |
 
 ---
 

@@ -52,7 +52,11 @@ public class AjaxAwareRedirectResult extends ServletActionRedirectResult {
       super.execute(invocation);
       return;
     }
-    this.writeJson(invocation, (BaseAction) action);
+    BaseAction baseAction = (BaseAction) action;
+    this.writeJson(invocation, baseAction);
+    // The JSON already delivered the messages and no redirect follows. RedirectMessageInterceptor sees a
+    // ServletActionRedirectResult and would otherwise keep them in the session for the next page the user opens
+    baseAction.clearErrorsAndMessages();
   }
 
   private Map<String, Object> buildPayload(ActionInvocation invocation, BaseAction action) {

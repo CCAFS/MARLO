@@ -86,11 +86,18 @@ The system SHALL return a JSON response when the Struts action detects an AJAX r
 
 ##### Scenario: Validation failure response
 
-- GIVEN the save triggered validation errors (e.g., required field empty)
+- GIVEN the save ran with required fields still missing (MARLO saves the section anyway and lists them in `invalidFields`; JSON is only returned from the success result, so every JSON answer means the save already ran)
 - WHEN the JSON response is returned
 - THEN `success` is `false`
 - AND `errors` contains the field paths and their error messages
 - AND the HTTP status code is 200 (not 4xx — Struts validation is application-level, not protocol-level)
+
+##### Scenario: Messages are not carried to the next page
+
+- GIVEN an AJAX save answered with JSON
+- WHEN the user opens another page afterwards
+- THEN that page does not show the save messages again
+- BUT `RedirectMessageInterceptor` must NOT keep them in the session (it stores messages for any `ServletActionRedirectResult`, and no redirect follows the JSON)
 
 #### CHG-AJAXSAVE-001-FN-003 — Client-Side Message Rendering
 
@@ -107,13 +114,13 @@ The system SHALL display save results as in-page notifications without reloading
 
 ##### Scenario: Validation error display
 
-- GIVEN a validation failure AJAX save response with field-level errors
+- GIVEN an AJAX save response with `success: false` (saved, fields still missing)
 - WHEN the response is processed
-- THEN each errored field is highlighted using the existing `fieldError` CSS class
-- AND the error message text appears next to the field (same DOM position as server-rendered `@s.fielderror`)
+- THEN each errored field is highlighted using the existing `fieldError` CSS class, with the message as its `title`
 - AND the page scrolls to the first error if it is not in the viewport
-- AND a summary error notification appears via `noty`
-- BUT it must NOT leave stale error indicators from a previous save attempt
+- AND one warning notification appears with the reload's wording: "The Information was correctly saved. Please keep in mind that the highlighted fields are missing or incorrect."
+- AND the post-save bookkeeping of FN-006, FN-007 and FN-008 runs, exactly as for `success: true`
+- BUT it must NOT say or imply that the save failed, show one notification per field, or leave stale error indicators from a previous save attempt
 
 #### CHG-AJAXSAVE-001-FN-004 — Graceful Degradation
 
@@ -137,6 +144,20 @@ The system SHALL fall back to the native form POST + `redirectAction` (HTTP 302)
 - AND the form data is NOT lost (the page remains as-is)
 - BUT it must NOT silently fail — the user MUST know the save did not persist
 
+##### Scenario: Input result (conversion or validation errors)
+
+- GIVEN the action answered with its `input` result (HTML of the same section form; nothing was saved)
+- WHEN the response is processed
+- THEN the form is submitted natively with the same values, so the server renders the errors with the user's values as the reload flow did
+- BUT it must NOT reload the page with a GET and lose the user's edits
+
+##### Scenario: Server error page
+
+- GIVEN the save hit an exception or a permission error (the 500, 403 and 404 pages, served with HTTP 200)
+- WHEN the response is processed
+- THEN an error notification appears and the page keeps the user's edits
+- BUT it must NOT resubmit the form (part of the save may already have run) or reload the page
+
 #### CHG-AJAXSAVE-001-FN-005 — Session Timeout Handling
 
 The system SHALL detect when a session has expired during an AJAX save and redirect the user to the login page.
@@ -145,8 +166,8 @@ The system SHALL detect when a session has expired during an AJAX save and redir
 
 - GIVEN the user's session has expired (timed out or logged out in another tab)
 - WHEN the AJAX save response arrives
-- THEN the system detects a non-JSON response (the HTML login page) or a 302 redirect to login
-- AND the user is redirected to the login page
+- THEN the system detects an HTML response that is neither an error page nor the section form (FN-004)
+- AND the page is requested again (without its `#fragment`, which would only scroll), so the server redirects to login
 - BUT it must NOT show a garbled notification with HTML content
 
 #### CHG-AJAXSAVE-001-FN-006 — Server-Updated Field Sync
@@ -163,7 +184,7 @@ The system SHALL update the DOM with server-modified field values after a succes
 
 #### CHG-AJAXSAVE-001-FN-007 — Section Validation Status Update
 
-The system SHALL trigger the existing section validation check (`validateThisSection()` from `autoSave.js`) after a successful AJAX save to update the sidebar completion indicators.
+The system SHALL trigger the existing section validation check (`validateThisSection()` from `autoSave.js`) after every AJAX save answered with JSON (`success` true or false, both are saved) to update the sidebar completion indicators.
 
 ##### Scenario: Section status after save
 
@@ -196,6 +217,30 @@ The system SHALL report concurrent-edit state in the AJAX response so the concur
 - AND the concurrency warning message is displayed in-page
 - BUT it must NOT silently overwrite the other user's changes without notification
 
+#### CHG-AJAXSAVE-001-FN-010 — Submit Pipeline Parity
+
+The system SHALL post the AJAX save only from the form's `submit` event, after every handler a native submit runs, and SHALL give the page back the state those handlers changed when the page stays.
+
+##### Scenario: Handlers that run before a native submit
+
+- GIVEN the save button is clicked
+- WHEN the browser submits the form
+- THEN the save click handlers (justification check), HTML constraint validation and the `submit` handlers (`global.js` `sanitizeInputs`, the `utils.js` currency and percentage unformatting, page handlers) run first, as for a native submit
+- AND the AJAX POST carries the values they produced
+- AND after the response the currency and percentage inputs get back their formatted values and their readonly state
+- BUT it must NOT post when any of those handlers cancelled the submit, nor stop other click handlers of the save button
+
+#### CHG-AJAXSAVE-001-FN-011 — Save and Navigate ("Save Changes?" modal)
+
+The system SHALL keep the native submit when the save carries a redirection URL.
+
+##### Scenario: User accepts saving before leaving the section
+
+- GIVEN the "Save Changes?" modal is open and `changes.js` `acceptChanges()` sets `#redirectionUrl`
+- WHEN the save button is triggered
+- THEN the form is submitted natively and the `redirect` result takes the user to the chosen section
+- BUT it must NOT answer with JSON and leave the user on the current section
+
 ### Non-Functional Requirements
 
 #### CHG-AJAXSAVE-001-NF-001 — Save Latency
@@ -218,6 +263,13 @@ The same interceptor stack, `validate()` method, Validator class, and manager sa
 #### CHG-AJAXSAVE-001-NF-003 — Incremental Rollout
 
 The system MUST support incremental activation per section. Each Struts action mapping can independently use the new result type or retain the existing `redirectAction`.
+
+##### Scenario: Section still on redirectAction
+
+- GIVEN a section whose success result is `redirectAction` (for example Project Partners)
+- WHEN the user saves it with JavaScript enabled
+- THEN the native POST, 302 and reload run exactly as before this change, showing the saved message and the missing fields
+- BUT `ajaxSave.js` must NOT intercept it: an XHR would follow the 302 and consume the messages `RedirectMessageInterceptor` keeps for the reloaded page. Activation reads `BaseAction.isAjaxSaveEnabled()`, which is derived from the result type itself
 
 #### CHG-AJAXSAVE-001-NF-004 — Trivial Revert
 
@@ -258,15 +310,18 @@ Acceptance criteria are embedded as scenarios in each requirement above. Summary
 |---|---|
 | FN-001 | AJAX POST fires, no navigation, scroll preserved, accordions preserved, pipeline not bypassed |
 | FN-002 | JSON contains success/messages/errors/updatedFields; validation failures return in JSON |
-| FN-003 | Success noty, error noty with field highlighting, scroll to first error, stale indicators cleared |
-| FN-004 | JS disabled → native POST works exactly as today; network failure → user notified, data not lost |
+| FN-002 | Messages not shown again on the next page |
+| FN-003 | Success noty; `success: false` → the reload's "correctly saved, fields missing" warning + field highlighting + full bookkeeping, scroll to first error, stale indicators cleared |
+| FN-004 | JS disabled → native POST works exactly as today; network failure → user notified, data not lost; input result → native resubmit; error page → error noty, edits kept |
 | FN-005 | Expired session → redirect to login, no garbled HTML |
 | FN-006 | modifiedBy and timestamp update in DOM; user-editing fields not overwritten |
 | FN-007 | validateThisSection() fires after save, sidebar updates |
 | FN-008 | Draft file deleted server-side, draft flag reset client-side |
 | FN-009 | Concurrency flag in response, warning displayed |
+| FN-010 | Click and submit handlers run before the AJAX POST; cancelled submits are not posted; formatted inputs restored |
+| FN-011 | "Save Changes?" modal saves and navigates to the chosen section |
 | NF-002 | DB state identical between AJAX and native save for same input |
-| NF-003 | Each section independently activatable |
+| NF-003 | Each section independently activatable; sections on `redirectAction` are not intercepted |
 | NF-004 | Revert = one XML attribute change |
 
 ---
@@ -282,6 +337,7 @@ Acceptance criteria are embedded as scenarios in each requirement above. Summary
 | **Session timeout** — AJAX gets HTML login page, shows garbled notification | Manual test with expired session | No — human check at HITL pause |
 | **State sync** — server-updated fields not reflected in DOM | Manual verification of modifiedBy/timestamp after save | No — human check at HITL pause |
 | **Concurrent edit** — silent overwrite without notification | Manual test with two browsers editing same section | No — human check at HITL pause |
+| **Lost reload logic** — a click/submit handler, post-save notice or bookkeeping step of the native path is skipped, or a section still on `redirectAction` is intercepted | Audit of the submit and page-load handlers (FN-010) + browser test on the pilot and on one `redirectAction` section (T08) | No — human check at HITL pause |
 
 **Accepted risk:** The manual gate defect classes (graceful degradation, session timeout, state sync, concurrent edit) have no automated check. They are covered by manual testing at each phase's HITL pause. This is acceptable because: (a) these edge cases are deterministic and testable, not probabilistic, (b) the pilot phase catches them before broad rollout, (c) the trivial revert (NF-004) is the safety net.
 

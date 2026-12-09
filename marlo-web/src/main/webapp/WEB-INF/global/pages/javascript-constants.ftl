@@ -24,6 +24,8 @@
   var canEdit = ${canEdit?string};
   var draft = ${draft?string};
   var autoSaveActive =  ${(((autoSaveActive)!true) && ((currentUser.autoSave)!false) && editable)?string};
+  [#-- The AJAX save script intercepts the save only where the success result is ajaxAwareRedirect (BaseAction) --]
+  var ajaxSaveEnabled = ${((action.ajaxSaveEnabled)!false)?string};
   var currentCrpID=${(crpID)!'-1'};
   var currentCrpSession='${(crpSession)!'-1'}';
   var currentCycleYear = ${(currentCycleYear)!1999};
