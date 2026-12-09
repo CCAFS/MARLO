@@ -372,7 +372,7 @@ Net negative cost, which is unusual for a fix:
   `loginForm.ftl` yields a page with no `required` **and** no client guard — that is, a form that lets an
   unaccepted local login through. The two files must ship together, and NF-001 is what makes that true for
   returning browsers.
-- Rollback is a revert; see `task.md`.
+- Rollback is a revert; see `tasks.md`.
 
 ## 15. Decision Records
 
@@ -456,4 +456,4 @@ Net negative cost, which is unusual for a fix:
   non-accepted row is supposed to produce. A read-only report is offered if PMU wants the number.
 - **Risk: no automated test covers step 3's rendering.** The origin spec recorded the same gap, and MARLO's
   test baseline (3 JUnit files, all runs `-DskipTests`) does not change here. *Mitigation:* the verification
-  in `task.md` is explicit, scripted and manual, and states what a green build does **not** prove.
+  in `tasks.md` is explicit, scripted and manual, and states what a green build does **not** prove.

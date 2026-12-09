@@ -236,14 +236,18 @@
 
     /* ---- Zoom state ---- */
 
-    var weeks = 8;
+    /* A phone has about 310px of track: at 8 weeks that is 5-6px a day and
+       every activity name is cut to a few letters (A2-2767). Two weeks gives
+       about 22px a day. Only the default changes; a zoom the user picked is
+       stored and still wins below. */
+    var weeks = window.matchMedia && window.matchMedia('(max-width: 767px)').matches ? 2 : 8;
     try {
       var stored = parseInt(window.localStorage.getItem(STORAGE_KEY), 10);
       if (ZOOMS.indexOf(stored) !== -1) {
         weeks = stored;
       }
     } catch (e) {
-      // Private mode or blocked storage: keep the 8-week default.
+      // Private mode or blocked storage: keep the default above.
     }
 
     var zoomButtons = card.querySelectorAll('[data-weeks]');
@@ -457,6 +461,27 @@
         tag.textContent = card.getAttribute('data-label-today') || '';
         tag.style.left = todayOffset + 'px';
         axis.appendChild(tag);
+        hideTicksUnder(tag);
+      }
+    }
+
+    /* The badge is centred on today and a tick label starts just right of its
+       gridline, so whenever today falls near a month or week start the two
+       labels overprint (A2-2767). The badge carries the more useful date, so
+       any tick it touches steps aside. Measured after layout, never estimated:
+       label widths depend on the font and the translated message, and which
+       tick collides depends on the date and the zoom. */
+    function hideTicksUnder(tag) {
+      var tagBox = tag.getBoundingClientRect();
+      if (!tagBox.width) {
+        return;
+      }
+      var ticks = axis.querySelectorAll('.scheduleCard__tick');
+      for (var t = 0; t < ticks.length; t++) {
+        var box = ticks[t].getBoundingClientRect();
+        if (box.right + 4 > tagBox.left && box.left - 4 < tagBox.right) {
+          ticks[t].className += ' scheduleCard__tick--hidden';
+        }
       }
     }
 

@@ -26,6 +26,7 @@ Operational routing catalog for MARLO internal flows using Struts Actions (`.do`
 | Admin | `admin` / `/admin` | `{crp}/marloInstitutions` | `PartnerRequestAction` | `i18nFile`, `requireUser`, `crpAdminStack` (no `superAdminValidation`) | `input`: `/WEB-INF/crp/views/admin/marloInstitutions.ftl` (admin shell over `global/views/partnerRequests/reviewBody.ftl`); refusal: global `403` result |
 | Admin | `admin` / `/admin` | `{crp}/addPartner` (method `addPartner`) | `PartnerRequestAction` | `i18nFile`, `requireUser`, `crpAdminStack` | `success`: redirect `${crpSession}/marloInstitutions` (`edit=true`, `phaseID`); `input`: the admin shell |
 | Partner request decisions (JSON) | `json` / `/` | `rejectPartnerRequest`, `editPartnerRequest`, `acceptOfficesRequest`, `rejectOfficesRequest` | `RejectPartnerRequestAction`, `EditPartnerRequestAction`, `PartnerRequestAction` (`addCountryOffices`, `rejectCountryOffices`) | `logErrorStatus`, `requireUser`, `validPhase`, **`partnerRequestReviewer`**, `defaultStack`, `SecurityControl` | JSON `{success, outcome, outcomes}` |
+| Home (OTP sign-in, JSON) | `homeOtp` / `/` (extends `marlo-default,json-default`) | `otpRequestCode`, `otpVerifyCode` (POST only) | `OtpRequestCodeAction`, `OtpVerifyCodeAction` | `otpUnloggedStack` | `json` |
 | Data (public) | `data` / `/data` | `homepageBannerImage` | `DownloadHomepageBannerImageAction` | none (public stream) | `stream` result, dynamic `contentType` |
 
 ## Interceptor Stack Pointers

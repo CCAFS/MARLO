@@ -522,6 +522,11 @@ div#impactGraphic-fullscreen {
     color: var(--marlo-text-muted);
   }
 
+  /* Set by schedule.js on a tick the Today badge would overprint. */
+  .scheduleCard__tick--hidden {
+    visibility: hidden;
+  }
+
   .scheduleCard__todayTag {
     position: absolute;
     top: 6px;

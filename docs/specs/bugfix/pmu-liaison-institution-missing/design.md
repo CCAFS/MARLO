@@ -260,5 +260,5 @@ adding the guard inline would have made an existing Checkstyle violation worse; 
    Every module opened for the first time in a fresh Global Unit is exposed.
 5. **Two sources of truth for the same record**: the `crp_cu` id and the `acronym = "PMU"` convention. Nothing keeps
    them consistent, and five consumers use the convention while only this screen uses the id.
-6. **No automated test.** Verification was manual against a live environment (see `task.md` §5). The screen has no
+6. **No automated test.** Verification was manual against a live environment (see `tasks.md` §5). The screen has no
    existing test harness, and building one was out of proportion to the fix.

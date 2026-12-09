@@ -371,7 +371,7 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
   The owner chose the single-branch route instead. Consequence, recorded so nobody rediscovers it in
   production triage: **the deadlock, the `agree_terms` revocation and the `.attr()` defect are live on
   `staging` today and will stay live there until the Cognito feature merges.** The evidence that they are
-  live on `staging` is in `task.md` §0; it was verified, not assumed, and is kept for whoever decides the
+  live on `staging` is in `tasks.md` §0; it was verified, not assumed, and is kept for whoever decides the
   release order.
 - 2026-11-23 — **Q1 reopened and reversed by A2-2744: the gated controls ARE disabled while the box is clear.**
   The product owner asked for Alternative B: "Log in", "Send code" and both "Sign in with CGIAR" controls look

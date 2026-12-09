@@ -79,6 +79,8 @@ public class OutcomesContributionsSummaryAction extends BaseSummariesAction impl
   private long startTime;
   private HashMap<Long, String> targetUnitList;
   private Set<ProjectMilestone> projectMilestones = new HashSet<ProjectMilestone>();
+  private HashMap<Long, String> projectLeaderCache = new HashMap<>();
+  private HashMap<Long, String> projectPpaCache = new HashMap<>();
   // Managers
   private final SrfTargetUnitManager srfTargetUnitManager;
   private final ResourceManager resourceManager;
@@ -302,33 +304,30 @@ public class OutcomesContributionsSummaryAction extends BaseSummariesAction impl
       String projectId = "", title = "", flagship = "", outcome = "", projectUrl = "", milestone = "",
         expectedUnit = "", narrativeTarget = "", outcomeIndicator = null, achievedTarget = "", startDate = "",
         endDate = "", projectSummary = "", milestoneTargetValue = "", milestoneExpectedValue = "",
-        achievedValueString = "", ppa = "", institutionLeader = null;;;
+        achievedValueString = "";
       Double expectedValue = new Double(0);
       Long phaseID = null;
-      projectId = projectMilestone.getProjectOutcome().getProject().getId().toString();
+      Project milestoneProject = projectMilestone.getProjectOutcome().getProject();
+      projectId = milestoneProject.getId().toString();
       BigDecimal outcomeExpectedValue = new BigDecimal(0);
       Double achievedValue = new Double(0);
       if (projectMilestone.isActive()
-        && projectMilestone.getProjectOutcome().getProject().getProjecInfoPhase(this.getSelectedPhase())
-          .getSummary() != null
-        && !projectMilestone.getProjectOutcome().getProject().getProjecInfoPhase(this.getSelectedPhase()).getSummary()
-          .isEmpty()) {
-        projectSummary =
-          projectMilestone.getProjectOutcome().getProject().getProjecInfoPhase(this.getSelectedPhase()).getSummary();
+        && milestoneProject.getProjecInfoPhase(this.getSelectedPhase()) != null
+        && milestoneProject.getProjecInfoPhase(this.getSelectedPhase()).getSummary() != null
+        && !milestoneProject.getProjecInfoPhase(this.getSelectedPhase()).getSummary().isEmpty()) {
+        projectSummary = milestoneProject.getProjecInfoPhase(this.getSelectedPhase()).getSummary();
       } else {
         projectSummary = "";
       }
       if (projectMilestone.isActive()
-        && projectMilestone.getProjectOutcome().getProject().getProjecInfoPhase(this.getSelectedPhase()) != null) {
-        title =
-          projectMilestone.getProjectOutcome().getProject().getProjecInfoPhase(this.getSelectedPhase()).getTitle();
-        phaseID = projectMilestone.getProjectOutcome().getProject().getProjectInfo().getPhase().getId();
-        if (projectMilestone.getProjectOutcome().getProject().getProjectInfo().getStartDate() != null) {
-          startDate =
-            formatter.format(projectMilestone.getProjectOutcome().getProject().getProjectInfo().getStartDate());
+        && milestoneProject.getProjecInfoPhase(this.getSelectedPhase()) != null) {
+        title = milestoneProject.getProjecInfoPhase(this.getSelectedPhase()).getTitle();
+        phaseID = milestoneProject.getProjectInfo().getPhase().getId();
+        if (milestoneProject.getProjectInfo().getStartDate() != null) {
+          startDate = formatter.format(milestoneProject.getProjectInfo().getStartDate());
         }
-        if (projectMilestone.getProjectOutcome().getProject().getProjectInfo().getEndDate() != null) {
-          endDate = formatter.format(projectMilestone.getProjectOutcome().getProject().getProjectInfo().getEndDate());
+        if (milestoneProject.getProjectInfo().getEndDate() != null) {
+          endDate = formatter.format(milestoneProject.getProjectInfo().getEndDate());
         }
       }
       flagship = projectMilestone.getProjectOutcome().getCrpProgramOutcome().getCrpProgram().getAcronym();
@@ -338,47 +337,13 @@ public class OutcomesContributionsSummaryAction extends BaseSummariesAction impl
         && !projectMilestone.getProjectOutcome().getCrpProgramOutcome().getIndicator().isEmpty()) {
         outcomeIndicator = projectMilestone.getProjectOutcome().getCrpProgramOutcome().getIndicator();
       }
-      projectUrl = "C" + projectMilestone.getProjectOutcome().getProject().getId().toString();
+      projectUrl = "C" + milestoneProject.getId().toString();
       milestone = projectMilestone.getCrpMilestone().getComposedName();
 
-      // Institution leader
-      if (projectMilestone.getProjectOutcome().getProject().getLeaderPersonDB(this.getSelectedPhase()) != null) {
-        ProjectPartnerPerson projectLeader =
-          projectMilestone.getProjectOutcome().getProject().getLeaderPersonDB(this.getSelectedPhase());
-        if (projectLeader != null) {
-          institutionLeader = projectLeader.getProjectPartner().getInstitution().getComposedName();
-        }
-      }
-
-      // Get PPA Partners
-      List<ProjectPartner> listPPA = new ArrayList<>();
-      List<ProjectPartner> tempPartners = new ArrayList<>();
-      if (projectMilestone.isActive() && projectMilestone.getProjectOutcome().getProject() != null
-        && projectMilestone.getProjectOutcome().getProject() != null) {
-        tempPartners = new ArrayList<>(projectMilestone.getProjectOutcome().getProject().getProjectPartners().stream()
-          .filter(c -> c.isActive() && c.getPhase().getId().equals(this.getSelectedPhase().getId()))
-          .collect(Collectors.toList()));
-
-        for (ProjectPartner partner : tempPartners) {
-          if (partner.getInstitution().isPPA(this.getLoggedCrp().getId(), this.getSelectedPhase())) {
-            listPPA.add(partner);
-          }
-        }
-
-        String t = "";
-        for (ProjectPartner projectPartner : listPPA) {
-          if (!t.equals(projectPartner.getComposedName())) {
-            t = projectPartner.getComposedName();
-            if (ppa.isEmpty()) {
-              ppa += projectPartner.getComposedName();
-            } else {
-              ppa += ", " + projectPartner.getComposedName();
-            }
-
-          } else {
-            t = projectPartner.getComposedName();
-          }
-        }
+      String institutionLeader = projectLeaderCache.get(milestoneProject.getId());
+      String ppa = projectPpaCache.get(milestoneProject.getId());
+      if (ppa == null) {
+        ppa = "";
       }
 
       if (projectMilestone.isActive() && projectMilestone.getCrpMilestone() != null
@@ -488,71 +453,70 @@ public class OutcomesContributionsSummaryAction extends BaseSummariesAction impl
 
     if (activeProjects != null && !activeProjects.isEmpty()) {
       for (Project project : activeProjects) {
+        String institutionLeader = null;
+        String ppa = "";
+
+        if (project.getLeaderPersonDB(this.getSelectedPhase()) != null) {
+          ProjectPartnerPerson projectLeader = project.getLeaderPersonDB(this.getSelectedPhase());
+          if (projectLeader != null) {
+            institutionLeader = projectLeader.getProjectPartner().getInstitution().getComposedName();
+          }
+        }
+
+        List<ProjectPartner> tempPartners = new ArrayList<>(project.getProjectPartners().stream()
+          .filter(c -> c.isActive() && c.getPhase().getId().equals(this.getSelectedPhase().getId()))
+          .collect(Collectors.toList()));
+        List<ProjectPartner> listPPA = new ArrayList<>();
+        for (ProjectPartner partner : tempPartners) {
+          if (partner.getInstitution().isPPA(this.getLoggedCrp().getId(), this.getSelectedPhase())) {
+            listPPA.add(partner);
+          }
+        }
+        String t = "";
+        for (ProjectPartner projectPartner : listPPA) {
+          if (!t.equals(projectPartner.getComposedName())) {
+            t = projectPartner.getComposedName();
+            if (ppa.isEmpty()) {
+              ppa += projectPartner.getComposedName();
+            } else {
+              ppa += ", " + projectPartner.getComposedName();
+            }
+          } else {
+            t = projectPartner.getComposedName();
+          }
+        }
+
+        projectLeaderCache.put(project.getId(), institutionLeader);
+        projectPpaCache.put(project.getId(), ppa);
+
+        String projectId = project.getId().toString();
+        String projectUrl = "C" + project.getId().toString();
+        String title = project.getProjectInfo().getTitle();
+        String projectSummary = "";
+        if (project.getProjectInfo().getSummary() != null && !project.getProjectInfo().getSummary().isEmpty()) {
+          projectSummary = project.getProjectInfo().getSummary();
+        }
+        String startDate = "";
+        String endDate = "";
+        if (project.getProjectInfo().getStartDate() != null) {
+          startDate = formatter.format(project.getProjectInfo().getStartDate());
+        }
+        if (project.getProjectInfo().getEndDate() != null) {
+          endDate = formatter.format(project.getProjectInfo().getEndDate());
+        }
+
         for (ProjectOutcome projectOutcome : project.getProjectOutcomes().stream()
           .filter(po -> po.isActive() && po.getPhase().getId().equals(this.getSelectedPhase().getId()))
           .sorted((po1, po2) -> Long.compare(po1.getId(), po2.getId()))
           .filter(po -> po.isActive() && po.getPhase() != null && po.getPhase().equals(this.getSelectedPhase()))
           .collect(Collectors.toList())) {
-          String projectId = "", title = "", flagship = "", outcome = "", outcomeIndicator = null, expectedUnit = "",
-            expectedNarrative = "", projectUrl = "", achievedNarrative = "", startDate = "", endDate = "",
-            communications = "", projectSummary = "", outcomeTargetValue = "", expectedValueS = "",
-            achievedValueString = "", ppa = "", institutionLeader = null;
+          String flagship = "", outcome = "", outcomeIndicator = null, expectedUnit = "",
+            expectedNarrative = "", achievedNarrative = "",
+            communications = "", outcomeTargetValue = "", expectedValueS = "",
+            achievedValueString = "";
           Double expectedValue = new Double(0);
           BigDecimal outcomeExpectedValue = new BigDecimal(0);
           Double achievedValue = new Double(0);
-
-          projectId = project.getId().toString();
-          projectUrl = "C" + project.getId().toString();
-          title = project.getProjectInfo().getTitle();
-          if (project.getProjectInfo().getSummary() != null && !project.getProjectInfo().getSummary().isEmpty()) {
-            projectSummary = project.getProjectInfo().getSummary();
-          } else {
-            projectSummary = "";
-          }
-
-          if (project.getProjectInfo().getStartDate() != null) {
-            startDate = formatter.format(project.getProjectInfo().getStartDate());
-          }
-          if (project.getProjectInfo().getEndDate() != null) {
-            endDate = formatter.format(project.getProjectInfo().getEndDate());
-          }
-
-          // Institution leader
-          if (project.getLeaderPersonDB(this.getSelectedPhase()) != null) {
-            ProjectPartnerPerson projectLeader = project.getLeaderPersonDB(this.getSelectedPhase());
-            if (projectLeader != null) {
-              institutionLeader = projectLeader.getProjectPartner().getInstitution().getComposedName();
-            }
-          }
-
-          // Get PPA Partners
-          List<ProjectPartner> listPPA = new ArrayList<>();
-          List<ProjectPartner> tempPartners = new ArrayList<>();
-          tempPartners = new ArrayList<>(project.getProjectPartners().stream()
-            .filter(c -> c.isActive() && c.getPhase().getId().equals(this.getSelectedPhase().getId()))
-            .collect(Collectors.toList()));
-
-          for (ProjectPartner partner : tempPartners) {
-            if (partner.getInstitution().isPPA(this.getLoggedCrp().getId(), this.getSelectedPhase())) {
-              listPPA.add(partner);
-            }
-          }
-
-          String t = "";
-          for (ProjectPartner projectPartner : listPPA) {
-            if (!t.equals(projectPartner.getComposedName())) {
-              t = projectPartner.getComposedName();
-              if (ppa.isEmpty()) {
-                ppa += projectPartner.getComposedName();
-              } else {
-                ppa += ", " + projectPartner.getComposedName();
-              }
-
-            } else {
-              t = projectPartner.getComposedName();
-            }
-          }
-
 
           if (projectOutcome.getCrpProgramOutcome() != null) {
             if (projectOutcome.getCrpProgramOutcome().getCrpProgram() != null) {

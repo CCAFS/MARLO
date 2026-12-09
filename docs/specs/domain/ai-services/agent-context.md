@@ -3,9 +3,9 @@
 Read this before changing anything in the MARLO **AI section** (the `AI-CCRA` main-menu entry, route `{crp}/ai`).
 This is a compact, as-built operational guide. Inspect the target source files after reading it.
 
-**This folder also holds a full spec set — `requirements.md`, `design.md`, `task.md` (spec ID
+**This folder also holds a full spec set — `requirements.md`, `design.md`, `tasks.md` (spec ID
 `DOMAIN-AI-SERVICES-001`, Jira A2-2433).** Read them for anything beyond a routine tweak: `design.md` §15 carries ADRs
-that constrain the DAO contract and the template, and `task.md` §9 lists the open risks on the as-built code. Trust
+that constrain the DAO contract and the template, and `tasks.md` §9 lists the open risks on the as-built code. Trust
 the directory listing over this paragraph — it has been wrong about which spec files exist.
 
 ## The One Thing To Know First
