@@ -89,8 +89,20 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
   private static final Set<Long> NOT_TARGETED_FOCUS_LEVEL_IDS = new HashSet<>(Arrays.asList(1L, 4L));
 
   // A blank cell must still carry visible content (a non-breaking space), see addRowWithVisibleCells
-  private static final String BLANK_CELL = "<font size=2 face='Segoe UI' color='#000000'>&nbsp;</font>";
+  static final String BLANK_CELL = "<font size=2 face='Segoe UI' color='#000000'>&nbsp;</font>";
+  static final String PLAIN_BLANK_CELL = "\u00a0";
   private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
+  private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
+  // Deliverable columns a key never highlights. SearchTerms.prpt renders them as plain text instead of HTML: Pentaho
+  // lays out every HTML cell as a tree of boxes, and counting those boxes took most of the generation time.
+  // Must match the message elements without core:rich-text-type="text/html" in SearchTerms.prpt, entry
+  // subreport2/layout.xml (the deliverables sheet); change both together. A column listed here but still HTML in the
+  // report loses its blank-cell padding, and an HTML value in a plain element prints its tags literally. The plain
+  // elements use Arial 10: the HTML cells rendered their text in Arial 10 too, because the inline face='Segoe UI' never
+  // reached the workbook. SearchTermsSummaryActionPlainCellTest checks this set against the report.
+  static final Set<String> PLAIN_DELIVERABLE_COLUMNS =
+    new HashSet<>(Arrays.asList("project_id", "title", "dev_id", "dev_type", "dev_sub_type", "lead_ins", "leader"));
 
   // Variables
   private long startTime;
@@ -249,10 +261,28 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
    * @param model the table model receiving the row
    * @param row the row values, in the model column order
    */
-  private void addRowWithVisibleCells(TypedTableModel model, Object[] row) {
+  private static void addRowWithVisibleCells(TypedTableModel model, Object[] row) {
+    addRowWithVisibleCells(model, row, Collections.emptySet());
+  }
+
+  /**
+   * Same as {@link #addRowWithVisibleCells(TypedTableModel, Object[])}, for a model where some columns are plain text:
+   * a blank plain cell gets a bare non-breaking space instead of the HTML one.
+   *
+   * @param model the table model receiving the row
+   * @param row the row values, in the model column order
+   * @param plainColumns the names of the columns rendered as plain text
+   */
+  static void addRowWithVisibleCells(TypedTableModel model, Object[] row, Set<String> plainColumns) {
     for (int i = 0; i < row.length; i++) {
-      if (model.getColumnClass(i) == String.class
-        && (row[i] == null || HTML_TAG.matcher((String) row[i]).replaceAll("").trim().isEmpty())) {
+      if (model.getColumnClass(i) != String.class) {
+        continue;
+      }
+      if (plainColumns.contains(model.getColumnName(i))) {
+        if (row[i] == null || ((String) row[i]).trim().isEmpty()) {
+          row[i] = PLAIN_BLANK_CELL;
+        }
+      } else if (row[i] == null || HTML_TAG.matcher((String) row[i]).replaceAll("").trim().isEmpty()) {
         row[i] = BLANK_CELL;
       }
     }
@@ -405,7 +435,7 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
                 insLeader += "</font>";
               }
               Long phaseID = this.getSelectedPhase().getId();
-              this.addRowWithVisibleCells(model, new Object[] {projectId, projectTitle, actId, actTit, actDesc,
+              addRowWithVisibleCells(model, new Object[] {projectId, projectTitle, actId, actTit, actDesc,
                 startDate, endDate, insLeader, leader, projectU, phaseID});
             }
           }
@@ -516,35 +546,26 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
             }
 
             if (countMatches > 0) {
-              String projectId =
-                "<font size=2 face='Segoe UI' color='#0000ff'>P" + project.getId().toString() + "</font>";
+              // The columns in PLAIN_DELIVERABLE_COLUMNS are plain text; the report styles them
+              String projectId = "P" + project.getId();
               String projectUrl = project.getId().toString();
-              String title = projectInfo.getTitle();
-              String devId =
-                "<font size=2 face='Segoe UI' color='#0000ff'>D" + deliverable.getId().toString() + "</font>";
+              String title = plainCell(projectInfo.getTitle());
+              String devId = "D" + deliverable.getId();
               String devUrl = deliverable.getId().toString();
-              String devType = "<font size=2 face='Segoe UI' color='#000000'></font>";
-              String devSubType = "<font size=2 face='Segoe UI' color='#000000'></font>";
-              String leadIns = "<font size=2 face='Segoe UI' color='#000000'></font>";
-              String leader = "<font size=2 face='Segoe UI' color='#000000'></font>";
-              if (projectInfo.getTitle() != null) {
-                title = "<font size=2 face='Segoe UI' color='#000000'>" + projectInfo.getTitle() + "</font>";
-              } else {
-                title = "<font size=2 face='Segoe UI' color='#000000'></font>";
-              }
+              String devType = "";
+              String devSubType = "";
+              String leadIns = "";
+              String leader = "";
               if (deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType() != null) {
                 if (deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType()
                   .getDeliverableCategory() != null) {
-                  devType = "<font size=2 face='Segoe UI' color='#000000'>" + deliverable
-                    .getDeliverableInfo(this.getSelectedPhase()).getDeliverableType().getDeliverableCategory().getName()
-                    + "</font>";
-                  devSubType = "<font size=2 face='Segoe UI' color='#000000'>"
-                    + deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType().getName()
-                    + "</font>";
+                  devType = plainCell(deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType()
+                    .getDeliverableCategory().getName());
+                  devSubType =
+                    plainCell(deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType().getName());
                 } else {
-                  devType = "<font size=2 face='Segoe UI' color='#000000'>D"
-                    + deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType().getName()
-                    + "</font>";
+                  devType = plainCell(
+                    "D" + deliverable.getDeliverableInfo(this.getSelectedPhase()).getDeliverableType().getName());
                 }
               }
               // Get partner responsible and institution
@@ -563,22 +584,20 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
                   if (responsibleppp != null && responsibleppp.getUser() != null
                     && responsibleppp.getUser().getComposedName() != null
                     && responsibleppp.getUser().getEmail() != null) {
-                    leader =
-                      "<font size=2 face='Segoe UI' color='#000000'>" + responsibleppp.getUser().getComposedName()
-                        + "\n&lt;" + responsibleppp.getUser().getEmail() + "&gt;</font>";
+                    leader = plainCell(responsibleppp.getUser().getComposedName());
                   }
 
                   if (responisble.getInstitution() != null) {
-                    leadIns = "<font size=2 face='Segoe UI' color='#000000'>"
-                      + responisble.getInstitution().getComposedName() + "</font>";
+                    leadIns = plainCell(responisble.getInstitution().getComposedName());
                   }
 
                 }
               }
 
               Long phaseID = projectInfo.getPhase().getId();
-              this.addRowWithVisibleCells(model, new Object[] {projectId, title, devId, devTitle, devType, devSubType,
-                leadIns, leader, projectUrl, devUrl, phaseID, gender, youth, capacityDevelopment});
+              addRowWithVisibleCells(model, new Object[] {projectId, title, devId, devTitle, devType, devSubType,
+                leadIns, leader, projectUrl, devUrl, phaseID, gender, youth, capacityDevelopment},
+                PLAIN_DELIVERABLE_COLUMNS);
             }
           }
         }
@@ -871,7 +890,7 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
 
             String projectUrl = project.getId().toString();
             Long phaseID = projectInfo.getPhase().getId();
-            this.addRowWithVisibleCells(model, new Object[] {projectId, title, summary, startDate, endDate, flagships,
+            addRowWithVisibleCells(model, new Object[] {projectId, title, summary, startDate, endDate, flagships,
               regions, insLeader, leader, w1w2, w3, bilateral, center, projectUrl, w1w2Co, phaseID, gender, youth,
               capacityDevelopment});
           }
@@ -940,6 +959,17 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
         "<font size=2 face='Segoe UI' color='#FF0000'><b>$0</b></font>");
     }
     return highlighted;
+  }
+
+  /**
+   * Turns a value into a plain-text cell laid out as the HTML cells were: no surrounding whitespace, and every inner
+   * run of whitespace, line breaks included, collapsed to one space.
+   *
+   * @param text the value; may be null
+   * @return the cell text, empty when there is no value
+   */
+  static String plainCell(String text) {
+    return text == null ? "" : WHITESPACE.matcher(text).replaceAll(" ").trim();
   }
 
   /**
