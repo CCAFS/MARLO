@@ -4,7 +4,7 @@
 [#assign pageLibs = ["select2", "blueimp-file-upload"] /]
 [#assign customJS = [
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-  "${baseUrlMedia}/js/projects/projectLocations.js?20261112-2",
+  "${baseUrlMedia}/js/projects/projectLocations.js?20261210",
   "${baseUrlCdn}/global/js/fieldsValidation.js"
   ]
 /]
@@ -263,6 +263,10 @@
               </button>
             [/#if]
           </section>
+          [#elseif editable && project.locationsData?has_content]
+            [#-- Without crp_other_locations the list is not shown, but the saved locations must still be posted:
+                 save() deletes every saved level that is missing from project.locationsData. --]
+            [@preservedLocations /]
           [/#if]
 
           [#-- Save bar: save state and the section buttons --]
@@ -445,6 +449,33 @@
         [/#list]
       [/#if]
     </div>
+  </div>
+[/#macro]
+
+[#-- Saved locations posted as plain hidden inputs when the list is not shown. No data-lc attributes, so
+     projectLocations.js leaves them alone; the names match locationGroup and locationRow. --]
+[#macro preservedLocations]
+  <div class="lc-preserved" hidden>
+    [#list project.locationsData as locationLevel]
+      [#local levelName = "project.locationsData[${locationLevel_index}]" /]
+      <input type="hidden" name="${levelName}.id" value="${(locationLevel.id?c)!}" />
+      <input type="hidden" name="${levelName}.name" value="${(locationLevel.name)!}" />
+      <input type="hidden" name="${levelName}.isList" value="${((locationLevel.list)!false)?string}" />
+      [#if locationLevel.locElements?has_content]
+        [#list locationLevel.locElements as location]
+          [#local rowName = "${levelName}.locElements[${location_index}]" /]
+          [#local lat = (location.locGeoposition.latitude)!0 /]
+          [#local lon = (location.locGeoposition.longitude)!0 /]
+          [#local hasCoords = (lat != 0 && lon != 0) /]
+          <input type="hidden" name="${rowName}.id" value="${(location.id?c)!}" />
+          <input type="hidden" name="${rowName}.name" value="${(location.name)!}" />
+          <input type="hidden" name="${rowName}.locElement.isoAlpha2" value="${(location.isoAlpha2)!}" />
+          <input type="hidden" name="${rowName}.locGeoposition.id" value="${(location.locGeoposition.id?c)!}" />
+          <input type="hidden" name="${rowName}.locGeoposition.latitude" value="${hasCoords?then(lat?c, '')}" />
+          <input type="hidden" name="${rowName}.locGeoposition.longitude" value="${hasCoords?then(lon?c, '')}" />
+        [/#list]
+      [/#if]
+    [/#list]
   </div>
 [/#macro]
 

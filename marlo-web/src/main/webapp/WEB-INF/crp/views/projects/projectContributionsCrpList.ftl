@@ -4,13 +4,13 @@
 [#assign pageLibs = ["select2", "jsUri"] /]
 [#-- The table reuses the deliverables list redesign (A2-2607); contributionsCrpList.css only adds what is new here --]
 [#assign customJS = [
-  "${baseUrlMedia}/js/projects/projectContributionsCrpList.js?20261117",
+  "${baseUrlMedia}/js/projects/projectContributionsCrpList.js?20261210",
   "${baseUrlCdn}/global/js/fieldsValidation.js"
   ]
 /]
 [#assign customCSS = [
   "${baseUrlMedia}/css/projects/projectsContributionToLP6.css",
-  "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
+  "${baseUrlMedia}/css/projects/deliverableList.css?20261207",
   "${baseUrlMedia}/css/projects/contributionsCrpList.css?20261118-2"
   ] /]
 [#assign currentStage = "contributionsCrpList" /]
