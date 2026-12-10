@@ -583,6 +583,10 @@ public class ProjectActivitiesAction extends BaseAction {
       }
 
       for (Integer index : activityIndexes) {
+        // A new activity left blank is discarded, not saved as "New Activity"
+        if (this.isBlankNewActivity(index)) {
+          continue;
+        }
         String titleParam = this.getRequest().getParameter("project.projectActivities[" + index + "].activityTitle.id");
         if (titleParam == null || titleParam.trim().isEmpty()) {
           titleParam = this.getRequest().getParameter("project.projectActivities[" + index + "].title");
@@ -745,6 +749,34 @@ public class ProjectActivitiesAction extends BaseAction {
     }
     
     return deliverables;
+  }
+
+  /**
+   * Whether the activity posted at this index is a new one the user left blank. The status does not count: every
+   * new card posts the On-going status it starts with. An activity that already has an id is never blank, since
+   * the save deletes every stored activity that is not in the submitted list.
+   *
+   * @param index the index of the activity in the posted form
+   * @return true when the activity is new and carries nothing the user entered
+   */
+  private boolean isBlankNewActivity(int index) {
+    String prefix = "project.projectActivities[" + index + "].";
+    String id = this.getRequest().getParameter(prefix + "id");
+    if (StringUtils.isNotBlank(id) && !"-1".equals(id.trim())) {
+      return false;
+    }
+    for (String field : Arrays.asList("activityTitle.id", "projectPartnerPerson.id")) {
+      String value = this.getRequest().getParameter(prefix + field);
+      if (StringUtils.isNotBlank(value) && !"-1".equals(value.trim())) {
+        return false;
+      }
+    }
+    for (String field : Arrays.asList("title", "description", "startDate", "endDate", "activityProgress")) {
+      if (StringUtils.isNotBlank(this.getRequest().getParameter(prefix + field))) {
+        return false;
+      }
+    }
+    return StringUtils.isBlank(this.getRequest().getParameter(prefix + "deliverables[0].deliverable.id"));
   }
 
   @Override
@@ -1014,6 +1046,16 @@ public class ProjectActivitiesAction extends BaseAction {
   @Override
   public void validate() {
     if (save) {
+      // The save discards a new activity left blank, so the validator must not report its empty fields. The slot is
+      // emptied instead of removed: the validator names each field by its index in the form.
+      List<Activity> activities = project != null ? project.getProjectActivities() : null;
+      if (activities != null) {
+        for (int i = 0; i < activities.size(); i++) {
+          if (activities.get(i) != null && this.isBlankNewActivity(i)) {
+            activities.set(i, null);
+          }
+        }
+      }
       activitiesValidator.validate(this, project, true);
     }
   }

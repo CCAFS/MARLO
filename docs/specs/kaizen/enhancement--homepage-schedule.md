@@ -56,7 +56,7 @@
 | Target | `.claude/skills/marlo-commit/SKILL.md` (§2, "When") |
 | Edit | Add: "Before proposing a commit that changes user-visible behaviour, grep `docs/specs/` (active, not `archive/`) for the touched files or feature. If a spec describes that behaviour, amend it in the same change and use its `[SPEC:]` prefix, or say why not." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; the skill lives at ~/.claude/skills/marlo-commit/SKILL.md, outside the repository, so the edit is not in a commit) |
 
 ### P2
 
@@ -66,7 +66,7 @@
 | Target | methodology |
 | Edit | A change that alters behaviour an `Implemented` (not yet archived) spec describes should be routed through that spec: `/akili-quick` and the commit guidance check for a covering spec and require an amendment, so spec drift is caught at commit time rather than at `/akili-validate`. |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -76,4 +76,4 @@
 | Target | `AGENTS.md` (frontend / FTL guidance) |
 | Edit | Add: "An FTL change is verified by rendering it through the running app (Struts' FreeMarker configuration, auto-escaping on). An out-of-repo harness or replica is supporting evidence only and never closes the check." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; AGENTS.md "Operational Context Documentation › Frontend & Composition") |

@@ -13,7 +13,7 @@ This file is the entry point for Claude Code (and any AI assistant) working on M
 3. **[docs/ux-ui/design.md](./docs/ux-ui/design.md)** — UI / UX system blueprint: information architecture, screen inventory, navigation, layout patterns, component inventory, accessibility commitments.
 4. **[docs/trd/trd.md](./docs/trd/trd.md)** — technical blueprint: modules, data model, API surface, save pipeline, security model, observability, testing strategy, ADR snapshots.
 5. **[docs/infrastructure.md](./docs/infrastructure.md)** — environments blueprint: target environment, core components, deployment strategy, network & security, and the **Local Environment contract** (how to start the local stack). Consult it instead of guessing run commands.
-6. **[docs/akili.md](./docs/akili.md)** — the AKILI-SPECS lifecycle: the eleven `/akili-*` commands, the artifacts each phase writes, the review gates, and the documentation-depth ladder. Read it before running any `/akili-*` command.
+6. **[docs/akili.md](./docs/akili.md)** — the AKILI-SPECS lifecycle: the fifteen `/akili-*` commands, the artifacts each phase writes, the review gates, and the documentation-depth ladder. Read it before running any `/akili-*` command.
 7. **[docs/specs/general-setup/](./docs/specs/general-setup/)** — methodology templates for module specs (`requirements.md`, `design.md`, `task.md`, and `family.md` for spec families).
 8. **[reports/ai-context/](./reports/ai-context/)** — operational runbooks for the most touched flows (frontend composition, save validation matrix, persistence replication, struts routing, interceptor playbook). Treat these as authoritative companions when modifying critical sections.
 9. **[EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md](./EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md)** — debugging runbook for accordion-style list UIs.
@@ -93,7 +93,7 @@ A spec folder that was **chunked into child specs** MUST also contain `family.md
 9. **Branching:** never commit directly to `main`. Feature branches start from `staging` and merge back into it. `dev` is unstable and used only for integration experiments.
 10. **Run scripts:** MARLO currently uses Java 17. Use `scripts/run-marlo-java17.sh` (or `.bat`) for local runs. `marlo-parent/pom.xml` is the verification source for the active Java level. Use `scripts/run-marlo-java8.sh` only for legacy Java 8 branches/profiles.
 11. **Dependency baseline:** do not downgrade dependency versions declared in `marlo-parent/pom.xml` without explicit approval. Struts2 version must be validated against `marlo-parent/pom.xml` property `struts2.version` whenever it is updated. Current security-aligned floors in this checkout include Tomcat Catalina ≥ 9.0.96, Spring Framework ≥ 5.3.39, and Jackson ≥ 2.17.x. Modernization exceptions still present in the POM are HikariCP 2.4.6 and Groovy 2.4.8; do not claim HikariCP ≥ 5.x or Groovy ≥ 2.4.21 until those upgrades are implemented and validated.
-12. **Do not commit credential files.** `marlo-${profile}.properties` is gitignored; bootstrap from `marlo-test.properties`.
+12. **Do not commit credential files.** `marlo-${profile}.properties` is gitignored; bootstrap from `marlo-test.properties`. Live-probe evidence under `docs/specs/**/probes/` is committed: before each commit, grep it for the local `email.notification` address, personal emails or names, home or scratchpad paths, and DB credentials; write `<notification mailbox>`.
 
 ---
 
@@ -180,6 +180,7 @@ These failures happen in the filesystem, not in the diff, so no code review catc
 | **One AKILI session per checkout.** Additional sessions use `git worktree` | Two Leaders in one tree interleave commits, overwrite each other's `tasks.md` transitions, and append to the same `execution.md` — the audit trail stops being an account of what happened |
 | **Never run a measurement command while a delegated agent is active** | A Maven build, a Cargo/Tomcat run, or an E2E pass is not read-only: it competes for `target/` directories, port 8080, and the `marlo-dev.properties` the run scripts rewrite. A build taken while an Implementer is compiling is not a slow measurement — it is a **wrong** one |
 | **Measure after the worker reports, never beside it** | You already wait for the completion report. Take the measurement in that quiet window |
+| **The IDE's Java language server (VS Code / JDT) also builds into `target/`** | Close it or pause its build during Maven runs, and wipe `marlo-data/target/generated-sources` with the classes when a build fails strangely. A race corrupted a generated mapper on 2026-11-12 |
 
 MARLO-specific sharpener: `scripts/run-marlo-java17.sh` **kills any `cargo:run` process, deletes `marlo-{utils,data,web}/target`, and rewrites `marlo-dev.properties`** before it builds. Running it while another agent works does not merely perturb that agent's environment — it destroys its build output and mutates its configuration mid-task. Never run it concurrently.
 
@@ -191,14 +192,16 @@ Record these in their failure-only form. A green run should cost one summary lin
 
 | Gate | Command | Status |
 |---|---|---|
-| Compile | `rm -rf marlo-web/target/classes marlo-web/target/test-classes marlo-data/target/classes && mvn -q -o -pl marlo-data,marlo-web -am test-compile -DskipTests` | **Required.** The authoritative gate — MARLO is a compiled monolith and a broken build is the failure that matters. **Wipe the classes first:** an incremental compile skips files whose `.class` looks current and has reported BUILD SUCCESS on code that did not compile (a broken commit reached `origin` that way). A healthy run compiles ~2400 files in marlo-data and ~1040 in marlo-web; far fewer means stale classes were reused |
+| Compile | `rm -rf marlo-web/target/classes marlo-web/target/test-classes marlo-data/target/classes marlo-web/target/generated-sources marlo-web/target/generated-test-sources marlo-web/target/maven-status marlo-data/target/maven-status && mvn -q -o -pl marlo-data,marlo-web -am test-compile -DskipTests` | **Required.** The authoritative gate — MARLO is a compiled monolith and a broken build is the failure that matters. **Wipe the classes first:** an incremental compile skips files whose `.class` looks current and has reported BUILD SUCCESS on code that did not compile (a broken commit reached `origin` that way). A healthy run compiles ~2400 files in marlo-data and ~1040 in marlo-web; far fewer means stale classes were reused |
 | Checkstyle | checkstyle 8.18 run directly with `-c configuration/marlo-checkstyle.xml` on the changed files, compared against the same files at HEAD | **Required.** A hard gate, not advisory. `mvn checkstyle:check` **cannot run in this checkout**: maven-checkstyle-plugin 2.9.1 against checkstyle 8.18 throws `NoSuchMethodError: Checker.setClassloader`, which says nothing about the code. Only the delta against HEAD is the change's: `BaseAction.java` alone carries 9 violations at HEAD |
 | Unit tests | `mvn -q -o -pl marlo-web -am test` | Run and claim **only** when the task actually authored tests. **Keep `-am`:** without it Maven takes marlo-data from `~/.m2`, and the tests run against whatever the last `install` left there (three wrong readings on 2026-09-28) |
 | i18n | Review every added or changed `.properties` line | **Required** when `.properties` change. `getText` passes every value through `MessageFormat`, even without arguments, so a single `'` is dropped (`can't` renders as `cant`): write `''`. A `{` that is not a `{0}` argument is parsed as a format element |
+| FreeMarker parse | a parse-only test over each changed `.ftl` (FreeMarker `Configuration` with square-bracket tag syntax; precedent: `PartnerRequestReviewTemplatesParseTest`) | **Required** when a `.ftl` changes. Compile, Checkstyle and the suite never read a template: a `[@… />` closing passed all three and broke the screen at the first render (CHG-PARTUNIT-001 T07) |
+| Cache-busting | `.claude/skills/marlo-verify/scripts/cache-bust-check.sh` | **Required** when CSS/JS change: the referencing FTL carries `?YYYYMMDD` = the edit date; a second bump the same day uses `-N` (`-1`, `-2`), never a letter or a future date. Quote the script's ok line |
 
 **The asymmetry rule travels with the commands:** `-q` suppresses *passing* noise only. **Failures always print complete and verbatim** — they are evidence. Never truncate, summarize, or paraphrase a compile error, a Checkstyle violation, or a test failure.
 
-> **Honest state of testing in MARLO (measured 2026-09-17):** 36 test files exist under `marlo-web/src/test/java/`, 35 of them carrying `@Test` methods, 271 in total. There is still no explicit Surefire configuration, no JaCoCo, and every run script builds with `-DskipTests`. **The suite is real evidence for the code it covers — a green run is no longer meaningless.** Coverage remains thin for a repository this size, so a green run does not replace compile + Checkstyle as the gate; claim tests only when the task actually exercised them. Closing the remaining gap is tracked as an open question in `docs/trd/trd.md`.
+> **Honest state of testing in MARLO (measured 2026-12-04 on `staging`):** 169 test files exist under `marlo-web/src/test/java/`, 160 of them carrying `@Test` methods, 1,699 in total. There is still no explicit Surefire configuration, no JaCoCo, and every run script builds with `-DskipTests`. **The suite is real evidence for the code it covers — a green run is no longer meaningless.** Coverage remains thin for a repository this size, so a green run does not replace compile + Checkstyle as the gate; claim tests only when the task actually exercised them. Closing the remaining gap is tracked as an open question in `docs/trd/trd.md`.
 
 ---
 
@@ -264,6 +267,10 @@ Do not commit generated CodeGraph databases. `.codegraph/.gitignore` already exc
 | `/akili-archive` | T5 |
 | `/akili-quick` | T2 |
 | `/akili-resume` | T5 |
+| `/akili-finops` | T2 |
+| `/akili-marketing` | T2 |
+| `/akili-review` | T3 |
+| `/akili-security` | T3 + T5 |
 | `/akili-seo` | T3 + T5 |
 | `/akili-specify` — UX/UI design (only when visual design is in scope) | T6 |
 | Visual / screenshot verification | T6 |

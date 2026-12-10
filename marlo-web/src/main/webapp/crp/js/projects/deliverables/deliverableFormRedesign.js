@@ -458,7 +458,13 @@ $(document).ready(function() {
       return;
     }
     var $input = $(this).find('input[type="radio"], input[type="checkbox"]').first();
-    if(!$input.length || $input.prop('disabled') || e.target === $input[0]) {
+    // Read-only draws the person as an inert readonly input (deliverableUserMacro): the card must not toggle it either,
+    // or the person is cleared and the read-only view, which shows only the chosen ones, drops the card
+    if(!$input.length || $input.prop('disabled') || $input.prop('readOnly') || $root.hasClass('is-readonly')
+      || e.target === $input[0]) {
+      if($input.prop('readOnly') || $root.hasClass('is-readonly')) {
+        e.preventDefault();
+      }
       return;
     }
     e.preventDefault();

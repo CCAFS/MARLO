@@ -1330,6 +1330,31 @@ header {
   font: 600 12px/1.4 var(--marlo-font-sans);
 }
 
+/* ---- Phones ---- */
+@media (max-width: 767px) {
+  /* The 380px panel hung off the "All phases" button and ran past a phone's
+     right edge, clipping every status badge (A2-2763). Releasing the button's
+     positioning context anchors the panel to the whole selector instead, which
+     spans the content column, so the panel can take exactly that width. */
+  .phaseSelector__all {
+    position: static;
+  }
+
+  .phasePanel {
+    top: calc(100% + 6px);
+    right: 0;
+    width: auto;
+  }
+
+  /* 44px touch targets for the controls people tap most on a phone (A2-2764).
+     min-height, not height, so it wins over each section's fixed height. */
+  .phasePanel .phaseRow,
+  .phasePanel .phaseSearchBox,
+  .button-save {
+    min-height: 44px;
+  }
+}
+
 /************* 5. FOOTER ***************/
 .footer {
   margin-top: 24px;
@@ -1493,6 +1518,14 @@ header {
    cannot wrap, so the Contact column claimed its full width and pushed Others
    past the viewport. Below the tablet breakpoint everything stacks instead. */
 @media (max-width: 767px) {
+  /* The chat and help buttons are fixed to the bottom corners and cover
+     whatever scrolls under them (A2-2766). This much room past the last line
+     lets the end of any page scroll clear of them, plus the lift that pages
+     with a save bar already apply to the help button. */
+  .footer {
+    padding-bottom: calc(96px + var(--marlo-guide-lift, 0px));
+  }
+
   .footer > .container {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

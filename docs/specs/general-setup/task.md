@@ -35,6 +35,12 @@ A `task.md` MUST follow this section order. Empty sections MUST stay present wit
 7. **Rollback Plan** — how to undo if production verification fails.
 8. **Definition of Done** — criteria for marking the spec Done.
 
+### Authoring rules learned from past specs (kaizen)
+
+- **Endpoint contracts are verified per task.** Every contract the design states for an endpoint (HTTP method, auth, content type, status codes) is named in the verification step of the task that implements it.
+- **Log assertions cite the emitter.** A check that asserts a log line is absent or present names the exact message the code emits, found by grepping the source for the logging call. A method or class name is not a log line. Quote the source line beside the check.
+- **Each PR works with the client it ships with.** When tasks are split across PRs, a server contract change (HTTP method, parameter names, response shape) whose client update lives in a later PR needs a bridge task in the same PR, or the split is invalid.
+
 ---
 
 ## Task ID format

@@ -56,6 +56,11 @@ A `requirements.md` MUST follow this section order. Empty sections MUST still be
 8. **Open Questions** — questions that block design / implementation.
 9. **Decision Log** — append-only list of `YYYY-MM-DD — decision — rationale`.
 
+### Authoring rules learned from past specs (kaizen)
+
+- **Replacement parity is measured.** When the change replaces an existing system's output (renderer, exporter, integration), state the parity requirement as an automated comparison against that system on real production data, and require the spike to measure it before the design picks an engine.
+- **Grep fixed text for asserted words.** When an AC asserts that a text contains or lacks a word or element, and the spec also fixes that text verbatim (a copy appendix, a restored legacy value), grep the verbatim text for each asserted word before approval and quote the hit in the AC.
+
 ---
 
 ## Requirement numbering

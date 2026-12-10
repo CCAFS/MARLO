@@ -59,9 +59,11 @@ On a spec branch, **lifecycle side-effect writes never touch shared files.** Kai
 `docs/ux-ui/design.md` is the UI/UX system blueprint and is binding on every view you touch: layout
 patterns, component inventory, design tokens, navigation model, accessibility commitments.
 
-**Constitutional rule: extend an existing FTL macro before introducing a new component.** MARLO's
-view layer is macro-composed; a new one-off component that duplicates an existing macro is a design
-violation, not a shortcut. Consult `reports/ai-context/frontend-composition-map.md` for how views
+**Constitutional rule: the `forms.ftl` macro is chosen by purpose** (`docs/ux-ui/design.md` 5-01,
+8-01 … 8-03). A `customForm` macro is mandatory for a field that carries the QA feedback hook or shows a
+server-side field error; every control, macro or not, keeps `name`, `div[listname]` on a list component
+and `label[for]` (§8.4). A control that needs none of these may be a namespace component; a new reusable
+macro goes under `WEB-INF/global/macros/`. Consult `reports/ai-context/frontend-composition-map.md` for how views
 assemble before adding anything.
 
 MARLO is **light-theme only** (ADR-11 in `docs/trd/trd.md`). Do not introduce dark-mode variants.

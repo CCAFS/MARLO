@@ -63,6 +63,9 @@ This document maps how MARLO composes FTL pages through includes, imports, and m
   `header.ftl` (`header.ftl:44,51`).
 - A redesigned screen adds its own stylesheet, scoped to one namespace class, and consumes `var(--marlo-*)`
   tokens, and resets, at class weight, the `global.css` element rules it collides with (`docs/ux-ui/design.md` 7-09).
+- Redesign coverage is found from the views, not from one stylesheet: a screen is redesigned when its view loads a
+  screen stylesheet or `global.css` carries its namespace block, whether or not it uses `marlo-redesign.css`
+  variables. A CSS comment is not evidence of a screen's state; open the view.
 - Procedure, hooks to keep and delivery checklist: `reports/ai-context/redesign-screen-pattern.md`.
   Read it before adding or redesigning a screen. Rules: `docs/ux-ui/design.md` §7.5, §8.4-§8.6.
 

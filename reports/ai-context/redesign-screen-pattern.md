@@ -202,4 +202,4 @@ wins and the reference is debt (§13).
 - `docs/ux-ui/design.md` (clauses, §7.2 tokens, §8.5 components, §8.6 namespaces, §9.3 breakpoints, §12.1
   waivers, §13 debt)
 - `reports/ai-context/frontend-composition-map.md` ("Redesign Layer")
-- `docs/specs/epic/design-language-baseline/` (the spec behind the clause IDs)
+- `docs/specs/archive/2026-12-03-epic--design-language-baseline/` (the spec behind the clause IDs)

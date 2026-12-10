@@ -76,7 +76,7 @@
 | Target | `docs/specs/general-setup/design.md` — Budget section (tripwire for `/akili-execute`) |
 | Edit | "Estimate test LOC per gate-map row, not per file: count the behaviour cases the gate map and Disqualifiers require and price each at ~25–30 LOC (literal assertions included). In MARLO, falsifier-backed suites have run 2–3.4× the production code." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; MARLO's design template has no Budget section, so the rule sits in its "Authoring rules" block) |
 
 ### P2
 
@@ -86,7 +86,7 @@
 | Target | methodology |
 | Edit | `/akili-specify` Step 2.4 (budget): derive the test-LOC estimate from the gate map's case count instead of a ratio to production code; a spec whose gate map lists N behaviour cases budgets roughly N × 25–30 test LOC. |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -96,4 +96,4 @@
 | Target | `docs/infrastructure.md` §6.1 Local Environment (and the mirrored note under `## Concurrency` in root `CLAUDE.md` / `AGENTS.md` if preferred) |
 | Edit | "A running `cargo:run` reads `marlo-dev.properties` from the packaged war: editing the source file or `target/classes` changes nothing. To override one value for a live check, restart cargo with `MAVEN_OPTS=-D<key>=<value>`. A live check that must not reach an external system sets that override **before** the first submit." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; docs/infrastructure.md §6.1) |

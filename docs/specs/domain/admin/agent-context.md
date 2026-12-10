@@ -275,7 +275,7 @@ have been CGIAR or local.
 
 As built by `changes/revive-local-partner-request-approval` (CHG-PARTREQ-001),
 `changes/partner-request-routing-specificity` (CHG-PARTROUTE-001) and
-`changes/partner-request-approval-per-unit` (CHG-PARTUNIT-001). A user who cannot find an institution asks for it.
+`archive/2026-11-30-changes--partner-request-approval-per-unit` (CHG-PARTUNIT-001). A user who cannot find an institution asks for it.
 **Where a partner request goes depends on its Global Unit** — see § *Routing mode*: in MARLO mode (the default) the
 request is reviewed **inside MARLO**, with no CLARISA call on the review path, by the **administrators of its own
 Global Unit** on `/admin/{crp}/marloInstitutions.do` (a **superadmin** uses the same screen for the session unit and
@@ -367,7 +367,7 @@ unguarded write, not used by this flow.
 `PartnerRequestDAO.findForUpdate(id)` (`PartnerRequestMySQLDAO`) does `session.get` then
 `session.refresh(entity, LockMode.PESSIMISTIC_WRITE)`: the lock **and** a re-read, because OpenSessionInView may hold
 a stale copy. Lock-only was proven to create two institutions; with refresh, one institution and one
-`ALREADY_HANDLED` (`changes/revive-local-partner-request-approval/probes/t04-*.out`).
+`ALREADY_HANDLED` (`archive/2026-11-20-changes--revive-local-partner-request-approval/probes/t04-*.out`).
 
 Every decision method takes a `ReviewerScope` as its last argument. Refusal order, same in the five decision methods
 (`refusePartner` / `refuseOffice`): missing row → `NOT_FOUND`; **unit not in the scope → `NOT_AUTHORIZED`** (right after
@@ -458,7 +458,7 @@ None carries an email address or request content.
 ### Live proof
 
 CHG-PARTUNIT-001 T08 ran the ten live steps on a throwaway copy (`partunit_probe`):
-`docs/specs/changes/partner-request-approval-per-unit/probes/README.md`, § T08.
+`docs/specs/archive/2026-11-30-changes--partner-request-approval-per-unit/probes/README.md`, § T08.
 
 ### Caveats
 

@@ -88,7 +88,7 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | `docs/specs/general-setup/design.md` (Premise Ledger guidance) |
 | Edit | A timeout, retry or deadline figure the design states is a premise about the API's semantics. Its row names, with a primary source, whether each timeout bounds a single call, a single read, or the whole request, and the worst case is computed from that semantics, not from the values alone. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; MARLO's design template has no Premise Ledger section, so the rule sits in its new "Authoring rules learned from past specs" block) |
 
 ### P2
 
@@ -98,7 +98,7 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | methodology |
 | Edit | `/akili-specify` Premise Ledger: classify timeout, deadline and retry claims as `data-env` (runtime-bound, citation rule (f)), requiring the API's per-call versus per-read versus total semantics with a source. A worst-case bound derived from timeout values alone is a falsifiable premise (KZ-bugfix--submit-unsubmit-email-defects-1). |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -108,7 +108,7 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | `docs/specs/general-setup/task.md` (Falsifier / Disqualifier guidance) |
 | Edit | A check that asserts a log line is absent or present names the exact message the code emits, found by grepping the source for the logging call. A method or class name is not a log line. Quote the source line beside the check. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; task template "Authoring rules" block) |
 
 ### P4
 
@@ -118,7 +118,7 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | methodology |
 | Edit | `/akili-specify` Falsifiability: a negative log or output assertion must cite the emitting statement (`file:line`) of the message it counts. Otherwise it is a check that cannot fail (KZ-bugfix--submit-unsubmit-email-defects-2). |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P5
 
@@ -128,7 +128,7 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | root `CLAUDE.md` / `AGENTS.md`, section *Concurrency* (table) |
 | Edit | Add a row: "**The IDE's Java language server (VS Code / JDT) also builds into `target/`.** Close it or pause its build during Maven runs, and wipe `marlo-data/target/generated-sources` with the classes when a build fails strangely. A race corrupted a generated mapper on 2026-11-12." |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P6
 
@@ -138,7 +138,7 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | KZ-changes--password-login-switch-2 |
 | Edit | Recurrence: add `bugfix/submit-unsubmit-email-defects` as a source. The LOC estimate undercounted again (~480 estimated, ~1 330 at execute end, ~1 800 with the test phase). This time the drivers were tests and two owner-approved hardenings, and the tripwire fired twice. This is the third consecutive spec to overrun, after `password-login-switch` and `email-layout-default` (pending P4 there). Raise severity to Medium if not already raised. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--password-login-switch-2) |
 
 ### P7
 
@@ -148,4 +148,4 @@ Recurrence of an existing root cause → P6 (`digest-update`).
 | Target | `.agents/*.md` (all four personas) |
 | Edit | Run `akili doctor --agents --fix` (akili-specs v2.44.0). All four personas were reported `UNMARKED`, and the implementer persona lacks the 60-call checkpoint bound. The owner deferred this to `staging` on 2026-11-12 (`execution.md` Document Control). |
 | Severity | Low |
-| Status | pending |
+| Status | deferred (2026-12-04: merging the packaged v2.45 persona sections into MARLO's customised personas is a rewrite, not a 1–3 line edit, and `akili doctor --agents --fix` on UNMARKED personas risks overwriting MARLO context; needs its own epic under the constitutional change process) |
