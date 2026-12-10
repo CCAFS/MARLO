@@ -1,11 +1,11 @@
 # Homepage Banner — Tasks
 
 **Spec ID:** ENH-HOMEPAGE-BANNER-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-08-28
+**Last Updated:** 2026-12-10
 **Implements design:** docs/specs/enhancement/homepage-banner/design.md
-**Branching:** feature branch from `staging`, named `<TICKET-ID>-Homepage-banner-admin-section` (or `homepage-banner-admin-section` if the work lands without a ticket).
+**Branching:** feature branch from `staging`, named `A2-2398-Homepage-banner-admin-section` (or `homepage-banner-admin-section` if the work lands without a ticket). The work actually landed on the existing `A2-2398-US1-Re-design-MARLO-home-page` branch.
 **Target merge:** `staging` (then promoted to `main` per the release process).
 
 ---
@@ -25,19 +25,22 @@
 
 ## 2. Pre-flight Checklist
 
-- [ ] `requirements.md` reviewed and approved.
-- [ ] `design.md` reviewed and approved.
-- [ ] `git fetch` then branch from the latest `staging`.
-- [ ] Confirm no other in-flight branch adds a migration with a timestamp later than
+- [ ] `requirements.md` reviewed and approved — accepted without evidence at archive (2026-12-10):
+      no approval is recorded; the spec was committed (`03ac9cdd1f`) the same day as the code.
+- [ ] `design.md` reviewed and approved — accepted without evidence at archive (2026-12-10).
+- [x] `git fetch` then branch from the latest `staging` (branch `A2-2398-US1-Re-design-MARLO-home-page`,
+      synced with `staging` in `7ff4b5e14b` before `c0898f1b91`).
+- [x] Confirm no other in-flight branch adds a migration with a timestamp later than
       `20260828_0900`; if one does, bump this spec's migration timestamp rather than reordering
-      theirs.
-- [ ] Confirm the AICCRA Global Unit acronym in the target database is exactly `AICCRA` — the seed
-      in T01 resolves by acronym.
+      theirs (`c0898f1b91`; the next migration on `staging` is `20260831_0900`).
+- [x] Confirm the AICCRA Global Unit acronym in the target database is exactly `AICCRA` — the seed
+      in T01 resolves by acronym (`c0898f1b91`; §3b T01: the seed found AICCRA, `global_unit_id` 45).
 
 ## 3. Task List
 
 ### ENH-HOMEPAGE-BANNER-001-T01 — Flyway migration: create table and seed AICCRA
 
+- **Shipped in:** `c0898f1b91` — done (§3b T01).
 - **Depends on:** none
 - **Module:** marlo-web
 - **Files touched:**
@@ -58,6 +61,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T02 — Entity, mapping, DAO and Manager
 
+- **Shipped in:** `c0898f1b91` — done (§3b T02).
 - **Depends on:** T01
 - **Module:** marlo-data
 - **Files touched:**
@@ -90,6 +94,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T03 — `HomepageBannerImageStore`
 
+- **Shipped in:** `689e92f3c0` — done (§3b T03, 13 tests).
 - **Depends on:** none (pure logic; can run in parallel with T01–T02)
 - **Module:** marlo-web
 - **Files touched:**
@@ -112,6 +117,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T04 — `DownloadHomepageBannerImageAction` and `struts-data.xml`
 
+- **Shipped in:** `689e92f3c0` — done (§3b T04, T04 in situ).
 - **Depends on:** T02, T03
 - **Module:** marlo-web
 - **Files touched:**
@@ -132,6 +138,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T05 — `HomepageBannerManagementValidator`
 
+- **Shipped in:** `689e92f3c0` — done (§3b T05, 7 tests).
 - **Depends on:** T02, T03
 - **Module:** marlo-web
 - **Files touched:**
@@ -150,6 +157,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T06 — `HomepageBannerManagementAction`
 
+- **Shipped in:** `689e92f3c0`, empty-row fix `ca994f7b86` — done (§3b T06 and "Defect found during that pass").
 - **Depends on:** T02, T03, T05
 - **Module:** marlo-web
 - **Files touched:**
@@ -171,6 +179,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T07 — Struts mapping and admin menu entry
 
+- **Shipped in:** `689e92f3c0` — done (§3b T07; the non-admin denial is not recorded).
 - **Depends on:** T06
 - **Module:** marlo-web
 - **Files touched:**
@@ -190,6 +199,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T08 — `homepageBannerManagement.ftl`
 
+- **Shipped in:** `689e92f3c0`, field spacing `738d510146` — done (§3b T08).
 - **Depends on:** T04, T07
 - **Module:** marlo-web
 - **Files touched:**
@@ -210,6 +220,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T09 — `DashboardAction` reads the banner
 
+- **Shipped in:** `385151a02e` — done (`DashboardAction.loadHomepageBanner()`; §3b T09 in situ).
 - **Depends on:** T02
 - **Module:** marlo-web
 - **Files touched:**
@@ -227,6 +238,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T10 — `dashboard.ftl`: rewrite the banner, delete the hotspots
 
+- **Shipped in:** `385151a02e` — done (`dashboard.ftl:50`; §3b T10).
 - **Depends on:** T09
 - **Module:** marlo-web
 - **Files touched:**
@@ -247,6 +259,8 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T11 — Rename in CSS and JS; retire the i18n keys
 
+- **Shipped in:** `385151a02e` (CSS, JS, cache-busting `?20260828`); the `dashboard.cluster.*` keys were
+  retired in `689e92f3c0` — done (§3b T11).
 - **Depends on:** T10
 - **Module:** marlo-web
 - **Files touched:**
@@ -274,6 +288,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T12 — Update the ai-context routing catalog
 
+- **Shipped in:** `282cf46e27` — done (`struts-critical-routing-catalog.md:25,30` and "Public Stream Routes"; §3b T12).
 - **Depends on:** T07, T04
 - **Module:** documentation
 - **Files touched:**
@@ -291,6 +306,7 @@
 
 ### ENH-HOMEPAGE-BANNER-001-T13 — Manual QA pass against the acceptance criteria
 
+- **Shipped in:** no code; recorded in §3b by `248fce26f7`, `340ab4a28d`, `c569a5f160` — done.
 - **Depends on:** T01–T12
 - **Module:** all
 - **Files touched:** none
@@ -609,19 +625,41 @@ T13 (manual QA) after everything.
 
 ## 8. Definition of Done
 
-- [ ] Every acceptance criterion in `requirements.md` §6 verified, with the failure paths actually
-      exercised.
+- [x] Every acceptance criterion in `requirements.md` §6 verified, with the failure paths actually
+      exercised (§3b; fix `ca994f7b86`).
 - [ ] Every constitutional checklist item confirmed in the PR description, including the two
-      recorded deviations (no phase replication; specificity key name retained).
-- [ ] `mvn checkstyle:check` passes.
-- [ ] New unit tests pass (T03, T05).
-- [ ] SonarCloud: no new blockers or critical issues.
-- [ ] Snyk: no new critical findings on changed paths.
-- [ ] `grep -ri cluster` over `dashboard.ftl`, `dashboard.css` and `dashboard.js` returns only references to
-      the pre-existing Struts `/clusters` namespace of the projects module.
-- [ ] QA pass complete; defects closed or accepted with PMU sign-off.
-- [ ] Documentation updated: this `tasks.md` carries a verification note per task;
-      `reports/ai-context/struts-critical-routing-catalog.md` lists both new routes.
-- [ ] Merged to `staging`.
-- [ ] Promoted to `main` via the release pipeline.
-- [ ] Production verified: migration applied, admin section reachable, AICCRA banner image uploaded.
+      recorded deviations (no phase replication; specificity key name retained) — accepted without
+      evidence at archive (2026-12-10): no feature PR exists, and the release PR #2722 has an empty body.
+- [x] `mvn checkstyle:check` passes (`689e92f3c0`, `385151a02e`; checkstyle 8.18 run directly, zero
+      violations — §3b. `mvn checkstyle:check` itself cannot run in this checkout).
+- [x] New unit tests pass (T03, T05) (`689e92f3c0`; 13 and 7 passing — §3b. `HomepageBannerTest`, 6, in `ca994f7b86`).
+- [ ] SonarCloud: no new blockers or critical issues — accepted without evidence at archive (2026-12-10).
+- [ ] Snyk: no new critical findings on changed paths — accepted without evidence at archive (2026-12-10).
+- [x] `grep -ri cluster` over `dashboard.ftl`, `dashboard.css` and `dashboard.js` returns only references to
+      the pre-existing Struts `/clusters` namespace of the projects module (`385151a02e`; re-run 2026-12-10:
+      four `namespace="/clusters"` lines in `dashboard.ftl`, nothing in the CSS or JS).
+- [ ] QA pass complete; defects closed or accepted with PMU sign-off — accepted without evidence at
+      archive (2026-12-10): the QA pass is complete (§3b) and the empty-row defect is fixed (`ca994f7b86`),
+      but no PMU sign-off is recorded for the download log-wording defect left as-is.
+- [x] Documentation updated: this `tasks.md` carries a verification note per task;
+      `reports/ai-context/struts-critical-routing-catalog.md` lists both new routes (`282cf46e27`; §3b).
+- [x] Merged to `staging` (`c0898f1b91` … `738d510146` on `staging`'s first-parent line).
+- [x] Promoted to `main` via the release pipeline (`d575d81eb9`, PR #2722, 2026-09-01).
+- [ ] Production verified: migration applied, admin section reachable, AICCRA banner image uploaded —
+      accepted without evidence at archive (2026-12-10). Jira A2-2398 is "Released Into Live", which is
+      not a production check.
+
+## Archive note (2026-12-10)
+
+The spec stayed in Draft for three months after it shipped; it was amended to match the code at archive.
+
+| Commit | What | Not recorded before because |
+|---|---|---|
+| `ca994f7b86` | Skip the insert of an empty banner row; adds `HomepageBannerTest` (6 tests) | §3b describes the fix but names no hash |
+| `738d510146` | Admin form field spacing (`homepageBannerManagement.ftl`, `homepageBanner.css`) | Made 2026-08-31, after the log closed, with no spec edit |
+| `282cf46e27` | Both routes in `struts-critical-routing-catalog.md` | This is T12's own commit; the spec named no hashes |
+
+No `test-report.md` and no `validation-report.md` exist. The owner accepted their absence. Evidence in their
+place: the §3b verification log (every §6 acceptance criterion, including the failure paths) and three test
+classes on `staging` — `HomepageBannerImageStoreTest` (13), `HomepageBannerManagementValidatorTest` (7) and
+`HomepageBannerTest` (6), counts as the log records them.

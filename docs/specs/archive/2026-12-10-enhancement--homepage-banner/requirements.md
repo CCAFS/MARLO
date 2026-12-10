@@ -1,10 +1,10 @@
 # Homepage Banner — Requirements
 
 **Spec ID:** ENH-HOMEPAGE-BANNER-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-08-28
+**Last Updated:** 2026-12-10
 **Related PRD sections:** docs/prd.md — homepage, administration of program-specific content
 **Related System Design sections:** docs/system-design/design.md — homepage information architecture, component inventory, accessibility commitments
 **Related Detailed Design sections:** docs/detailed-design/detailed-design.md §3 (data model), §5 (frontend composition)

@@ -1,9 +1,9 @@
 # Homepage Banner — Design
 
 **Spec ID:** ENH-HOMEPAGE-BANNER-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-08-28
+**Last Updated:** 2026-12-10
 **Implements requirements:** FN-001..FN-009, NF-001..NF-003, DA-001..DA-005, MIG-001, MIG-002, UI-001..UI-005, SEC-001..SEC-005, OPS-001, OPS-002
 **Touches modules:** marlo-web, marlo-data
 
