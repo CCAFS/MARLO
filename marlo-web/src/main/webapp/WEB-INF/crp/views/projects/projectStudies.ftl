@@ -7,7 +7,7 @@
   "${baseUrlCdn}/global/js/fieldsValidation.js"
 ] /]
 [#assign customCSS = [
-  "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
+  "${baseUrlMedia}/css/projects/deliverableList.css?20261207",
   "${baseUrlMedia}/css/projects/oicrList.css?20261204-1"
 ] /]
 [#assign currentSection = "projects" /]
