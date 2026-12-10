@@ -49,4 +49,4 @@ No new lesson. The signal is a recurrence of an existing one.
 | Target | `KZ-enhancement--homepage-schedule-1` |
 | Edit | Add `bugfix/readonly-select-label-not-resolved` to the **recurred in** list of the Source Spec cell; severity stays Medium. Recurrence: `8cda5bb8cb` (A2-2613, 2026-10-23) shipped this spec's deferred T03 without the `[SPEC:]` prefix or an amendment; it predates the 2026-12-04 standardization. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-10) |
