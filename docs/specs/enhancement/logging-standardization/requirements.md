@@ -321,7 +321,7 @@ Questions that do not block this spec but shape its successor. Each belongs to t
    the pre-processor would flag all of them as incomplete. MARLO's position: `level` is the mandatory severity
    field and `status_code` is nullable.
 3. **What does `service_affected` hold for a monolith?** MARLO has no microservices, so the field has no
-   natural value. It is currently emitted empty.
+   natural value. It is never written (ADR-9, `MarloMdcJsonProvider`); until 2026-10-27 it was emitted empty.
 4. **Which status codes actually alert?** Still a TODO in the source document. MARLO's position: from 500.
    177 of the `HttpStatus` usages in MARLO's REST layer are `NOT_FOUND`, mostly legitimate "no record with
    that id" responses, so an alert threshold of 400 would bury the real failures.
