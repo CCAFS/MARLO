@@ -61,8 +61,10 @@ Two latent failures sit in the same view and are in scope because they are one e
 - **BUG-BI-EMPTY-F-004** — The BI widget `<script>` tag MUST only be emitted when the `bi_widget_url` BI parameter
   resolves, and MUST tolerate a null `biParameters` list.
 - **BUG-BI-EMPTY-F-005** — The placeholder MUST show the same message to every user, with no role branching.
-- **BUG-BI-EMPTY-F-006** — Reaching `/bi/{crp}/bi` by direct URL while the module is disabled MUST show the
-  placeholder, not a blank page.
+- **BUG-BI-EMPTY-F-006** — Reaching `/bi/{crp}/bi` by direct URL while the module is disabled, on a Global Unit with
+  no `bi_reports` rows, MUST show the placeholder, not a blank page. The flag controls only the menu entry
+  (`main-menu.ftl:28`); with reports configured the direct URL still renders the dashboard, by design (DR-004).
+  *(Narrowed 2026-12-10: the earlier wording implied the flag itself produces the placeholder, which no code does.)*
 
 ### Non-Functional
 
@@ -118,8 +120,9 @@ carries no configuration detail, so it is safe for end users.
   tab switching, the report title, full screen, and iframe auto-height behave exactly as before this change.
 - **AC-004** (F-004) — Given an instance with no `bi_widget_url` BI parameter, when a user opens the BI page, then
   the page returns HTTP 200 with the placeholder and emits no widget `<script>` tag, instead of a FreeMarker 500.
-- **AC-005** (F-006) — Given the BI module disabled via `crp_bi_module_active=false`, when a logged-in user requests
-  `/bi/{crp}/bi` directly, then the placeholder renders.
+- **AC-005** (F-006) — Given `crp_bi_module_active=false` and a Global Unit with no `bi_reports` rows, when a
+  logged-in user requests `/bi/{crp}/bi` directly, then the page returns HTTP 200 with the placeholder, not a blank
+  page or a 500. *(Reworded 2026-12-10, see F-006.)*
 - **AC-006** (N-002) — Given a browser holding `biDashboard.js?20240727` in cache, when the fix is deployed, then
   the page requests the new version string and executes the patched script.
 - **AC-007** (F-005) — Given a SuperAdmin and a regular user on the same instance, when both open the BI page, then
