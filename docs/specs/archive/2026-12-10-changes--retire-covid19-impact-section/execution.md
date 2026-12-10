@@ -18,7 +18,7 @@
 |---|---|
 | Spec approved, `judgment.md` APPROVED ✅ | Confirmed |
 | Working tree clean | Confirmed (`git status --short` empty). The branch's own A2-2578 commits touch `global.properties`, `custom/aiccra3.properties`, `custom/aicrra.properties` — only T05 touches those, and it removes different keys |
-| FN-004 baseline | **Pending — owner: the user**, asked at the first HITL pause (`tasks.md` §2) |
+| FN-004 baseline | **Pending — owner: the user**, asked at the first HITL pause (`tasks.md` §2). *Final state (2026-12-10): never captured; waived at archive — see* Archive note |
 | Line endings of T01's edited files | `struts-projects.xml`, `menu-projects.ftl`, `boardSummaries.ftl`: 0 CR each (LF) |
 
 ## Task Execution History
@@ -316,3 +316,54 @@ order and the `center_role_permissions` statement are now both exercised on real
 
 **Final verification:** two independent double-runs green; four reds observed (LIKE; RESTRICT order; NO ACTION grant
 order; NO ACTION center order); no throwaway schema left.
+
+### CHG-RETIRE-COVID19-T05 — i18n, documentation and closing sweep
+
+*Entry written at archive (2026-12-10). The 2026-10-01 run recorded its evidence only in `tasks.md` T05 →
+Result; this entry indexes it and records the closure.*
+
+| Field | Value |
+|---|---|
+| **Final status** | PASS with a waiver — step 4b not run, superseded |
+| **Date** | 2026-10-01 (steps 1–4a); closed 2026-12-10 |
+| **Attempts** | 1 |
+| **Requirements covered** | NF-001 (closing sweep); FN-003 (404 on both retired routes); FN-004 — static evidence only, human comparison waived |
+| **Commit** | `8eb54b733d` (2026-10-01), together with T01–T04 |
+
+- **Files changed:** `marlo-web/src/main/resources/global.properties` and `custom/{aiccra3,aicrra,alliance,pabra,test}.properties`
+  (20 deletions each, 120 in total; LF kept); `docs/ux-ui/design.md` (1 deletion, line 161, under the shared-file
+  exemption: T05's approved *Files touched* names it).
+- **Step 1 — i18n:** 17 keys, each grepped outside `.properties` → 0 hits, all deleted; no prefix concatenation in
+  code; the 39 `.prpt` files unzipped and searched → 0 hits (`tasks.md` T05 → *Step 1*).
+- **Step 2 — documentation:** `docs/ux-ui/design.md` §4 line removed.
+- **Step 3 — closing sweep:** only this spec folder (6 files) on 2026-10-01. Re-run 2026-12-10 with the same
+  pattern and exclusions: no source hit; outside this folder only documents citing this spec's path
+  (`docs/specs/audits/drift-2026-12-10.md`, `docs/specs/archive/2026-12-03-epic--design-language-baseline/`).
+- **Step 4a — P-10:** `impacts.do` and `impactCovid19Summary.do` → 404; live control 200, unknown control 404; the
+  running build confirmed to be the working tree (`tasks.md` T05 → *Step 4a*).
+- **Step 4b — FN-004:** **not run — superseded.** The Pre-flight baseline (owner: the user) was never captured, and
+  `ValidateProjectSectionAction` was changed on purpose afterwards in seven commits, `d5538b6e5f` (2026-10-23)
+  through `dbcb21ae57` (2026-10-25), so a before/after comparison can no longer be made. Static evidence: the menu
+  line is gone from `menu-projects.ftl` (T01), `IMPACTS` is removed from `ProjectSectionStatusEnum` (T03), and the
+  T02 `git diff -U0` read shows only impacts-branch lines removed. Waiver accepted by the owner at archive.
+- **Reviewer:** none recorded for T05 (`Review: checklist`); the per-key and closing greps are the gate.
+- **runtime events:** none recorded.
+
+## Archive note (2026-12-10)
+
+- **No `## Pivot Record`:** no task pivoted. T04's one rework round is recorded above.
+- **Untagged follow-up `5fac60cd5c` (2026-10-02):** "Remove the COVID-19 fields from the forms and reports" removed
+  `has_covid_analysis` and `relevance_covid` from forms, reports, Hibernate mappings, `studiesTemplates.ftl`,
+  `AR2018_flagshipProgress.ftl` and 7 i18n keys — the items `requirements.md` §4 declared out of scope. It carries no
+  `[SPEC:]` prefix and was not recorded here. `tasks.md` T05 (step 3 expectation and the "confirmed intact" note) and
+  `requirements.md` §4 now say so. Both columns stay in the database; `report-orchestrator` still reads
+  `has_covid_analysis` (`src/modules/reports/oicr/oicr.repository.ts:184`), which is consistent with that.
+- **Branch:** Document Control names `A2-2578-Fix-Cluster-Description-and-Managing-Partners-bugs`, while `tasks.md`
+  says `staging`. Both hold: `8eb54b733d` and `0fd11dd9fe` were committed on `A2-2578-…` (merged into `dev` as the
+  second parent of `9ff55082ae`, 2026-10-02) and reached `staging` as part of a linear history with no merge commit
+  (`staging` contained them by `349c7f9ab6`, 2026-10-05).
+- **Pre-flight baseline (FN-004):** never captured; the item stayed *Pending — owner: the user* from 2026-10-01 to
+  archive. Waived 2026-12-10 (see T05 step 4b above).
+- **Execution log:** it stopped at T04 on 2026-10-01; the spec stayed at the T05 HITL pause until this archive.
+- **Test and validation reports:** `test-report.md` and `validation-report.md` were never produced; their absence is
+  accepted by the owner (`archive-summary.md` §7–§8).

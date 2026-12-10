@@ -1,10 +1,10 @@
 # Retire The COVID-19 Impact Section — Requirements
 
 **Spec ID:** CHG-RETIRE-COVID19
-**Status:** Approved (2026-09-29)
+**Status:** Done — archived 2026-12-10
 **Owner:** Kenji Tanaka
 **Reviewers:** Tech lead
-**Last Updated:** 2026-09-29
+**Last Updated:** 2026-12-10 (archive follow-up note in §4)
 **Related PRD sections:** not applicable — removes a feature, adds none
 **Related UX/UI Design sections:** docs/ux-ui/design.md §4 *Screen Inventory* — line 161 names the retired view and is removed by this spec (user decision 2026-09-29)
 **Related TRD sections:** not applicable — `grep -n -i "covid\|impacts" docs/trd/trd.md` returns no hit for this section
@@ -68,6 +68,10 @@ user. Evidence is in [`proposal.md`](./proposal.md) → *Problem / Current Behav
 
 - `project_expected_study_info.has_covid_analysis` and `report_synthesis_flagship_progress.relevance_covid`, with
   their i18n keys (`study.general.covidAnalysis*`, `annualReport2018.flagshipProgress.*Covid*`). Separate features.
+  *Follow-up (recorded 2026-12-10):* `5fac60cd5c` (2026-10-02, no `[SPEC:]` prefix) retired both fields under its
+  own scope — forms, reports, Hibernate mappings, `studiesTemplates.ftl`, `AR2018_flagshipProgress.ftl` and 7 i18n
+  keys. Both columns stay in the database; `report-orchestrator` still reads `has_covid_analysis`
+  (`oicr.repository.ts:184`). This spec's scope is unchanged.
 - Dropping `project_impacts`, `project_impacts_categories`, or `section_statuses.project_impact_id` and its FK.
 - `marlo-web/bin/` and `marlo-data/bin/` IDE output.
 

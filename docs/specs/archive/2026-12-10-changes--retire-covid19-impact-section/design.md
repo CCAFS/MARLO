@@ -1,7 +1,7 @@
 # Retire The COVID-19 Impact Section — Design
 
 **Spec ID:** CHG-RETIRE-COVID19
-**Status:** Approved (2026-09-29)
+**Status:** Done — archived 2026-12-10
 **Owner:** Kenji Tanaka
 **Last Updated:** 2026-09-29
 **Requirements:** [`requirements.md`](./requirements.md)

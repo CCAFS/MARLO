@@ -12,7 +12,7 @@
 | **Parent Spec** | none — flat spec |
 | **Depends on** | **none** |
 | **Parallel-safe** | **no** — touches `BaseAction`, `BaseValidator`, `ProjectSectionValidator`, `SectionStatus`, both `APConstants` and `struts-projects.xml`, all of them shared with most other specs |
-| **Status** | **Approved** — 2026-09-29 by Kenji Tanaka (Option B; CCAFS rows kept) |
+| **Status** | **Done — archived 2026-12-10** (approved 2026-09-29 by Kenji Tanaka; Option B; CCAFS rows kept) |
 | **Date** | 2026-09-29 |
 | **Working branch** | `staging` at `618dc3925a` |
 | **Evidence base** | Read-only queries on the local copies `aiccradb1`–`aiccradb4`, and the code at `618dc3925a` |

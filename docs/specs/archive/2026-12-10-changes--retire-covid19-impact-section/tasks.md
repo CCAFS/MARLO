@@ -1,9 +1,9 @@
 # Retire The COVID-19 Impact Section — Tasks
 
 **Spec ID:** CHG-RETIRE-COVID19
-**Status:** Approved (2026-09-29)
+**Status:** Done — archived 2026-12-10
 **Owner:** Kenji Tanaka
-**Last Updated:** 2026-09-29
+**Last Updated:** 2026-12-10
 **Implements design:** docs/specs/changes/retire-covid19-impact-section/design.md
 **Branching:** `staging`, by the user's choice for this session's work
 **Target merge:** already on `staging`; promoted to `main` per the release process
@@ -23,10 +23,15 @@
 
 ## 2. Pre-flight Checklist
 
-- [ ] `requirements.md` and `design.md` approved; `judgment.md` reads `JUDGMENT: APPROVED ✅`.
-- [ ] Working tree clean apart from the user's own `docs/specs/bugfix/activities-save-performance/`, which no task touches.
+- [x] `requirements.md` and `design.md` approved; `judgment.md` reads `JUDGMENT: APPROVED ✅`. — Evidence:
+      `execution.md` → *Pre-flight* "Confirmed"; `judgment.md` closes on `JUDGMENT: APPROVED ✅` (round 1 of 2).
+- [x] Working tree clean apart from the user's own `docs/specs/bugfix/activities-save-performance/`, which no task touches.
+      — Evidence: `execution.md` → *Pre-flight* "Confirmed (`git status --short` empty)", at `dc16189ea6`.
 - [ ] **Baseline for FN-004**: record the project menu entries and completeness marks of one AICCRA project from the
       currently deployed test environment, or from a local run taken before T01. Owner: the user, at the first HITL pause.
+      — not captured; waived at archive (2026-12-10): the change reached `staging` in `8eb54b733d` (2026-10-01) with
+      this item still pending, and the completeness logic it would be compared against was changed on purpose
+      afterwards (`d5538b6e5f` … `dbcb21ae57`, 2026-10-23..25), so no faithful before-state can be taken any more.
 
 ## 3. Task List
 
@@ -202,7 +207,7 @@
 - **Review:** `full` — data deletion on every environment, including one no one here can see.
 - **Skills:** `marlo-migration`, `marlo-verify`.
 
-### [~] CHG-RETIRE-COVID19-T05 — i18n, documentation and closing sweep
+### [x] CHG-RETIRE-COVID19-T05 — i18n, documentation and closing sweep
 
 - **Size:** S · **Depends on:** T01, T02, T03, T04 · **Module:** marlo-web, docs
 - **Requirements:** NF-001 (scenario *Closing sweep*, including `AND IT MUST be run and quoted`), FN-003 (the 404
@@ -223,7 +228,9 @@
   3. **Closing sweep (NF-001):** `grep -rlIE "ProjectImpacts|projectImpacts|ImpactCovid19|impactCovid19|Covid19|covid19|COVID19|ProjectSectionStatusEnum\.IMPACTS|case IMPACTS|crp_covid_required|CRP_COVID_REQUIRED|PROJECT_COVID19|project_impact" . | grep -vE "/target/|/bin/|\.git/|database/migrations/"`
      → only this spec folder and the out-of-scope features of `requirements.md` §4 (`studiesTemplates.ftl`,
      `AR2018_flagshipProgress.ftl` and their i18n keys, `report-orchestrator` `has_covid_analysis`). Every other hit
-     is a defect.
+     is a defect. *(Archive note 2026-12-10: those out-of-scope fields were later removed by `5fac60cd5c`
+     (2026-10-02) from both templates and their i18n keys; the columns and the `report-orchestrator` read at
+     `oicr.repository.ts:184` remain.)*
   4. **Human checks (HITL, local stack, run only when no other agent is building):** `/projects/<crp>/impacts.do`
      and `/projects/<crp>/impactCovid19Summary.do` return 404, not 500 (P-10); the AICCRA project menu and
      completeness marks equal the Pre-flight baseline (FN-004).
@@ -232,6 +239,11 @@
 - **Result (2026-10-01):** steps 1–3 done; step 4 **half done** — P-10 (the retired routes) verified on the local
   stack, FN-004 (the menu and completeness marks) still needs a human at a logged-in session, so the task stays
   `[~]` at the HITL pause.
+- **Closed (2026-12-10, archive):** `[x]`. Steps 1–3 and 4a shipped in `8eb54b733d` (2026-10-01). Step 4b
+  **not run — superseded** (baseline never captured; completeness logic changed in `d5538b6e5f`..`dbcb21ae57`;
+  static evidence in *Step 4b* below). Closing sweep re-run 2026-12-10: no hit in any source file; the only hits
+  outside this folder are documents that cite this spec's own path (`docs/specs/audits/drift-2026-12-10.md`,
+  `archive/2026-12-03-epic--design-language-baseline/`). See `execution.md` → T05.
   - *Step 1:* 17 keys resolved, each with `grep -rnIF "<key>" marlo-web/src/main marlo-data/src/main | grep -v
     "\.properties:"` → **0 hits for all 17**, so all 17 were deleted from `global.properties` and the five
     `custom/*.properties` that held them (`aiccra3`, `aicrra`, `alliance`, `pabra`, `test`) — 20 lines per file
@@ -247,7 +259,9 @@
   - *Step 3:* the closing sweep returns **only this spec folder** (6 files) — cleaner than the anticipated result,
     since the sweep's pattern never matched the out-of-scope `covidAnalysis` keys. Those were confirmed intact
     anyway: `study.general.covidAnalysis` (10 occurrences), `annualReport2018.flagshipProgress.covidAnalysis` (5),
-    `has_covid_analysis` and `relevance_covid` in their `.hbm.xml` mappings.
+    `has_covid_analysis` and `relevance_covid` in their `.hbm.xml` mappings. *(Archive note 2026-12-10: intact on
+    2026-10-01 only — later removed by `5fac60cd5c` (2026-10-02): the keys, both `.hbm.xml` mappings and both
+    templates. The database columns stay.)*
   - *i18n gate:* `i18n-check.sh` → "no changed i18n lines" (deletions only, no value was authored).
   - *Step 4a — P-10, retired routes (run 2026-10-01 against the stack the user started, PID 59353, 11:47:52,
     deployed from this working tree):*
@@ -269,6 +283,11 @@
     project, which no automated check here can stand in for. The menu entry itself cannot come back (the line is gone
     from `menu-projects.ftl`); what a human is checking for is collateral damage to the *rest* of the menu and to the
     completeness marks, which `ValidateProjectSectionAction` feeds.
+    **Closed 2026-12-10 as not run — superseded:** the Pre-flight baseline was never captured, and
+    `ValidateProjectSectionAction` was changed on purpose afterwards (`d5538b6e5f` 2026-10-23 through `dbcb21ae57`
+    2026-10-25), so a before/after comparison is no longer possible. The static evidence above stands: the menu line
+    is gone and `IMPACTS` is removed from `ProjectSectionStatusEnum` (T03), and the T02 `git diff -U0` read shows only
+    impacts-branch lines removed. Waiver accepted by the owner at archive.
 - **Carried out of T04 (same run):** the migration header claimed "four local copies"; there are **five**
   (`aiccradb1`–`aiccradb4` plus `aiccradb_actsave`), all re-measured 2026-10-01. The header was corrected, and the
   measurement that `section_statuses.project_impact_id` is non-null on **0 rows in all five** was added — it is the
@@ -323,11 +342,20 @@ T04 is independent of T01–T03 and can run in any order before T05.
 
 ## 8. Definition of Done
 
-- [ ] Every acceptance criterion of `requirements.md` verified, each with its output quoted.
-- [ ] Constitutional compliance checklist confirmed.
-- [ ] Clean recompile green; Checkstyle delta 0; hygiene check clean.
-- [ ] Migration double-run table recorded in T04.
-- [ ] Closing sweep quoted in T05 with only allowed hits.
-- [ ] Human checks of T05 step 4 done, or recorded as not run with the spec kept open.
-- [ ] This `tasks.md`: every task marked done with verification notes.
-- [ ] Committed on `staging` through `marlo-commit`.
+- [ ] Every acceptance criterion of `requirements.md` verified, each with its output quoted. — waived at archive
+      (2026-12-10) for FN-004's before/after comparison only: the baseline was never captured (T05 step 4b). The
+      others are quoted: FN-001/FN-004 diff read (T02, T03), FN-002 and NF-001 sweeps (T01, T05 step 3), FN-003 404
+      table (T05 step 4a), NF-002 gates (T01–T03), DA-001…DA-004 and MIG-001 double runs (T04).
+- [x] Constitutional compliance checklist confirmed. — `requirements.md` §8, all ticked; the branch line reads
+      `staging`, while the commit was made on `A2-2578-…` by user decision and reached `staging` without a merge
+      commit (`execution.md` → *Archive note*).
+- [x] Clean recompile green; Checkstyle delta 0; hygiene check clean. — `execution.md` T01–T03: BUILD SUCCESS with
+      file counts, `delta=0`, hygiene clean apart from one pre-existing JFREE line outside the diff.
+- [x] Migration double-run table recorded in T04. — T04 *Independent re-run* above and `execution.md` T04.
+- [x] Closing sweep quoted in T05 with only allowed hits. — T05 step 3 (2026-10-01), re-run 2026-12-10 (no source hit).
+- [ ] Human checks of T05 step 4 done, or recorded as not run with the spec kept open. — waived at archive
+      (2026-12-10): 4a done (404 table); 4b recorded as not run — superseded, and the spec closes instead of staying
+      open, by the owner's decision (reason in T05 step 4b).
+- [x] This `tasks.md`: every task marked done with verification notes. — T01–T05 `[x]` (T05 closed 2026-12-10).
+- [x] Committed on `staging` through `marlo-commit`. — `8eb54b733d` and `0fd11dd9fe` (2026-10-01), both with the
+      `[SPEC:docs/specs/changes/retire-covid19-impact-section]` prefix, on `origin/staging`.
