@@ -1,9 +1,15 @@
 # Admin → Management — PMU Liaison Institution Missing Or Dangling — Tasks
 
 **Spec ID:** BUG-ADMIN-PMULIAISON-001
-**Status:** Done (T01–T07); Ready (T08–T11)
+**Status:** Done (T01–T08, T11); Not executed (T09, T10)
 **Owner:** IBD Team
-**Last Updated:** 2026-09-02
+**Last Updated:** 2026-12-10
+
+> **Reconciled against `staging` on 2026-12-10.** The fix (`41b24885f9`, `aff1cef1a6`) and T11 (`46c7bd5f2d`) are on
+> `staging`, `dev` and `main`. Later commits to the touched actions (`944b0f244a`, `957190a7e8`, `02a2eeb95e`,
+> `36d50613f8`) change only the email code, not the resolution chain or the leader paths. Open: T10, then T09 (both
+> need a human run); the IBD team lead review; open questions 1–5; and open risks 1–2, which are not yet in the admin
+> backlog, so the "risks triaged" Definition of Done item stays unticked.
 **Implements design:** docs/specs/bugfix/pmu-liaison-institution-missing/design.md
 **Branching:** the fix landed on `A2-2452-Review-optimization-and-dead-code-cleanup-in-MARLO-BaseAction` and is now
 on `staging`. The branch name does not describe this work (requirements §9).

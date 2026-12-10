@@ -250,6 +250,7 @@ it.
   Agent-Context Rule looks it up at exactly that path. Four of the seven existing domain folders — `activities`,
   `bi`, `funding-sources`, `parameters` — already hold only an agent-context, so this follows established practice.
   The three formal files for the admin module remain to be written.
+  *(Superseded 2026-12-10: `domain/admin/` now holds `requirements.md`, `design.md` and `tasks.md` as well.)*
 - 2026-09-02 — Implementation landed on a branch named for an unrelated ticket — Rationale: that is where the work
   was in progress when the incident was reported. Flagged so that a future reader does not infer the branch name
   describes this change.
