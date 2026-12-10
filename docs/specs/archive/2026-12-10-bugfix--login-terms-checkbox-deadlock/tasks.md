@@ -1,16 +1,20 @@
 # Login Deadlocks When the Terms Checkbox Is Left Unchecked — Tasks
 
 **Spec ID:** BUG-LOGIN-TERMS-001
-**Status:** In Progress — code complete 2026-09-15, awaiting manual QA (T09, T11)
+**Status:** Done — archived 2026-12-10
 **Owner:** IBD Team — Kenji Tanaka
-**Last Updated:** 2026-09-15
+**Last Updated:** 2026-12-10
 **Implements design:** docs/specs/bugfix/login-terms-checkbox-deadlock/design.md
 **Branching:** one branch — `staging-cognito-impl`. See §0 for the decision and what it costs.
-**Target merge:** `staging-cognito-impl`, reaching `staging` with the Cognito cutover.
+**Target merge:** `staging-cognito-impl`, reaching `staging` with the Cognito cutover. *(Reached `staging`
+via merge `d8bd7b1de1`, 2026-09-17.)*
 
 ---
 
 ## 0. Where this ships, and what that costs
+
+> **Historical — this window closed on 2026-09-17**, when merge `d8bd7b1de1` brought `73049913e9` to
+> `staging`. The section is kept as the record of the release-order decision; nothing below is live.
 
 **Decision (owner, 2026-09-15): everything ships on `staging-cognito-impl`.** T01–T08 and T10 are one
 delivery on one branch. The section below is kept because the evidence behind it still governs the release
@@ -250,8 +254,11 @@ Branch `staging-cognito-impl` at `fc2d49791d`.
 | T08 | done | Both FTLs bumped `?20260902v1` → `?20260915` |
 | T10 | done | COGNITO guard is the first statement of the `#login-cgiar-button` handler. `CognitoLoginAction` **not touched** (SEC-001) |
 | T13 | done | **New, found by walking the real flow.** `change` handler on `#terms` clears the terms message when the user ticks the box |
-| T09 | **partial** | Cognito-OFF walked on the running stack; see below. Blocked only on a successful login |
-| T11 | **mostly done** | Cognito-ON walked after the flag was enabled locally; see below |
+| T09 | ~~**partial**~~ **superseded at archive (2026-12-10)** | Cognito-OFF walked on the running stack; see below. Blocked only on a successful login. Closed as bookkeeping, **not as passed**: A2, A5, A6, A9, A10 never ran, and A1's expected result was reversed by A2-2744 (`5e14738f41`) |
+| T11 | ~~**mostly done**~~ **superseded at archive (2026-12-10)** | Cognito-ON walked after the flag was enabled locally; see below. Closed as bookkeeping, **not as passed**: B2's AWS half never ran, and B1's expected result was reversed by A2-2744 |
+
+Every `done` row above shipped in one commit, `73049913e9` (2026-09-15, A2-2477, no `[SPEC:]` prefix), which
+reached `staging` through merge `d8bd7b1de1` (2026-09-17).
 
 One helper, two call sites — `login.js` `termsAccepted()` with the LOCAL guard and the COGNITO guard — so the
 branches cannot drift apart.
@@ -277,7 +284,7 @@ to be serving `login.js?20260915` with `termsAccepted` present, so the destructi
 | Page renders | `#terms.required === false`; the `termsRequired` element exists with the right text; 11 `invalidField` elements |
 | `form.checkValidity()`, password filled, box **ticked** (happy path) | **`true`** — T05's net is a no-op here. This was the one regression that would have broken every login, and it is cleared |
 | `form.checkValidity()`, password filled, box **unticked** | **`true`**, zero invalid controls — the exact condition that used to be `false` and stranded the submit |
-| **A1** — click Log in, box unticked | Only `termsRequired` visible (1 message); focus on `#terms`; button enabled, no spinner; "Go back" enabled; `isSubmitting === false`; no red line; **zero network requests** — no `validateUser.do`, no Slack |
+| **A1** — click Log in, box unticked | Only `termsRequired` visible (1 message); focus on `#terms`; button enabled, no spinner; "Go back" enabled; `isSubmitting === false`; no red line; **zero network requests** — no `validateUser.do`, no Slack. *(2026-09-15 behaviour; since A2-2744 "Log in" is disabled while the box is clear — see §5 A1)* |
 | Guard with box ticked | `termsAccepted()` returns `true`; the flow proceeds |
 | **A7 / FN-005** | `crpByEmail.do` returned `agree=true` for `marloAdmin` (`users.agree_terms = 1`) and `.prop()` ticked the box correctly — T06 verified against real data |
 | T13 regression | Ticking the box clears only the terms message; an `incorrectPassword` message survives toggling the checkbox |
@@ -296,7 +303,7 @@ configured in `marlo-dev.properties` (pool, domain, `CGIAR-AzureAD` provider, ca
 |---|---|
 | Branch composition | Entering the CGIAR user's email reached **`#login-step-cgiar`** with `isCgiarUser === true`, `cognitoEnabled === true`, the AICCRA card carrying `data-cognito-enabled="true"` |
 | Origin-spec FN-001 still holds | **Zero** `input[type=password]` in the DOM on this branch — `.remove()`, not hidden |
-| **B1** — Sign in with CGIAR, box unticked | **URL unchanged**; no request to `cognitoLogin.do`; only `termsRequired` visible with the right text; focus on `#terms`; step still `#login-step-cgiar`; control still enabled |
+| **B1** — Sign in with CGIAR, box unticked | **URL unchanged**; no request to `cognitoLogin.do`; only `termsRequired` visible with the right text; focus on `#terms`; step still `#login-step-cgiar`; control still enabled. *(2026-09-15 behaviour; since A2-2744 the control is disabled while the box is clear — see §5 B1)* |
 | **B3 / SEC-001** — crafted `GET cognitoLogin.do?...&agree=false` | HTTP 200 rendering `login.ftl` with `invalidField cognitoFailed` **not** carrying `hidden`; `cognitoUnavailable` correctly hidden; the granular `cognitoNotEligible` class **never appears** |
 | **B2 server half** — same request with `agree=true` | **HTTP 302** to the real authorize URL with `state`, `nonce`, `code_challenge_method=S256` and `identity_provider=CGIAR-AzureAD`. The redirect was deliberately **not followed**, so no credential was ever presented to AWS |
 | **B4 / SEC-002** — a refusal for a *different* reason (non-CGIAR account, `agree=true`) | The rendered message markup is **byte-identical** to B3's. The two reasons are indistinguishable from outside, exactly as SEC-006 requires |
@@ -371,8 +378,9 @@ Re-verified end to end against the **deployed** code, with no injected handler:
 - **Tests:** none authored.
 - **Done when:** the handler returns before `window.location.href` is assigned when the box is unchecked.
 - **Verification:** with the box unchecked, activating **Sign in with CGIAR** produces no navigation, the
-  Network panel shows no request to `cognitoLogin.do`, and the step stays on `#login-step-cgiar` with its
-  control enabled.
+  Network panel shows no request to `cognitoLogin.do`, and the step stays on `#login-step-cgiar` ~~with its
+  control enabled~~. *Since A2-2744 (`5e14738f41`): the control is disabled while the box is clear and
+  enabled once it is ticked; the guard is the second line, checked by calling the handler with the box clear.*
 
 #### BUG-LOGIN-TERMS-001-T11 — Manual QA pass, Cognito ON
 
@@ -453,10 +461,10 @@ build must not be reported as evidence that this bug is fixed.
 
 | # | Scenario | Expected |
 |---|---|---|
-| A1 | Password step, valid password, box **unchecked**, activate **Log in** | `termsRequired` message shown; **no** `validateUser.do` request; **no** Slack request; button enabled, no spinner; "Go back" enabled |
+| A1 | Password step, valid password, box **unchecked**, activate **Log in** | ~~`termsRequired` message shown; **no** `validateUser.do` request; **no** Slack request; button enabled, no spinner; "Go back" enabled~~ *A2-2744 (`5e14738f41`):* "Log in" is **disabled**, no spinner, `aria-describedby="login-terms-container"`; it cannot be activated; **no** `validateUser.do`, **no** Slack request; "Go back" enabled; ticking the box enables "Log in" (the message itself is A4's) |
 | A2 | Continue from A1: tick the box, activate **Log in** again | Login completes. No reload in between (FN-004) |
 | A3 | Password step, empty password **and** box unchecked | `voidPassword` shown — one message only, not two |
-| A4 | Box unchecked, press **Enter** in the password field | Same as A1. No stranded state |
+| A4 | Box unchecked, press **Enter** in the password field | ~~Same as A1. No stranded state~~ *A2-2744:* the Enter-key relay shows `termsRequired` (or `voidPassword` when the password is empty); no `validateUser.do`, no Slack; focus on `#terms`; no stranded state |
 | A5 | Account with `agree_terms = 1`; complete a login with the box **ticked** | Row stays `1`; `last_login` updated |
 | A6 | Account with `agree_terms = 0`; complete a login with the box ticked | Row becomes `1` |
 | A7 | Tick/untick the box, **Go back**, different email, return to step 3 | Rendered tick matches `#terms.checked` and matches the new account (FN-005) |
@@ -469,7 +477,7 @@ build must not be reported as evidence that this bug is fixed.
 
 | # | Scenario | Expected |
 |---|---|---|
-| B1 | `#login-step-cgiar`, box **unchecked**, activate **Sign in with CGIAR** | `termsRequired` shown; **no** navigation; no `cognitoLogin.do` request; control enabled; step unchanged |
+| B1 | `#login-step-cgiar`, box **unchecked**, activate **Sign in with CGIAR** | ~~`termsRequired` shown; **no** navigation; no `cognitoLogin.do` request; control enabled; step unchanged~~ *A2-2744 (`5e14738f41`):* the control is **disabled** and cannot be activated; **no** navigation, no `cognitoLogin.do` request; focus on `#terms`; step unchanged; ticking the box enables it |
 | B2 | Continue from B1: tick the box, activate again | Redirect to Cognito proceeds and sign-in completes (FN-004) |
 | B3 | Hand-crafted `GET /cognitoLogin.do?email=…&globalUnitId=…&agree=false` | Still refused; `login.ftl` renders `cognitoFailed`; server log carries "the terms were not accepted" (SEC-001) |
 | B4 | Same as B3 with an ineligible account | Indistinguishable output from B3 (SEC-002 / SEC-006 — the collapse is intact) |
@@ -480,8 +488,9 @@ build must not be reported as evidence that this bug is fixed.
 
 - Login as each persona (Cluster Coordinator, QA Reviewer, PMU, Admin) and confirm the dashboard loads.
 - Logout → login round trip.
-- The recaptcha path: three wrong passwords, then confirm the button remains under recaptcha's control and the
-  terms guard does not interfere with it.
+- The ~~recaptcha~~ captcha path (Cloudflare Turnstile since A2-2659, `47b952bec1` / `f68f13c128`): three wrong
+  passwords, then confirm the button remains under the captcha's control and the terms guard does not
+  interfere with it.
 
 ### Accessibility
 
@@ -551,18 +560,44 @@ revert only.
 ## 8. Definition of Done
 
 - [ ] Every acceptance criterion in `requirements.md` §6 verified, and the verifying row in §5 recorded here.
-- [ ] Merged to `staging-cognito-impl`.
-- [ ] `mvn -q install -DskipTests -pl marlo-web -am` passes from a clean `target/classes` — an incremental
+      — accepted without evidence at archive (2026-12-10): A1, A7, B1, B3, B4 and B2's server half are recorded
+      in §3.1; A2, A5, A6, A9, A10 and B2's AWS half never ran.
+- [x] Merged to `staging-cognito-impl`. — `73049913e9` on that branch, reaching `staging` via `d8bd7b1de1`.
+- [x] `mvn -q install -DskipTests -pl marlo-web -am` passes from a clean `target/classes` — an incremental
       `mvn compile` reports SUCCESS on code that does not compile, so the clean step is not optional.
-- [ ] Checkstyle passes on `ValidateUserAction.java` via the working invocation (`marlo-verify` skill), diffed
-      against HEAD.
-- [ ] Both cache-busting parameters bumped and confirmed served (T08).
-- [ ] The Slack-volume drop observed and confirmed as intended, not as a broken notifier.
-- [ ] `users.agree_terms` verified against the local AICCRA schema copy for all four T07 cases.
-- [ ] SEC-001 verified with a hand-crafted request, not through the UI (B3).
-- [ ] No test-based claim made anywhere in this file or in the PR description (§5).
-- [ ] Q2 answered or explicitly deferred with an owner. Q1 and Q3 already closed.
+      — §3.1 "Gates run", exit 0, on the tree committed as `73049913e9`.
+- [x] Checkstyle passes on `ValidateUserAction.java` via the working invocation (`marlo-verify` skill), diffed
+      against HEAD. — §3.1, delta 0, `73049913e9`.
+- [x] Both cache-busting parameters bumped and confirmed served (T08). — `?20260915` in `73049913e9`, served on
+      localhost (§3.1); both now `?20261123` from `5e14738f41`.
+- [ ] The Slack-volume drop observed and confirmed as intended, not as a broken notifier. — accepted without
+      evidence at archive (2026-12-10).
+- [ ] `users.agree_terms` verified against the local AICCRA schema copy for all four T07 cases. — accepted
+      without evidence at archive (2026-12-10): the happy path and the bytecode guard are in §3.1; the direct
+      `agree=false` POST and the `0 → 1` case never ran.
+- [x] SEC-001 verified with a hand-crafted request, not through the UI (B3). — §3.1, against `73049913e9`.
+- [x] No test-based claim made anywhere in this file or in the PR description (§5). — this file and the
+      `73049913e9` message claim manual and gate evidence only.
+- [ ] Q2 answered or explicitly deferred with an owner. Q1 and Q3 already closed. — accepted without evidence
+      at archive (2026-12-10): Q2 stays open. Q1 was reopened and reversed by `5e14738f41`.
 - [ ] Commits follow the MARLO convention, with the `[SPEC:docs/specs/bugfix/login-terms-checkbox-deadlock]`
-      prefix on any commit touching this folder.
+      prefix on any commit touching this folder. — not met: `73049913e9` and `5e14738f41` carry no `[SPEC:]`
+      prefix; accepted at archive (2026-12-10).
 - [ ] Promoted to `main` via the release pipeline, and production verified: log in once with the box
-      unchecked and confirm the form stays usable.
+      unchecked and confirm the form stays usable. — accepted without evidence at archive (2026-12-10):
+      `73049913e9`, `d8bd7b1de1` and `5e14738f41` are on `origin/main`; no production check is recorded.
+
+## Archive note (2026-12-10)
+
+Archived on `staging` with the owner's approval, after amending the spec to what shipped.
+
+| Item | Record |
+|---|---|
+| Spec code | `73049913e9` (2026-09-15, A2-2477, no `[SPEC:]` prefix): T01–T08, T10, T13. Reached `staging` via merge `d8bd7b1de1` (2026-09-17) |
+| Out of spec — A2-2744 | `5e14738f41` (2026-11-23): disables the gated controls while the terms are clear (`refreshTermsGatedButtons()`, `aria-describedby`, Enter-key relay, cache-buster `?20261123`). Reversed Q1; amended only the requirements Decision Log. Recorded now as design ADR-6 and superseded notes |
+| Out of spec — A2-2659 | `47b952bec1`, `f68f13c128` (2026-11-05): reCAPTCHA replaced by Cloudflare Turnstile; the captcha now shows after 3 failed passwords on any account |
+| Out of spec — other specs | `changes/center-email-otp-login` (CHG-OTP-LOGIN-001) and `changes/password-login-switch` added the "Send code" control and the method views; this design never mentions them |
+| T09 / T11 | Closed as superseded (bookkeeping), not as passed — see §3.1 |
+| T12 | Not applicable, verified 2026-09-15 |
+| `test-report.md`, `validation-report.md` | Never produced. Absence accepted by the owner |
+| Pre-flight §2 | Boxes never ticked; left as written |

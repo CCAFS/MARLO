@@ -1,16 +1,16 @@
 # Login Deadlocks When the Terms Checkbox Is Left Unchecked — Requirements
 
 **Spec ID:** BUG-LOGIN-TERMS-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** IBD Team — Kenji Tanaka
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-09-15
+**Last Updated:** 2026-12-10
 **Related PRD sections:** docs/prd.md — authentication and first-contact experience
 **Related UX/UI Design sections:** docs/ux-ui/design.md — login screen, form controls, error surfaces
 **Related TRD sections:** docs/trd/trd.md §security model (authentication paths)
 > Those are the filenames on `staging-cognito-impl`, where this spec lands. On `staging` they are still
 > `docs/system-design/design.md` and `docs/detailed-design/detailed-design.md`; the rename travels with
-> the Cognito cutover.
+> the Cognito cutover. *(Historical: the rename reached `staging` with merge `d8bd7b1de1`, 2026-09-17.)*
 **Companion ai-context docs:** reports/ai-context/frontend-composition-map.md
 **Origin spec:** docs/specs/archive/2026-09-07-changes--migrate-ad-authentication-to-cognito--auth-flow/ (CHG-COGNITO-AUTH-001)
 
@@ -175,6 +175,9 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
 - BUG-LOGIN-TERMS-001-FN-003 — After any refused login attempt, the login form MUST remain fully operable:
   the **Log in** / **Sign in with CGIAR** control enabled and free of its spinner, the **Go back** control
   enabled, and `isSubmitting` cleared. No user-reachable path may require a page reload to recover.
+  *Superseded in part by A2-2744 (`5e14738f41`): while the terms box is clear, the gated controls are
+  **disabled** by design, never spinning; "Go back" stays enabled, `isSubmitting` stays clear, and ticking the
+  box re-enables them. No reload is needed, so the no-reload clause still holds.*
 - BUG-LOGIN-TERMS-001-FN-004 — Checking the box after a refusal and retrying MUST complete the login, with no
   intervening reload.
 - BUG-LOGIN-TERMS-001-FN-005 — The rendered state of the terms checkbox MUST agree with its `checked` property
@@ -225,7 +228,8 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
   posted parameter name touches `LoginAction`'s parameter surface and belongs to its own change.
 - Any modification to `refuse()`'s SEC-006 collapse, to the Cognito state/nonce/PKCE handling, or to
   `CognitoCallbackAction`'s own `setAgreeTerms(Boolean.TRUE)` write.
-- The recaptcha behaviour after three failed passwords.
+- The recaptcha behaviour after three failed passwords. *(Since A2-2659, `47b952bec1` / `f68f13c128`, this
+  captcha is Cloudflare Turnstile.)*
 - Translating the new key into `custom/*.properties`. Program bundles are not loaded on the login page at
   all; see Q3 and the Decision Log.
 
@@ -247,7 +251,10 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
 - When they activate **Log in**,
 - Then `validateUser.do` MUST NOT be called,
 - And the `invalidField` message for unaccepted terms MUST be the only login message visible,
-- And **Log in** MUST remain enabled with no spinner, and **Go back** MUST remain enabled.
+- ~~And **Log in** MUST remain enabled with no spinner, and **Go back** MUST remain enabled.~~
+- *Superseded by A2-2744 (`5e14738f41`):* **Log in** is disabled (no spinner) while the box is clear, so it
+  cannot be activated; pressing **Enter** in the password field shows the `termsRequired` message without
+  calling `validateUser.do`; **Go back** MUST remain enabled; ticking the box enables **Log in**.
 
 **AC for FN-002, FN-003:**
 - Given a Global Unit with the Cognito specificity **on**, and a CGIAR user on the `#login-step-cgiar` step
@@ -255,7 +262,9 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
 - When they activate **Sign in with CGIAR**,
 - Then the browser MUST NOT navigate to `cognitoLogin.do`,
 - And the same `invalidField` message MUST be shown,
-- And the step MUST remain on `#login-step-cgiar` with its control enabled.
+- And the step MUST remain on `#login-step-cgiar` ~~with its control enabled~~.
+- *Superseded by A2-2744 (`5e14738f41`):* both **Sign in with CGIAR** controls are disabled while the box is
+  clear and cannot be activated; the `termsAccepted()` guard stays in their handler as a second line.
 
 **AC for FN-004:**
 - Given either branch immediately after the refusal above,
@@ -312,9 +321,10 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
 
 ## 8. Open Questions
 
-- **Q1 — CLOSED 2026-09-15.** The control stays **enabled**; activating it with the box unticked shows the
+- **Q1 — CLOSED 2026-09-15.** ~~The control stays **enabled**; activating it with the box unticked shows the
   i18n message and moves focus to the checkbox. See the Decision Log for the two alternatives and why they
-  were not taken.
+  were not taken.~~ **Reversed 2026-11-23 by A2-2744 (`5e14738f41`):** the gated controls are disabled while
+  the box is clear (Alternative B). See the Decision Log entry of that date and design.md ADR-6.
 - **Q2.** `users.agree_terms` is currently reset to `0` for every user who has hit this defect since
   2026-08-03. Does PMU want a one-off report of affected rows, or is the forward-only fix (DA-001) enough?
   A backfill is *not* proposed: MARLO cannot distinguish "reset by this bug" from "genuinely never accepted".
@@ -382,3 +392,9 @@ and `LoginAction` reads neither. The attribute's only live effect today is the `
   by moving the focus to the checkbox when a step would otherwise focus a disabled control, and by the Enter-key
   relay on the password field, which still shows `termsRequired`. The `termsAccepted()` guards stay in every
   handler as a second line, and the server-side guards (SEC-001) are unchanged.
+- 2026-12-10 — **Spec amended to what shipped, then archived** (owner approval) — Rationale: A2-2744 amended
+  only this Decision Log, so Q1, the FN-003 / FN-002 acceptance criteria, design.md §1, §5.2–§5.3 and the
+  tasks.md verification script still described an enabled control. Those passages are now marked superseded
+  rather than deleted. T09 / T11 close as superseded, not as passed; `test-report.md` and
+  `validation-report.md` were never produced and their absence is accepted. See tasks.md
+  `## Archive note (2026-12-10)`.

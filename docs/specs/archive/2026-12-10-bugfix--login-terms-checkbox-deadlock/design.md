@@ -1,9 +1,9 @@
 # Login Deadlocks When the Terms Checkbox Is Left Unchecked — Design
 
 **Spec ID:** BUG-LOGIN-TERMS-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** IBD Team — Kenji Tanaka
-**Last Updated:** 2026-09-15
+**Last Updated:** 2026-12-10
 **Implements requirements:** FN-001..FN-005, UI-001..UI-003, DA-001, DA-002, SEC-001, SEC-002, NF-001..NF-003
 **Touches modules:** marlo-web
 
@@ -48,6 +48,12 @@ Two things are added, not one. The **guards** (FN-001, FN-002) fix this bug. The
 net** before the programmatic submit (FN-003) fixes the *class* of bug: it guarantees that a submission
 refused by constraint validation — for any reason, now or later — releases the lock instead of stranding the
 form. Without it, the next `required` attribute anyone adds to this form reopens the same deadlock.
+
+> **Superseded in part by A2-2744 (`5e14738f41`, 2026-11-23) — see ADR-6.** The diagram shows the shipped
+> 2026-09-15 flow, where the click reached the guard. Since A2-2744 the **first line** is a disabled control:
+> "Log in", "Send code" and both "Sign in with CGIAR" buttons are disabled while `#terms` is clear, so a click
+> never reaches the handler. The `termsAccepted()` guards drawn above are the **second line**, and the message
+> is raised by the Enter-key relay on the password step. The server guard is unchanged.
 
 ## 2. Module Footprint
 
@@ -198,7 +204,15 @@ $('#login-cgiar-button').on('click', function() {
 });
 ```
 
+> **Superseded: first line → second line (A2-2744, `5e14738f41`).** Both guards above still ship, but they are
+> no longer what the user meets first: the controls they sit in are disabled while the box is clear
+> (`refreshTermsGatedButtons()`, ADR-6). They remain as defence against any activation path that skips the
+> disabled state.
+
 ### 5.3 `login.js` — `wrongData()` handling for a client-only message
+
+> *Since A2-2744 (`5e14738f41`, ADR-6), `termsRequired` is raised by the Enter-key relay on the password step
+> and by the second-line guards, not by a click on an enabled control. The handling below is unchanged.*
 
 `wrongData()` does three things beyond showing text, and two of them are wrong for this message:
 
@@ -306,7 +320,8 @@ The equivalent gate is two-layered and is stated here for the record:
 
 | Layer | Where | Purpose |
 |---|---|---|
-| Client | `login.js` `termsAccepted()` | Usability. Refuses a knowable-bad attempt before any lock or round trip |
+| Client | `login.js` `refreshTermsGatedButtons()` (A2-2744, ADR-6) | Usability. First line: the gated controls are disabled while the box is clear |
+| Client | `login.js` `termsAccepted()` | Usability. Refuses a knowable-bad attempt before any lock or round trip (second line since A2-2744) |
 | Server | `CognitoLoginAction:322-325` | Compliance. Unchanged; the authoritative refusal for the Cognito path |
 | Server | `ValidateUserAction` (DA-001) | Compliance. Records acceptance, never revokes it |
 
@@ -437,6 +452,35 @@ Net negative cost, which is unusual for a fix:
 - **Rationale:** `.attr()` writes the content attribute, which stops driving the rendering once the element's
   dirty-value flag is set by a user click. The bug is only reachable on a second lookup within one page load,
   which is exactly what "Go back" invites.
+- **Status:** Accepted.
+
+### ADR-BUG-LOGIN-TERMS-001-6 — Disable the gated controls while the terms are clear (A2-2744)
+- **Recorded:** 2026-12-10, at archive. Shipped 2026-11-23 in `5e14738f41` (A2-2744), outside this spec's
+  `[SPEC:]` flow; that commit amended only the requirements Decision Log.
+- **Decision:** "Log in" (password step), "Send code" (`#login-otp-button`), `#login-cgiar-button` and
+  `#login-method-cgiar-button` are disabled while `#terms` is unchecked, and follow the checkbox both ways.
+  "Send code" and `#login-method-cgiar-button` were added after this design was written, by
+  `changes/center-email-otp-login` (CHG-OTP-LOGIN-001); §1 and §5 do not show them.
+- **Mechanism (`login.js`):**
+  - `refreshTermsGatedButtons()` calls `updateNextButtonState()` (which now disables "Log in" on the password
+    step when the box is clear), `otpRefreshButtons()` (which adds the terms condition to "Send code"), and sets
+    `disabled` on both CGIAR buttons, which have no other state owner. It runs on the `#terms` `change` handler,
+    in `showPasswordStep()` before any focus call, and in place of the old `updateNextButtonState()` at its end.
+  - `focusUnlessTermsGated()` moves focus to `#terms` when the control a step would focus is disabled
+    (`#login-cgiar-button`, `#login-otp-button`), so focus never falls back to `<body>`.
+  - **Enter-key relay:** the `.login-input` `keyup` handler, on the password step with the box clear, shows
+    `voidPassword` when the password is empty and otherwise calls `termsAccepted()` (the `termsRequired`
+    message), then returns without clicking the disabled "Log in". This answers the reason Alternative C was
+    rejected: a disabled button does not reliably dispatch a click, so the message is raised here instead.
+  - `aria-describedby="login-terms-container"` on the CGIAR buttons and "Send code" (`loginForm.ftl`), and on
+    "Log in" only while the password step is shown, so the disabled control names the checkbox that enables it.
+  - Cache-buster on both entry points bumped to `?20261123`.
+- **Supersedes:** the requirements Decision Log entry of 2026-09-15 that closed Q1 ("the control is never
+  disabled"). ADR-1 to ADR-5 stand; the `termsAccepted()` guards become the second line, and the server-side
+  guards (SEC-001) and DA-001 are unchanged.
+- **Rationale:** product-owner request (A2-2744). The cost that led to rejecting Alternative B — no state
+  machinery for the CGIAR control, no explanation for keyboard and screen-reader users — was paid by the
+  function, the focus fallback and `aria-describedby` above.
 - **Status:** Accepted.
 
 ## 16. Open Risks
