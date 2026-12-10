@@ -51,6 +51,15 @@ This document maps how MARLO composes FTL pages through includes, imports, and m
   - `input`, `textArea`, `select`, `checkbox`, `radioButtonGroup`
 - Binding convention:
   - Input names mirror Struts model paths (example: `powbSynthesis.financialPlan.financialPlanIssues`).
+- Captured blocks are markup, not strings:
+  - MARLO renders FreeMarker with the HTML output format, so `[#assign x]…[/#assign]` produces a markup value.
+    Printing it with `${x}` is safe. Feeding it back into a Struts tag attribute or an OGNL path
+    (`[@s.property value="${list}[${x}]"/]`) is not: the lookup fails silently and read-only fields print
+    "Not provided". This bug produced three separate workarounds before it was found.
+  - Remedy: build the value with a plain assign (`[#assign x = name?replace('.id','')]`), or convert a capture before
+    reusing it: `(x?is_markup_output)?then(x?markup_string, x)`. Both are in `forms.ftl` (`select` macro, read-only
+    branches). Sources: `docs/specs/archive/2026-12-10-bugfix--readonly-select-label-not-resolved/`, A2-2613
+    (`8cda5bb8cb`).
 
 ## Relations Popups
 - Macro library: `marlo-web/src/main/webapp/WEB-INF/crp/macros/relationsPopupMacro.ftl`

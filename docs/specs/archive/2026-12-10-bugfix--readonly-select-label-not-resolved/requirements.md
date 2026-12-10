@@ -113,7 +113,8 @@ The read-only branch was never given the same treatment.
   initializes a Hibernate proxy per row on read-only list screens — a performance profile that has to be measured
   before it ships, and that has nothing to do with the reported bug. Tracked as T03 in `tasks.md`, with the verified
   patch recorded there so the follow-up starts from evidence rather than from scratch.
-- Removing the `forcedValue` at `outcomes.ftl:476`. It remains load-bearing while the entity branch is unfixed.
+- Removing the `forcedValue` at `outcomes.ftl:476` (now `:970`). It remains load-bearing while the entity branch is unfixed.
+  *(2026-12-10: the entity branch was fixed by `8cda5bb8cb`; tasks.md T06 now covers this removal.)*
 - Removing the manual bypass at `projectDescription.ftl:206-217`. Same reason.
 - Adding a `-1` sentinel guard to the entity branch, which has never had one.
 - Any change to `OutcomesAction` or `outcomes.ftl`. Target Unit is fixed by the macro alone.

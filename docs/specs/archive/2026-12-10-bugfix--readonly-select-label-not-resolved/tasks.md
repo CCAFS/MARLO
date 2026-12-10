@@ -1,10 +1,17 @@
 # Read-Only Selects Never Resolve Their Label — Tasks
 
 **Spec ID:** BUG-FORMS-READONLY-SELECT-001
-**Status:** In Progress
+**Status:** In Progress — T01–T03 on `staging`; T04 next (release gate)
 **Owner:** IBD Team — Kenji Tanaka
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-09-14
+**Last Updated:** 2026-12-10
+
+> **Reconciled against `staging` on 2026-12-10.** T01–T02 (`ea846fe8d0`) are on `staging`, `dev` and `main`. T03 was
+> not left withdrawn: `8cda5bb8cb` (A2-2613, 2026-10-23, on all three branches) fixed the entity branch with plain
+> assigns instead of captures (`forms.ftl:312-318`), a different idiom from T03's patch, and without T03's entry
+> condition, the query-count measurement. That measurement now falls to T04, which must cover the entity-branch
+> screens as well as the map-branch ones. T06 is unblocked. Line references below that predate this note may have
+> moved (`outcomes.ftl:476` is now `:970`).
 
 ---
 
@@ -74,7 +81,8 @@ renders the `fieldEmpty` text once. All five paths through the chain walked agai
 
 ### BUG-FORMS-READONLY-SELECT-001-T03 — Normalize the bound name in the entity branch
 
-**Status:** Deferred — implemented and verified during this spec, then deliberately withdrawn
+**Status:** Superseded 2026-12-10 — shipped outside this spec by `8cda5bb8cb` (A2-2613), with a different idiom and
+without the query-count measurement below; that measurement moves to T04. Original status: Deferred — implemented and verified during this spec, then deliberately withdrawn
 **Files:** `marlo-web/src/main/webapp/WEB-INF/global/macros/forms.ftl`
 
 `customName` is built by a captured block at `forms.ftl:312` / `:314`, so it carries the same defect. The patch is
@@ -101,7 +109,9 @@ narrower macro.
 
 ### BUG-FORMS-READONLY-SELECT-001-T04 — Runtime verification and performance measurement
 
-**Status:** Not started — **release gate**
+**Status:** Not started — **release gate**. Since 2026-12-10 it also covers the entity branch: add read-only screens
+that use entity-list selects to the correctness pass, and measure the query count of the `@s.property` lookup there
+(the measurement T03 required before shipping).
 
 Two things the harness cannot establish, both requiring the running application.
 
@@ -130,7 +140,7 @@ change.
 
 ### BUG-FORMS-READONLY-SELECT-001-T05 — Update the frontend composition runbook
 
-**Status:** Not started
+**Status:** Done 2026-12-10 — rule and both remedies recorded under *forms.ftl Usage Pattern* in the runbook
 **Files:** `reports/ai-context/frontend-composition-map.md`
 
 Record the rule this bug came down to, because it is not discoverable from the macro and it has now produced three
@@ -141,9 +151,10 @@ Struts tag attribute is not.** Note the `(x?is_markup_output)?then(x?markup_stri
 
 ### BUG-FORMS-READONLY-SELECT-001-T06 — Retire the workarounds once the entity branch is fixed
 
-**Status:** Blocked on T03 — follow-up, not a release gate
+**Status:** Unblocked 2026-12-10 (the entity branch is fixed by `8cda5bb8cb`); do it after T04 confirms the labels
+render — follow-up, not a release gate
 
-`forcedValue` at `outcomes.ftl:476` and the hand-written `[#list]` at `projectDescription.ftl:206-217` both exist to
+`forcedValue` at `outcomes.ftl:476` (now `:970`) and the hand-written `[#list]` at `projectDescription.ftl:206-217` (now `:203-207`) both exist to
 work around this defect. **They are still load-bearing after this change**, because both sit on the entity branch,
 which T03 leaves unfixed — removing either now would blank the field. Retire them only after T03 ships.
 
@@ -162,7 +173,7 @@ T06 depends on it, because `forcedValue` and the manual bypass stay load-bearing
 
 ## 5. Testing Plan
 
-MARLO has no meaningful automated test coverage (3 JUnit files, no Surefire configuration), and none of it reaches
+MARLO had no meaningful automated test coverage when this was written (3 JUnit files, no Surefire configuration; 170 test files by 2026-12-10), and none of it reaches
 FreeMarker rendering, so a green test run would prove nothing here. Verification was done instead with a harness that
 composes the real libraries:
 
@@ -200,12 +211,12 @@ restores the previous rendering exactly.
 ## 8. Definition of Done
 
 - [x] T01 and T02 implemented in `forms.ftl` (`+5 / -3`).
-- [x] T03 withdrawn, with its verified patch and its entry condition recorded above.
+- [x] T03 withdrawn, with its verified patch and its entry condition recorded above. *(2026-12-10: since shipped by `8cda5bb8cb`, see T03.)*
 - [x] Harness matrix green for the map branch, with and without a `-1` entry in the list.
 - [x] Entity branch confirmed unchanged from its current baseline.
 - [x] Editable rendering confirmed unaffected.
 - [x] POST payload confirmed unchanged.
-- [ ] T04 browser pass across the five map-branch screens listed.
+- [ ] T04 browser pass across the five map-branch screens listed, plus the entity-branch screens.
 - [ ] T04 timing check on a read-only innovation or policy screen.
-- [ ] T05 runbook updated.
+- [x] T05 runbook updated (2026-12-10).
 - [ ] Reviewed by a second pair of eyes.
