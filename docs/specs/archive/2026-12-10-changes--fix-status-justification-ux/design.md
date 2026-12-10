@@ -1,7 +1,7 @@
 # Fix Status Justification Validation UX — Design
 
 **Spec ID:** CHG-STATUSJUST-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** Kenji Tanaka
 **Last Updated:** 2026-12-09 (revision: save-blocking guard removed, DD-3)
 **Implements requirements:** CHG-STATUSJUST-001-FN-001 through FN-005

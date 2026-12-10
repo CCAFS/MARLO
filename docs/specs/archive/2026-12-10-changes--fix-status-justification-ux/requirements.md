@@ -1,7 +1,7 @@
 # Fix Status Justification Validation UX — Requirements
 
 **Spec ID:** CHG-STATUSJUST-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Type:** Bug
 **Deliverable:** software
 **AI Agent:** no

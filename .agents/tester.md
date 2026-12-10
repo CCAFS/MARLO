@@ -159,6 +159,7 @@ constraint (`BUT it must NOT`) as deliberately as the happy path:
 | **`APConstants` parity** | The constant's value must equal the `parameters.key` **exactly**. This is cheaply and usefully assertable: read both `APConstants.java` copies and compare |
 | **i18n** | A rendered user-facing string resolves from `global.properties` and is **not** a raw key or a hardcoded literal |
 | **Delete chains** | A delete removes the intended row **but must NOT** cascade beyond the documented chain (`reports/ai-context/persistence-replication-managerimpl.md`) |
+| **Test cleanup on phased data** | Restore every phase the save replicated to — the edited row and all later phases — and verify with a query over the phase range, not only the edited row |
 
 ### Destructive-probe hygiene in this repo
 

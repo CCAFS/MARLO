@@ -1,7 +1,7 @@
 # Fix Status Justification Validation UX — Tasks
 
 **Spec ID:** CHG-STATUSJUST-001
-**Status:** Draft
+**Status:** Done — archived 2026-12-10
 **Owner:** Kenji Tanaka
 **Last Updated:** 2026-12-09
 **Implements design:** docs/specs/changes/fix-status-justification-ux/design.md
@@ -17,9 +17,9 @@
 
 ## 2. Pre-flight Checklist
 
-- [ ] `requirements.md` and `design.md` approved
-- [ ] Pull latest `staging`
-- [ ] Create feature branch: `git switch -c fix/status-justification-ux --no-track origin/staging`
+- [x] `requirements.md` and `design.md` approved
+- [x] Pull latest `staging`
+- [x] Create feature branch: `git switch -c fix/status-justification-ux --no-track origin/staging`
 
 ## 3. Task List
 
@@ -167,5 +167,5 @@ Not applicable — no migration, no configuration change, no coordination needed
 - [x] T02 browser regression test passed (both scenarios)
 - [x] T03 guard removed and all gates green
 - [x] T04 browser regression test passed (save with warning, normal save)
-- [ ] Commit on feature branch with `marlo-commit` skill
-- [ ] Merged to staging
+- [x] Commit on feature branch with `marlo-commit` skill (`fae62abc31`, `fbb3fa3771`)
+- [x] Merged to staging (`2b7cdf6615`, `45d1a3398a`)
