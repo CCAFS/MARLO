@@ -407,6 +407,8 @@ $(document).ready(function() {
     };
 
     $root.on('click', '[data-ci-open-add]', function() {
+      // Add is disabled while it navigates away; a Back navigation can bring the page back that way
+      $dlg.find('[data-ci-dlg-add]').prop('disabled', false);
       $dlg.find('input[type="radio"]').prop('checked', false);
       $dlg.find('.ci-opt').removeClass('is-on');
       $dlgSearch.val('');
@@ -458,6 +460,13 @@ $(document).ready(function() {
       }
       $(this).prop('disabled', true);
       window.location.href = $dlg.attr('data-add-url') + '&outcomeId=' + encodeURIComponent(outcomeId);
+    });
+
+    // A page restored from the back/forward cache keeps the disabled state of the Add button
+    $(window).on('pageshow', function(e) {
+      if(e.originalEvent && e.originalEvent.persisted) {
+        $dlg.find('[data-ci-dlg-add]').prop('disabled', false);
+      }
     });
   }
 

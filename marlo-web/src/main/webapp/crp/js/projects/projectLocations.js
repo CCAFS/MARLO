@@ -1020,7 +1020,8 @@ function lcSyncMarkers(fit) {
     var marker = L.circleMarker([
         Number($row.attr('data-lat')), Number($row.attr('data-lon'))
     ], LC_PIN).addTo(lcMap);
-    marker.bindTooltip($row.attr('data-name'), {
+    // A text node, not a string: Leaflet writes string content as HTML, and the name is user-typed
+    marker.bindTooltip(document.createTextNode($row.attr('data-name') || ''), {
         direction: 'top',
         offset: [
             0, -8
