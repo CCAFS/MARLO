@@ -3,7 +3,7 @@
 [#assign currentSectionString = "project-${actionName?replace('/','-')}-${projectID}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = ["select2"] /]
 [#assign customJS = [
-  "${baseUrlMedia}/js/projects/projectDescription.js?20261207",
+  "${baseUrlMedia}/js/projects/projectDescription.js?20261210",
   "${baseUrlCdn}/global/js/autoSave.js?20210616",
   "${baseUrlCdn}/global/js/fieldsValidation.js"
   ]
@@ -436,7 +436,9 @@
   data-duration-months="[@s.text name="projectDescription.redesign.duration.months"][@s.param]{0}[/@s.param][/@s.text]"
   data-placeholder="[@s.text name="projectDescription.redesign.date.placeholder" /]"
   data-prev-year="[@s.text name="projectDescription.redesign.date.prevYear" /]"
-  data-next-year="[@s.text name="projectDescription.redesign.date.nextYear" /]"></span>
+  data-next-year="[@s.text name="projectDescription.redesign.date.nextYear" /]"
+  data-required="[@s.text name="projectDescription.redesign.required" /]"
+  data-required-list="[@s.text name="projectDescription.redesign.required.list" /]"></span>
 
 <span id="liaisonInstitutionsPrograms" style="display:none">{[#list liaisonInstitutions as li]"${li.id}" : ${(li.crpProgram.id)!-1}[#if li_has_next], [/#if][/#list]}</span>
 

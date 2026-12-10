@@ -671,6 +671,49 @@ $(document).ready(function() {
   $start.add($end).on('change input', refreshDates);
   refreshDates();
 
+  // ---- Required fields the last save left empty ----
+  // ProjectDescriptionAction reports each one as a hidden "input-<name>: Required Field" message; fieldsValidation.js
+  // only paints the field red and keeps the text in a tooltip. The design asks for the message next to the field.
+  // The justification and the end-year rule already print their own messages; a locked field has no control to fill.
+  var ownMessages = ['project.projectInfo.statusJustification', 'project.projectInfo.endDate'];
+
+  function requiredFilled($controls) {
+    if($controls.is(':checkbox')) {
+      return $controls.filter(':checked').length > 0;
+    }
+    var value = $.trim(String($controls.first().val() || ''));
+    return value !== '' && value !== '-1';
+  }
+
+  $('#generalMessages li#message').each(function() {
+    var match = /^(input|list)-([^:]+):/.exec($.trim($(this).text()));
+    if(!match || ownMessages.indexOf(match[2]) > -1) {
+      return;
+    }
+    var $field, $controls;
+    if(match[1] === 'list') {
+      // Every box of the group counts: "No regional programmatic focus" also answers the regions.
+      $field = $root.find('[listname="' + match[2] + '"]');
+      $controls = $field.find(':checkbox:not(:disabled)');
+    } else {
+      $controls = $root.find('[name="' + match[2] + '"]').filter('textarea, select, :text, [data-pdn-type-value]');
+      $field = $controls.closest('.pdn-field');
+    }
+    if(!$controls.length || !$field.length || requiredFilled($controls)) {
+      return;
+    }
+    var errorId = 'pdn-required-' + match[2].replace(/\W/g, '-');
+    var $error = $('<p class="pdn-fieldError" data-pdn-required-error></p>').attr('id', errorId)
+      .text($i18n.attr(match[1] === 'list' ? 'data-required-list' : 'data-required'));
+    $field.append($error);
+    $controls.attr('aria-describedby', errorId).attr('aria-invalid', 'true');
+    $controls.on('input change', function() {
+      var filled = requiredFilled($controls);
+      $error.prop('hidden', filled);
+      $controls.attr('aria-invalid', String(!filled));
+    });
+  });
+
   // ---- Month picker (Start / End date) ----
   // Cluster dates have month precision: the start is stored as the 1st and the end as the last day of the month.
   // date() opened a jQuery UI picker with its days table hidden (jquery-ui.custom.css) while the field still showed a
