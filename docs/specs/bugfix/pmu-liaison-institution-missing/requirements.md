@@ -6,8 +6,8 @@
 **Reviewers:** PMU lead, QA lead, Tech lead
 **Last Updated:** 2026-09-02
 **Related PRD sections:** docs/prd.md — administration and Global Unit onboarding
-**Related System Design sections:** docs/system-design/design.md — admin module navigation
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md §3 (data model), §5 (save pipeline)
+**Related UX/UI Design sections:** docs/ux-ui/design.md — admin module navigation
+**Related TRD sections:** docs/trd/trd.md §3 (data model), §5 (save pipeline)
 **Companion ai-context docs:** reports/ai-context/save-validation-matrix.md,
 reports/ai-context/persistence-replication-managerimpl.md
 **Companion agent context:** docs/specs/domain/admin/agent-context.md

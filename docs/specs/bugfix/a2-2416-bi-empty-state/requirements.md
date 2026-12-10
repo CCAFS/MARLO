@@ -7,8 +7,8 @@
 **Last Updated:** 2026-08-24
 **Jira:** A2-2416 (subtask of A2-2407), due 2026-08-28
 **Related PRD sections:** docs/prd.md — BI / reporting access
-**Related System Design sections:** docs/system-design/design.md — main menu, empty states
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md §4 (frontend composition)
+**Related UX/UI Design sections:** docs/ux-ui/design.md — main menu, empty states
+**Related TRD sections:** docs/trd/trd.md §6 (frontend architecture)
 **Companion ai-context docs:** none. Verified 2026-08-24 that neither `frontend-composition-map.md` nor
 `struts-critical-routing-catalog.md` covers the BI module, so this change alters no documented contract.
 

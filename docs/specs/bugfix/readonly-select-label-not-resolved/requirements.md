@@ -6,8 +6,8 @@
 **Reviewers:** PMU lead, QA lead, Tech lead
 **Last Updated:** 2026-09-14
 **Related PRD sections:** docs/prd.md — reporting and review of closed phases
-**Related System Design sections:** docs/system-design/design.md — component inventory, form controls
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md — frontend composition
+**Related UX/UI Design sections:** docs/ux-ui/design.md — component inventory, form controls
+**Related TRD sections:** docs/trd/trd.md — frontend composition
 **Companion ai-context docs:** reports/ai-context/frontend-composition-map.md
 
 ---

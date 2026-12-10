@@ -6,8 +6,8 @@
 **Reviewers:** PMU lead, QA lead, Tech lead
 **Last Updated:** 2026-10-08
 **Related PRD sections:** docs/prd.md §8 (assumptions, dependencies, constraints), §9 (open questions)
-**Related System Design sections:** Not applicable — no user-facing surface changes.
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md §9 (error handling & observability), §9.1 (logging), §9.3 (REST error handling), §9.4 (observability), §10.1 (static analysis)
+**Related UX/UI Design sections:** Not applicable — no user-facing surface changes.
+**Related TRD sections:** docs/trd/trd.md §9 (error handling & observability), §9.1 (logging), §9.3 (REST error handling), §9.4 (observability), §10.1 (static analysis)
 **Companion ai-context docs:** reports/ai-context/logging-standard.md (new, delivered by this spec), reports/ai-context/deployment-checklist.md
 
 ---
@@ -61,7 +61,7 @@ Three consequences follow directly, and each is a distinct operational failure:
 3. **No log line can be attributed to a request or a user.** With no MDC, two concurrent users produce
    interleaved lines that cannot be separated, and an error line cannot be tied to whoever hit it.
 
-`docs/detailed-design/detailed-design.md` §9.1 already prescribes the intended standard — SLF4J + Logback, a
+`docs/trd/trd.md` §9.1 already prescribes the intended standard — SLF4J + Logback, a
 per-class logger, the level semantics, and "No `System.out` / `printStackTrace` in production code". Nothing
 enforces it: `configuration/marlo-checkstyle.xml` has eleven rules, none about logging, all at
 `severity=warning`. This spec implements §9.1 and adds the missing enforcement.
@@ -180,7 +180,7 @@ decision by another team. It is listed here to stay traceable, not because it is
   team reads that file over SSH and `reports/ai-context/deployment-checklist.md:80,83` instructs them to.
   The same information — controller, method, user, route, stack — is carried by the JSON event instead.
   Whether the line is normative for non-Nest tools is §8.7.
-- **`docs/detailed-design/detailed-design.md` §9.** Not needed: §9.1 already prescribes SLF4J + Logback, a
+- **`docs/trd/trd.md` §9.** Not needed: §9.1 already prescribes SLF4J + Logback, a
   per-class logger, the level semantics and the `System.out`/`printStackTrace` prohibition. This spec
   implements that section rather than contradicting it, so no constitutional change is triggered. §9.4's
   "dedicated APM is an open gap" also remains true after this work.
@@ -472,7 +472,7 @@ Questions that do not block this spec but shape its successor. Each belongs to t
   emitting strings and casting in a downstream pre-processor, which is out of scope and does not exist, and
   would leave `jq` — the consumer ADR-1 accepts as the baseline — needing a cast on the field that decides
   alerting.
-- 2026-09-07 — **`docs/detailed-design/detailed-design.md` §9 left unchanged.** — Rationale: §9.1 already
+- 2026-09-07 — **`docs/trd/trd.md` §9 left unchanged.** — Rationale: §9.1 already
   prescribes exactly what this spec implements. Editing it would make the work a constitutional event under
   `CLAUDE.md`, requiring an epic spec and external review, for no change in content. The conventions land in
   `reports/ai-context/logging-standard.md` instead (OPS-005).
