@@ -1,6 +1,6 @@
 # Fix Status Justification Validation UX — Test Report
 
-**Overall status: PASS.** 7 E2E cases ran and all 7 passed; C7 was only partly exercised. A release combination suite on 2026-12-10 (§6.1) added 4 + 8 browser cases and an independent review. They show that PR #2733 as it stands loses the user's edits behind a false "correctly saved", and that the PR plus this fix saves with warnings. All five functional requirements have browser and database evidence. No product bug found. Five gaps are accepted and listed in §9; G-5 (the client-side check of A2-2798 was not present in this run) needs a retest on the Testing environment.
+**Overall status: PASS.** 7 E2E cases ran and all 7 passed; C7 was only partly exercised. A release combination suite on 2026-12-10 (§6.1) added 4 + 8 browser cases and an independent review. They show that PR #2733 as it stands loses the user's edits behind a false "correctly saved", and that the PR plus this fix saves with warnings. The Testing environment retest of `bd70c94e5b` (§6.2) passed 3 of 3 cases and closes G-5. All five functional requirements have browser and database evidence. No product bug found. Five gaps are accepted and listed in §9; G-5 (the client-side check of A2-2798 was not present in this run) needs a retest on the Testing environment.
 
 ## 1. Document Control
 
@@ -101,6 +101,23 @@ Screenshots: `.playwright-mcp/combo-S1-P1…P4.png` and `combo-S2-Q1…Q8.png`, 
   - The validate-time `saveMissingFields` write.
   - The navigate-away path above.
 
+### 6.2 Testing environment retest (2026-12-10)
+
+`dev` was deployed to the Testing environment at `bd70c94e5b`, which holds this fix and the client-side check of A2-2798 (`e19614fdcd`); the `marlo-dev-cicd` run succeeded. Setup:
+
+- Cluster C102079 "MT: Management Activities", phase AR 2026 (Reporting, so there is no forward replication). This is the cluster QA used.
+- Redesigned page, SuperAdmin account, driven in Chrome.
+- Starting state: On-going, empty justification, empty Challenges.
+
+| Case | Steps | Observed | Result |
+|---|---|---|---|
+| R1 | Extended, empty justification, Save | No request sent. The inline message "Explain why the status is Extended or Cancelled before saving." shows, the field is highlighted and focused, the status stays Extended and the page shows "Unsaved changes" | PASS (DD-4 client check) |
+| R2 | Extended, 105-word justification, Save | Request sent and **saved**. After the redirect: status Extended, the 105 words kept, the field and label have `fieldError`, the warning banner shows, and the page stays editable. The guard of `fae62abc31` would have refused this save | PASS: proves the deployed server change |
+| R3 | Extended, valid justification, Save | Saved, field not flagged. A fresh page load shows status 4 and the justification text | PASS |
+| Restore | On-going, empty justification, Save | A fresh page load shows On-going, an empty justification and an empty Challenges, which is the starting state | Done |
+
+The banner in R2 and R3 also lists `challengesSolutions: Required Field`, because Challenges was already empty in the starting state. That is not caused by this change. Still not exercised: a save made while navigating away (`url` set). Every missing field shares that path.
+
 ## 7. Coverage & Traceability
 
 | Requirement | Scenario | Test Type | Test | Result | Gap or Notes |
@@ -131,4 +148,4 @@ None needed for this spec. No case failed.
 | G-2 | C7 did not click the SuperAdmin Yes/No confirmation, so the Submit link becoming visible was not observed | The override is existing behaviour that this spec does not touch; the card confirms the path is offered | Optional manual check on aiccratest |
 | G-3 | The banner reads `input-project.projectInfo.statusJustification: {0} are required`, while the AC expects `project.statusJustification` in a `<li id="message">` | The text comes from the existing post-save block and `InvalidFieldsMessages.EMPTYLIST`, used by about 130 fields; copy changes are out of scope (requirements §4) | AC wording aligned by `/akili-validate` on 2026-12-09; the banner copy is a separate follow-up |
 | G-4 | No automated unit test for `ProjectDescriptionValidator` (PR review finding F-12) | MARLO has no precedent for unit-testing this validator with the Struts action context; manual E2E evidence covers the behaviour | Separate task if wanted |
-| G-5 | These cases ran without `e19614fdcd` (A2-2798), the client-side check that is only in `dev`. With it, C1 and C2 are stopped in the browser on the redesigned page; the server path tested here still applies to the pre-redesign page, justifications over 100 words, and submits that bypass the script (DD-4) | The branch is cut from `staging`, which does not hold the A2-2734 redesign; the server path is what this spec changes | Retest on the Testing environment after the merge into `dev` (design §18) |
+| G-5 | These cases ran without `e19614fdcd` (A2-2798), the client-side check that is only in `dev`. With it, C1 and C2 are stopped in the browser on the redesigned page; the server path tested here still applies to the pre-redesign page, justifications over 100 words, and submits that bypass the script (DD-4) | The branch is cut from `staging`, which does not hold the A2-2734 redesign; the server path is what this spec changes | **Closed 2026-12-10:** retested on the Testing environment with both changes deployed (§6.2) |

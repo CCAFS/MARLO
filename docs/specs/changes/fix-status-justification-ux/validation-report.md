@@ -29,7 +29,7 @@
 | Id | Warning | Disposition |
 |---|---|---|
 | W-1 | Author ≠ auditor holds only partly. This validation ran on opus in the session that wrote T03. The registry's T3 is opus, and the only other alias, haiku, is under-capable for T3 | Mitigated: T03 was reviewed by `akili-reviewer` in a fresh context (3 rounds, PASS), and the tests ran on haiku |
-| W-2 | The tests ran without the client-side check of A2-2798 (`e19614fdcd`, only in `dev`), test-report G-5 | Accepted. Retest on the Testing environment after the merge into `dev` (design §18) |
+| W-2 | The tests ran without the client-side check of A2-2798 (`e19614fdcd`, only in `dev`), test-report G-5 | **Closed 2026-12-10:** Testing environment retest of `bd70c94e5b` passed 3 of 3 (test-report §6.2) |
 | W-3 | The `Status:` row of `requirements.md` and `tasks.md` still reads `Draft`; the pre-flight checkboxes and the commit and merge items of the Definition of Done are open | Close at commit time and at `/akili-archive` |
 | W-4 | No automated unit test for `ProjectDescriptionValidator` (test-report G-4, PR review F-12) | Accepted. Separate task if wanted |
 
@@ -132,7 +132,7 @@ None. `execution.md` has no `## Constitution Impact` notes, and the spec changes
 | # | Action | When |
 |---|---|---|
 | R-1 | Commit the change with `marlo-commit` and set `Status` in `requirements.md` and `tasks.md` | Next step |
-| R-2 | Merge into `dev` and retest on the Testing environment. Checks: an empty justification is blocked in the browser on the redesigned page; a justification over 100 words saves and is listed as missing; a save that navigates away (`url` set). Reporting and draft-present were already verified locally (test-report §6.1) | After R-1; push approved separately |
+| R-2 | Merge into `dev` and retest on the Testing environment. Checks: an empty justification is blocked in the browser on the redesigned page; a justification over 100 words saves and is listed as missing; a save that navigates away (`url` set). Reporting and draft-present were already verified locally (test-report §6.1) | **Done 2026-12-10:** R-1 committed as `fbb3fa3771`, merged into `dev` as `bd70c94e5b`, and retested 3 of 3 on the Testing environment (test-report §6.2). The navigate-away save is still untested; every missing field shares that path |
 | R-2b | **Release sequencing:** merge the fix into `staging` before PR #2733 merges, so that the release ships C (PR plus fix) and not B (PR as it stands). Tell the PR owner | After R-2 |
 | R-3 | Optional follow-ups: `AutoSaveReader` under Java 17, `ProjectPartnersValidator` `addFieldError`, `EMPTYLIST` wording, validator unit test | Separate tickets |
 
