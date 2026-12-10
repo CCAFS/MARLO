@@ -16,7 +16,7 @@ review screen** (`marloInstitutions`, one admin screen per unit; a superadmin us
 `timelineManagement`, `feedbackRolesPermissionsManagement`, `portfolioManagement`.
 Add a section to this file when you document one of them.
 
-**Incident record:** `docs/specs/bugfix/pmu-liaison-institution-missing/` (BUG-ADMIN-PMULIAISON-001) — the failure
+**Incident record:** `docs/specs/archive/2026-12-10-bugfix--pmu-liaison-institution-missing/` (archived) (BUG-ADMIN-PMULIAISON-001) — the failure
 that produced this document, its requirements, design and verification.
 
 **Pairs with `docs/specs/domain/parameters/agent-context.md`.** That file explains how `parameters` /
@@ -185,7 +185,7 @@ legacy `center/` views. **Unmapped in every `struts-*.xml`, therefore dead:**
 
 ### The three branches, duplicated in both actions
 
-`CrpUsersAction:676-726` and `ManageUsersAction:200-252` carry the same cascade, line for line. Change one and
+`CrpUsersAction:747-803` (was `:676-726` before 2026-12-10) and `ManageUsersAction:200-252` carry the same cascade, line for line. Change one and
 you must change the other.
 
 | | Condition | Names | `username` | `is_cgiar_user` | Password |
@@ -211,7 +211,10 @@ controllers — `ciatroot4` / `ciatroot5.CGIARAD.ORG:3268`, which do not resolve
 tests accordingly; the "directory found them" path cannot be exercised locally.
 
 `findByEmail` is also called **twice per save** — `GuestUsersValidator:44` and `CrpUsersAction:676` — on separate
-connections with no cache or pool. They can disagree on the same submission.
+connections with no cache or pool. They can disagree on the same submission. **Fixed** *(2026-12-10)* by
+`fc2d49791d` and `aa156cb66e`: `GuestUsersValidator.validate()` (`:61`) returns the `DirectoryPerson` it resolved,
+and `CrpUsersAction.save()` reuses it through `resolveDirectoryPerson()` when it is for the address asked about, so
+one save asks the directory once.
 
 ### How the screen decides to ask for the names
 
@@ -238,7 +241,8 @@ have been CGIAR or local.
   `if (newUser.getId() != null)` inside `save()`.
 - **A failed save shows the administrator nothing.** Both `[@s.iterator]` blocks in
   `global/pages/generalMessages.ftl` are commented out, so `global.js:226` finds no `#generalMessages #message`
-  and notifies neither success nor error. The page simply comes back.
+  and notifies neither success nor error. The page simply comes back. **Fixed** *(2026-12-10)* by `63d24f29c9`:
+  both iterators are restored (`generalMessages.ftl:13-14`).
 - **A hidden input still posts.** `slideUp()` does not clear the field, and Struts binds the empty string, which
   is not `null`. Until A2-2449 (`641f69302a`, 2026-09-10) branch 3 only checked `!= null`, so from 2019 every
   corporate address the directory could not confirm was created with **blank names and `is_cgiar_user = 0`**.
@@ -255,7 +259,10 @@ have been CGIAR or local.
 - Branch 2 accounts can never sign in by username, because nothing writes `users.username` after creation.
   Persisting the directory's login when `directoryByEmail.do` returns one would close it, and needs a uniqueness
   check: `UserMySQLDAO.getEmailByUsername` uses `uniqueResult()` and the column has no unique constraint, so a
-  duplicate breaks username sign-in for the account that already had it.
+  duplicate breaks username sign-in for the account that already had it. **Partly closed** *(2026-12-10)* by
+  `fc2d49791d`: `users.username` is in fact unique (`Users.hbm.xml:19`, `username_UNIQUE`), and both creation paths
+  now refuse a directory login another row already holds (`getUserByUsername`, message
+  `manageUsers.username.existing`). Branch 2 still never writes `username`.
 
 ## Known Gaps (deliberate, see requirements.md §8)
 
@@ -275,7 +282,7 @@ have been CGIAR or local.
 
 As built by `changes/revive-local-partner-request-approval` (CHG-PARTREQ-001),
 `changes/partner-request-routing-specificity` (CHG-PARTROUTE-001) and
-`changes/partner-request-approval-per-unit` (CHG-PARTUNIT-001). A user who cannot find an institution asks for it.
+`archive/2026-11-30-changes--partner-request-approval-per-unit` (CHG-PARTUNIT-001). A user who cannot find an institution asks for it.
 **Where a partner request goes depends on its Global Unit** — see § *Routing mode*: in MARLO mode (the default) the
 request is reviewed **inside MARLO**, with no CLARISA call on the review path, by the **administrators of its own
 Global Unit** on `/admin/{crp}/marloInstitutions.do` (a **superadmin** uses the same screen for the session unit and
@@ -307,15 +314,15 @@ checked, never the session unit and never `getCrpID()` (a request parameter can 
 | Item | Fact |
 |---|---|
 | Key / constant | `partner_requests_to_clarisa`; `APConstants.PARTNER_REQUESTS_TO_CLARISA` in `marlo-data/.../config/APConstants.java:135` and `marlo-web/.../config/APConstants.java:159`. Seed: `V2_6_0_20261120_1306__AddPartnerRequestsToClarisaSpecificity.sql` — one `parameters` row per Global Unit type 1-4 that exists, default `false`, **no** `custom_parameters` row, so deploying changes no unit |
-| MARLO mode (off, default) | partner request stored as original + copy (`createPartnerRequest`, `PartnersSaveAction.java:521`), reviewed by the unit's administrators or a superadmin; alert sent to the unit's administrators (§ *Flow*) |
-| CLARISA mode (on) | `save()` calls `sendToClarisa` (`PartnersSaveAction.java:512-513`, POST via `postToClarisa`, `:582`); nothing is stored. A failed send re-shows the form (`requestFailed`) and **never falls back to MARLO** (design §15 DD-4). The "Request Institutions" menu entry is hidden (design DD-6), for administrators and superadmins alike. T08 step 9: the entry is gone after re-login, but `/admin/{crp}/marloInstitutions.do` typed by hand still lists the unit's pending requests (the route is not gated by the mode) |
+| MARLO mode (off, default) | partner request stored as original + copy (`createPartnerRequest`, `PartnersSaveAction.java:524`), reviewed by the unit's administrators or a superadmin; alert sent to the unit's administrators (§ *Flow*) |
+| CLARISA mode (on) | `save()` calls `sendToClarisa` (`PartnersSaveAction.java:515-516`, POST via `postToClarisa`, `:585`); nothing is stored. A failed send re-shows the form (`requestFailed`) and **never falls back to MARLO** (design §15 DD-4). The "Request Institutions" menu entry is hidden (design DD-6), for administrators and superadmins alike. T08 step 9: the entry is gone after re-login, but `/admin/{crp}/marloInstitutions.do` typed by hand still lists the unit's pending requests (the route is not gated by the mode) |
 | Who flips it | a superadmin, per unit: Superadmin → Parameters → Specificities (FN-008). Only an **active** `custom_parameters` row whose value parses `true` turns it on |
-| No unit | `loggedCrp == null` → nothing stored or sent, form re-shown (`PartnersSaveAction.java:503-509`, FN-010) |
+| No unit | `loggedCrp == null` → nothing stored or sent, form re-shown (`PartnersSaveAction.java:506-511`, FN-010) |
 | Office requests | `RequestCountryOfficeAction` is not touched by the switch: stored locally in both modes (FN-007) |
 
 **Two readers, one lag (design §9, DD-2, DD-3, R-4).** The **submit** reads the unit's *stored* parameters
-(`readClarisaMode()`, `PartnersSaveAction.java:605-617`, called at `:511`; exposed to the page by `isClarisaMode()`,
-`:292`), so a switch applies to the very next submission. The **templates** (`menu-admin.ftl` entry,
+(`readClarisaMode()`, `PartnersSaveAction.java:608-620`, called at `:514`; exposed to the page by `isClarisaMode()`,
+`:295`), so a switch applies to the very next submission. The **templates** (`menu-admin.ftl` entry,
 `projectPartners.ftl` office link) use `action.hasSpecificities('partner_requests_to_clarisa')`, which reads the
 **session**: they follow a switch only at the next login, unit switch or crp refresh. A stale template only shows or
 hides a link; it cannot send data. The session can also hold another unit's `true` after a unit switch (design P-4),
@@ -326,7 +333,7 @@ after the unit moves to CLARISA mode. The review screen and the decide routes st
 is hidden while the session unit is in CLARISA mode — reach them by URL, or switch the unit back.
 
 **Open question P-9 (UNVERIFIED).** CLARISA's `misAcronym` is now `loggedCrp.getAcronym()` lower-cased
-(`PartnersSaveAction.java:639`, `buildClarisaPayload` `:556-566`); pre-switch it was the literal `"aiccra"`. Unit 45
+(`PartnersSaveAction.java:642`, `buildClarisaPayload` `:559-569`); pre-switch it was the literal `"aiccra"`. Unit 45
 `AICCRA` still sends `aiccra`; unit 47 `AICCRA_III` would send `aiccra_iii`, which CLARISA may not know. Confirm with
 the CLARISA team before switching any non-AICCRA unit on (design §16 P-9, R-5).
 
@@ -367,7 +374,7 @@ unguarded write, not used by this flow.
 `PartnerRequestDAO.findForUpdate(id)` (`PartnerRequestMySQLDAO`) does `session.get` then
 `session.refresh(entity, LockMode.PESSIMISTIC_WRITE)`: the lock **and** a re-read, because OpenSessionInView may hold
 a stale copy. Lock-only was proven to create two institutions; with refresh, one institution and one
-`ALREADY_HANDLED` (`changes/revive-local-partner-request-approval/probes/t04-*.out`).
+`ALREADY_HANDLED` (`archive/2026-11-20-changes--revive-local-partner-request-approval/probes/t04-*.out`).
 
 Every decision method takes a `ReviewerScope` as its last argument. Refusal order, same in the five decision methods
 (`refusePartner` / `refuseOffice`): missing row → `NOT_FOUND`; **unit not in the scope → `NOT_AUTHORIZED`** (right after
@@ -458,7 +465,7 @@ None carries an email address or request content.
 ### Live proof
 
 CHG-PARTUNIT-001 T08 ran the ten live steps on a throwaway copy (`partunit_probe`):
-`docs/specs/changes/partner-request-approval-per-unit/probes/README.md`, § T08.
+`docs/specs/archive/2026-11-30-changes--partner-request-approval-per-unit/probes/README.md`, § T08.
 
 ### Caveats
 

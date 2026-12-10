@@ -1,9 +1,27 @@
 # Logging Standardization — Tasks
 
 **Spec ID:** ENH-LOGGING-STANDARDIZATION-001
-**Status:** Draft
+**Status:** In Execution — T01–T15 and T17 on `staging`; T16 open
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-10-08
+**Last Updated:** 2026-12-10
+
+> **Reconciled against `staging` on 2026-12-10.** Every task except T16 is on `staging` (T08's branch
+> `logging-json-appender` merged in `de0735ff0b`, 2026-11-18). T16 stays open on four decisions, all recorded for
+> the owner and none taken here:
+>
+> 1. **centerSummaries and other stacks without `requireUser`** (`marloDefaultStack`, `publicSummaryStack`) log
+>    no user context. Option A: accept as a known limit and scope SEC-001's positive case to routes that run
+>    `RequireUserInterceptor`. Option B: fill the context in `ErrorStatusLogInterceptor`, first in every stack.
+> 2. **FN-004 level:** `ExceptionTranslator` logs the `AuthorizationException` 401 at ERROR while the other 401s
+>    log at INFO. Fix it, or accept it in the Decision Log.
+> 3. **REST evidence:** `/api/*` reaches no controller on any environment (`WebAppInitializer` maps the
+>    dispatcher only to `/swagger/*` and skips it under `pro`), so FN-004, FN-005 and Integrations 1 and 4 cannot
+>    be inspected live. Accept the T17 handler tests as the evidence, or wait for the routing, which is outside
+>    this spec.
+> 4. **Owner of the deployed checks** (OPS-001 under `test`/`pro`, QA regression, two performance comparisons),
+>    or mark them post-deploy verification.
+>
+> `requirements.md` and `design.md` still read Draft; approving them is the owner's call.
 **Implements design:** docs/specs/enhancement/logging-standardization/design.md
 **Branching:** `logging-standardization`, branched from `staging` (continues the A2-2435 work already merged there).
 **Target merge:** staging (then promoted to main per release process).
@@ -428,6 +446,8 @@
 
 - **Status:** Open, 2026-10-27 — QA pass run through `/akili-execute`: 20 of 31 rows demonstrated, 3 product
   findings and 8 checks not demonstrable locally; blocked on user decisions recorded in `execution.md`.
+  2026-12-10: escalation items 1 and 2 are settled (the 2026-10-27 Decision Log entry and T17); the four
+  decisions in the reconciliation note at the top remain.
 - **Depends on:** T01 … T15, T17
 - **Module:** —
 - **Files touched:** None; `tasks.md` updated with verification notes.

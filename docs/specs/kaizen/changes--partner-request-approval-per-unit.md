@@ -60,7 +60,7 @@
 | Target | root `CLAUDE.md` and the mirrored `AGENTS.md` — `## Agent-Lean Verification Commands` table, add a row |
 | Edit | `\| FreeMarker parse \| a parse-only test over each changed .ftl (FreeMarker Configuration with square-bracket tag syntax; precedent: PartnerRequestReviewTemplatesParseTest) \| **Required** when a .ftl changes. Compile, Checkstyle and the suite never read a template: a [@… /> closing passed all three and broke the screen at the first render (CHG-PARTUNIT-001 T07) \|` |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P2
 
@@ -70,7 +70,7 @@
 | Target | `.agents/reviewer.md` — append to the evidence-review rules |
 | Edit | "When a task's evidence includes screenshots, open every one and report anything visible beyond the claim under test: a notification, an error banner, a broken layout. A screenshot held only for a later human check is evidence nobody examined." |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P3
 
@@ -80,7 +80,7 @@
 | Target | methodology |
 | Edit | Reviewer persona and `/akili-execute` evidence rules: a screenshot in a task's evidence is reviewed by the Reviewer when it is produced, for anything visible beyond the claim under test. A final human (HITL) visual check confirms the design; it does not replace looking. Source: CHG-PARTUNIT-001, where a misleading global notification sat in the T08 screenshots until a post-validation review. |
 | Severity | High |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P4
 
@@ -90,7 +90,7 @@
 | Target | KZ-changes--partner-request-routing-specificity-1 |
 | Edit | Add `changes/partner-request-approval-per-unit` as a source spec. **Third recurrence** (after routing-specificity and the revive Noted entry, 3.4×). Tests ran ≈ 2.5× the design § 16 split, and the budget was raised three times (~1,450 → ~3,100 LOC), each through a tripwire stop that needed the owner. Raise the severity to High. |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--partner-request-routing-specificity-1) |
 
 ### P5
 
@@ -100,7 +100,7 @@
 | Target | KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1 |
 | Edit | Add `changes/partner-request-approval-per-unit` as a source spec. **Recurrence:** the T10 amendment recorded its closure sweep, but the sweep grepped only the spec's own files. A stale sentence in `reports/ai-context/role-assignment-email-catalog.md` cost two Reviewer FAILs (execution.md § T10 attempts 1–2). Recurrence note: the backward sweep covers every document that cites the amended behaviour (`reports/ai-context/`, `docs/specs/domain/*/agent-context.md`), not only the spec folder. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1) |
 
 ### P6
 
@@ -110,7 +110,7 @@
 | Target | `docs/trd/trd.md` § 8.2 Authorization layers — after item 3. This is a content addition, not an ADR supersession; it carries no ADR number |
 | Edit | "4. **Per-request unit check (partner and office requests)** — who may decide is read from the database per request: active user, active `crp_users`, `crp_admin_active` on, and `CRP-Admin` or a `crp:{0}:admin:*` permission in the request's own unit (`RoleMySQLDAO.findAdministeredUnitIds`). The `partnerRequestReviewer` interceptor gates the JSON routes; the manager re-checks after the row lock (CHG-PARTUNIT-001)." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P7
 
@@ -120,7 +120,7 @@
 | Target | `docs/ux-ui/design.md` screen inventory — § 4.13 Super Admin (line ~253) and the admin list (line ~234) |
 | Edit | Stale: "- `superadmin/marloInstitutions.ftl`", a file deleted in CHG-PARTUNIT-001 T10. Remove that line. Replace "- `admin/marloInstitutions.ftl`" with "- `admin/marloInstitutions.ftl` (the only partner-request review screen; body `global/views/partnerRequests/reviewBody.ftl`)". |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-03, by epic/design-language-baseline T03, which rewrote docs/ux-ui/design.md §4: the superadmin line is gone and the admin row names the only review screen) |
 
 ### P8
 
@@ -130,7 +130,7 @@
 | Target | root `CLAUDE.md` (line ~201) and `AGENTS.md` (line ~285): "Honest state of testing in MARLO" |
 | Edit | Stale: "36 test files exist under `marlo-web/src/test/java/`, 35 of them carrying `@Test` methods, 271 in total." Replace with: "154 test files exist under `marlo-web/src/test/java/`, 148 of them carrying `@Test` methods, 1,498 in total; a full `-am` run executes 1,491 (measured 2026-11-30)." This supersedes the figures of `changes--revive-local-partner-request-approval` P6 (same target, older numbers). At apply, pick this one and mark that one `superseded`. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04, reconciled: re-measured on staging, 169 files / 160 with @Test / 1,699 @Test) |
 
 ### P9
 
@@ -140,4 +140,4 @@
 | Target | `docs/specs/domain/admin/agent-context.md` lines ~278 and ~461; `reports/ai-context/role-assignment-email-catalog.md` line ~509 |
 | Edit | Repoint the spec citations after the archive move: `changes/partner-request-approval-per-unit` → `archive/2026-11-30-changes--partner-request-approval-per-unit`, and `docs/specs/changes/partner-request-approval-per-unit/probes/README.md` → `docs/specs/archive/2026-11-30-changes--partner-request-approval-per-unit/probes/README.md`. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |

@@ -1,10 +1,24 @@
 # Funding Sources — Phase Replication Blocks Save — Tasks
 
 **Spec ID:** BUG-FUNDINGSOURCE-SAVE-001
-**Status:** In Progress
+**Status:** Ready — T01–T03 reopened 2026-12-10
 **Owner:** IBD Team — Kenji Tanaka
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-08-20
+**Last Updated:** 2026-12-10
+
+> **Reconciled against `staging` on 2026-12-10.** The T01–T03 code described below was never committed. The only
+> commit of this spec, `88509c91b1` (2026-08-21), added the spec files and `@Transactional` on the funding source
+> and funding source info saves — a separate fix that keeps the save chain from being rolled back by the pool. All
+> three defects are still present on `staging`:
+>
+> | Task | Defect on `staging` 2026-12-10 |
+> |---|---|
+> | T01 | `FundingSourceInfoManagerImpl.saveInfoPhase()` (~:106–141) adds no justification of its own: the new next-phase row copies it from the source row through `updateFundingSourceInfo()` (`FundingSourceInfo.java:116`), so the insert fails only when the source row has none — the T03 path, where the current-phase row is not loaded from the database |
+> | T02 | `FundingSourceAction.validate()` (~:1795 and ~:1803) still reads `a != null && a.getId() == null \|\| a.getId().longValue() == -1`, so a null file throws NPE |
+> | T03 | `FundingSourceAction` has no `previousPhaseInfo` snapshot; the previous phase row is still moved to the current phase |
+>
+> These are static readings of the code; none was reproduced at runtime (T04 never ran). T01–T03 are reset to
+> `pending`; T04–T06 are unchanged. Start with T04's reproduction before writing the fix. Work them on a feature branch, not on `staging`.
 
 ---
 
@@ -49,7 +63,7 @@
   - `SELECT id, id_phase, modification_justification FROM funding_sources_info WHERE funding_source_id = <FS>;`
     shows one row per editable phase, all with a non-blank justification.
 
-**Status:** done (pending runtime verification).
+**Status:** pending — reopened 2026-12-10: the 2026-08-20 change was never committed (see the reconciliation note).
 
 ### BUG-FUNDINGSOURCE-SAVE-001-T02 — Fix the null-check precedence in validate()
 
@@ -67,7 +81,7 @@
 - **Verification:**
   - No NullPointerException from `FundingSourceAction.validate` in the log.
 
-**Status:** done (pending runtime verification).
+**Status:** pending — reopened 2026-12-10: the 2026-08-20 change was never committed (see the reconciliation note).
 
 ### BUG-FUNDINGSOURCE-SAVE-001-T03 — Create the current-phase info row instead of moving the previous one
 
@@ -89,7 +103,7 @@
 - **Verification:**
   - Compare `funding_sources_info` for the funding source before and after the save, per phase.
 
-**Status:** done (pending runtime verification).
+**Status:** pending — reopened 2026-12-10: the 2026-08-20 change was never committed (see the reconciliation note).
 
 ### BUG-FUNDINGSOURCE-SAVE-001-T04 — Runtime verification against the acceptance criteria
 

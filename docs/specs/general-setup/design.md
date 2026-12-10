@@ -42,6 +42,13 @@ A `design.md` MUST follow this section order. Empty sections MUST stay present w
 15. **Decision Records** — the design choices made (ADR-style mini-entries).
 16. **Open Risks** — risks that survive into implementation.
 
+### Authoring rules learned from past specs (kaizen)
+
+- **Timeouts are premises.** A timeout, retry or deadline figure the design states is a premise about the API's semantics: name, with a primary source, whether each timeout bounds a single call, a single read, or the whole request, and compute the worst case from that semantics, not from the values alone.
+- **Budget test LOC per case.** Estimate test LOC per gate-map row, not per file: count the behaviour cases the gate map and Disqualifiers require and price each at ~25–30 LOC (literal assertions included). In MARLO, falsifier-backed suites have run 2–3.4× the production code.
+- **Restate conditions in full.** A decision record that restates a conditional rule quotes its full condition or cites the rule table by section; never a shorthand such as "X is refused under Y", which loses its condition when copied.
+- **Anchor trusted transforms.** When a design adds a trusted transform to content that has already passed a sanitizer (inserting markup, fonts or scripts), it states the insertion anchor and shows that template or payload text cannot move it: a fixed position such as document start or after a leading DOCTYPE, never a text search over sanitized output.
+
 ---
 
 ## Module Footprint section format

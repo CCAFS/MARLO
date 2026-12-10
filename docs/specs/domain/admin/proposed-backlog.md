@@ -4,7 +4,7 @@
 **Source:** `roles-permissions-catalog.md` §11 (findings, 11.1–11.15) and §13 (validation results, including
 the §13.6 code cross-check)
 **Status:** Draft — **no Jira issue created yet.**
-**Last Updated:** 2026-09-03
+**Last Updated:** 2026-12-10
 
 The team confirmed that the audited database carries the same data as production, so the findings are production
 facts and no reconfirmation step is pending (`tasks.md` T11 closed on that basis).
@@ -13,12 +13,14 @@ facts and no reconfirmation step is pending (`tasks.md` T11 closed on that basis
 
 Of the 15 findings, **two justify a ticket now and one is a cheap fix worth doing opportunistically.** The rest
 are either already fixed, latent with no current impact, conditional on a decision that has not been taken, or
-discretionary.
+discretionary. *(2026-12-10: the cheap fix, B-02, is superseded by `cffa2eee66`; two items from the PMU liaison
+bugfix, B-04 and B-05, were added.)*
 
 | Verdict | Items |
 |---|---|
 | **Create now** | B-01 — duplicate rows and missing unique constraints · B-03 — grants no code path checks |
-| **Cheap, low urgency** | B-02 — `isAiccra()` misclassifies global unit 46 |
+| **Cheap, low urgency** | ~~B-02 — `isAiccra()` misclassifies global unit 46~~ — superseded by `cffa2eee66` (2026-12-10) |
+| **Added 2026-12-10** (from archived `bugfix/pmu-liaison-institution-missing` §16) | B-04 — `crp_cu` trusted without a scope check · B-05 — role parameters resolved with no null check |
 | **Already fixed elsewhere** | Admin-module phase lockout (11.14) — specced and fixed on branch `A2-2022-admin-menu-phase-lockout` |
 | **No ticket: latent, fold into a decision** | `PL`/`CL` label collision (11.3), feedback seed migration (11.6), feedback matrix for GU 47 (11.7) |
 | **No ticket: no impact today** | `{1}`-unresolved grants (11.5), `Genebank` `SL` outlier (11.1 outlier) |
@@ -80,28 +82,23 @@ regression.
 ## B-02 — `isAiccra()` misclassifies global unit 46 (Alliance) as AICCRA
 
 - **Type:** Bug · **Priority:** Low · **Closes:** finding 11.4
-- **Component:** `marlo-web` / BaseAction
-- **Verdict: cheap fix, no urgency.** Do it when someone is next in this file.
+- **Component:** `marlo-data` / `GlobalUnit` · `marlo-web` / BaseAction
+- **Verdict: superseded (2026-12-10) by `cffa2eee66`.** Do not raise this ticket.
 
-**Description.** `BaseAction.isAiccra()` returns true for `getCurrentCrp().getId() >= 45`. Global unit 45 is
-AICCRA and 47 is AICCRA_III, but **46 is `Alliance`**, which therefore inherits AICCRA role labels and cluster
-terminology. `Role.getAiccraAcronymDimanic()` already uses the safe test
-(`getCrp().getAcronym().contains("AICCRA")`), so the fix is to align the two, or to drive the behaviour from a
-specificity parameter instead of an id comparison.
+**Description (current code, 2026-12-10).** The id-range test no longer exists. `cffa2eee66` (2026-09-24)
+made `BaseAction.isAiccra()` delegate to `GlobalUnit.isAiccra()`, which returns `true` unconditionally as a
+documented *temporary compatibility condition* (`GlobalUnit.java` ~333-336). The original bug — global unit 46
+picked up by `id >= 45`, and a future id 48 classified silently — is gone, and so is the mismatch with the role
+labels: `Role.getAiccraAcronymDimanic()` was renamed `getAcronymLabel()` by `ae2f150772`, which reads its labels
+through `BaseAction.getRoleLabel` and the same `GlobalUnit.isAiccra()`.
 
-**Why the priority is low.** Alliance is a stub in production: **0 phases**, 1 `crp_users` row, and its only
-role holder is a `SuperAdmin`, who bypasses every check through `*`. With no phases, `getPermissions` emits
-nothing for it. So there is no live misbehaviour today.
+**Residual risk.** Every global unit, not only 45 and 47, now takes the AICCRA labels and terminology by design.
+That is an intentional platform decision owned by the cleanup `cffa2eee66` announces, not a defect of this audit;
+revisit it when `isAiccra()` is removed or made conditional again.
 
-**Why it is still worth fixing.** The predicate is an open-ended id range. AICCRA III was created as id 47, so
-the next global unit will be 48 and will be silently classified as AICCRA the moment it is created.
-
-**Acceptance criteria.**
-- `isAiccra()` returns false for global unit 46, true for 45 and 47.
-- No id-range comparison remains as the discriminator.
-- A global unit with an id above 47 is not treated as AICCRA.
-
-**Risk.** Low. Read-only predicate; blast radius is label and terminology rendering.
+> *Original description (2026-09-03), kept for history:* `BaseAction.isAiccra()` returned true for
+> `getCurrentCrp().getId() >= 45`, so global unit 46 (`Alliance`, 0 phases, one `SuperAdmin` holder) inherited
+> AICCRA role labels, and the next global unit (48) would have been classified as AICCRA on creation.
 
 ---
 
@@ -126,7 +123,9 @@ ever tests — **682 of 1,936 role-grant pairs, 35%**. Two causes:
   code does reference, but the action only ever asks for `canEdit`. Field-level control was configured and the
   code that consumed it is gone.
 
-Separately, **30 of the 153 constants in `Permission.java` are declared and never referenced** — 17 of them the
+Separately, **30 of the 153 constants in `Permission.java` are declared and never referenced**
+*(2026-12-10: 151 constants after `8eb54b733d` removed the two referenced COVID-19 `impacts` constants; the
+30 unreferenced are unchanged)* — 17 of them the
 REST API family (`api:institutions:*`, `api:crps:*`, `api:crpProgram:*`).
 
 **Why it matters even though nothing is broken.** No role loses access today: every holder of a dead grant also
@@ -162,6 +161,52 @@ at all (`evaluation`, `safeguards`), where deletion cannot grant anything new.
 
 **Suggested sequencing.** Land B-01 first. De-duplicating and adding the unique constraints shrinks the surface
 this ticket has to reason about, and both touch the same two tables.
+
+---
+
+## B-04 — Check that `crp_cu` belongs to the current Global Unit and is a PMU liaison institution
+
+- **Type:** Bug · **Priority:** Medium
+- **Source:** `docs/specs/archive/2026-12-10-bugfix--pmu-liaison-institution-missing/design.md`
+  §16 risk 1 (added 2026-12-10, when that spec was archived)
+- **Component:** `marlo-web` / `CrpAdminManagmentAction.resolvePmuLiaisonInstitution()`
+- **Verdict: create this one** once the decision below is taken.
+
+**Description.** `resolvePmuLiaisonInstitution()` trusts the `crp_cu` id: if
+`liaisonInstitutionManager.getLiaisonInstitutionById(cuId)` returns a row, it is used as-is. A `crp_cu` pointing
+at another Global Unit's record, or at a component or partner liaison institution, resolves and receives the PMU
+assignment. **AICCRA_III is in that state in the real databases**, so the PMU liaison bugfix did not fix it there.
+
+**Acceptance criteria.**
+- The resolved record is used only when it belongs to the logged Global Unit **and** is a PMU liaison institution
+  (no `crp_program`); otherwise the existing fallback chain runs.
+- A decision is recorded for the `liaison_users` already written against the shared record: leave, move, or
+  delete them.
+
+**Risk.** Medium. Two conditions in one method, but the data decision touches rows other Global Units may read.
+
+---
+
+## B-05 — Null-check the role parameters before writing `user_roles`
+
+- **Type:** Bug · **Priority:** Medium
+- **Source:** `docs/specs/archive/2026-12-10-bugfix--pmu-liaison-institution-missing/design.md`
+  §16 risk 2 (added 2026-12-10)
+- **Component:** `marlo-web` / admin actions that assign program roles
+- **Verdict: create this one.**
+
+**Description.** The role parameters `crp_fpl_rol`, `crp_fpm_rol`, `crp_rpl_rol`, `crp_rpm_rol`, `crp_pl_rol`
+and `crp_pc_rol` are resolved with no null check (for example
+`roleManager.getRoleById(Long.parseLong((String) this.getSession().get(APConstants.CRP_FPL_ROLE)))` in
+`CrpAdminManagmentAction`) and the result is assigned into `user_roles.role_id`, a `NOT NULL` foreign key. A
+missing or dangling parameter fails the same way the PMU liaison bug did: a late persistence error instead of a
+clear refusal.
+
+**Acceptance criteria.**
+- Each of the six parameters is checked for presence, parseability and an existing role before use.
+- A missing role stops the assignment with a logged, user-visible message; nothing partial is persisted.
+
+**Risk.** Low. Guards only; no behaviour changes where the parameters are configured.
 
 ---
 
@@ -239,7 +284,8 @@ Tracked as `tasks.md` T10. None of these is a defect; each needs a decision befo
 
 1. Confirm the parent epic (proposed: **A2-2017** — AICCRA III · Improvements for admin module).
 2. Create **B-01**, then **B-03** (which is easier to scope once B-01 has landed). Add **B-02** if the epic has
-   room for a low-priority cleanup.
+   room for a low-priority cleanup. *(2026-12-10: B-02 is superseded by `cffa2eee66` — do not create it. Also
+   create **B-04** and **B-05**, added from the PMU liaison bugfix.)*
 3. Issues are written in English, in project `A2`.
 4. Link each new issue to **A2-2022** so the trail back to the catalog survives. Also link the existing
    `A2-2022-admin-menu-phase-lockout` issue, so 11.14 is visibly accounted for rather than looking untriaged.

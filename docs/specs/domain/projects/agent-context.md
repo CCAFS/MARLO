@@ -15,6 +15,7 @@ Use it to orient quickly, then inspect the actual source files for the target ro
   Implementation Team*…), chosen by the Global Unit's `crp_custom_file`. Read `REPO_IDENTITY.md` at the root when it
   exists, then `docs/glossary.md`; never assume one program's label in code, data or specs
 - Formal spec: `docs/specs/domain/projects/requirements.md`, `design.md`, `tasks.md`
+- Activities flow: read `docs/specs/domain/activities/agent-context.md` before touching the Activities row below
 
 ## Non-Negotiable Rules
 
@@ -41,17 +42,24 @@ Use it to orient quickly, then inspect the actual source files for the target ro
 | Activities | `{crp}/activities` | `ProjectActivitiesAction` | `ProjectActivitiesValidator` | `projectActivities.ftl` |
 | Locations | `{crp}/locations` | `ProjectLocationAction` | `ProjectLocationValidator` | `projectLocations.ftl` |
 
+> *(2026-12-10: forward note — the AJAX save work (commit `62b51bd0ad`, branch `feature/ajax-save-no-reload`, not yet
+> on staging) changes the Projects save contract. When it merges into staging, update this file's rules and
+> verification shortlist to match.)*
+
 ## Routing And Permissions
 
 - Standard section edits usually use `editProjectsStack`.
 - Budget partner edits use `editProjectsBudgetStack`.
 - Item detail edits usually use `editProjectListStack` plus an item gate such as `editDeliverable`,
-  `editInnovation`, `editExpectedStudy`, `editPolicy`, `editProjectOutcome`, `editHighlight`, or `editCaseStudy`.
+  `editInnovation`, `editExpectedStudy`, `editPolicy`, `editProjectOutcome`, or `editHighlight`.
+  *(2026-12-10: `editCaseStudy` removed from this list — it is only declared in `struts.xml` and no action in any
+  `struts-*.xml` references it, so it is dead.)*
 - Project list/add/delete routes may use `projectListStack`.
 
 ## Open Only When Relevant
 
-- UI composition changes: `reports/ai-context/frontend-composition-map.md`
+- UI composition changes: `reports/ai-context/frontend-composition-map.md` and
+  `reports/ai-context/redesign-screen-pattern.md` (both required by `CLAUDE.md` for UI work)
 - Save validation changes: `reports/ai-context/save-validation-matrix.md`
 - Interceptor or validator debugging: `reports/ai-context/interceptor-validator-playbook.md`
 - Routing changes: `reports/ai-context/struts-critical-routing-catalog.md`

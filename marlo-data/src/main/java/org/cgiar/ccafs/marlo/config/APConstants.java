@@ -174,6 +174,9 @@ public final class APConstants {
     "innovation_co_developing_institutions_active";
   public static final String INNOVATION_CROSS_CUTTING_ALIGNMENT_ACTIVE = "innovation_cross_cutting_alignment_active";
   public static final String INNOVATION_VALUE_CHAINS_ACTIVE = "innovation_value_chains_active";
+  // A2-2743: the Alliance Alignment and Cross-cutting alignment (One CGIAR Alignment) tabs of the OICR form
+  public static final String OICR_ALLIANCE_ALIGNMENT_ACTIVE = "oicr_alliance_alignment_active";
+  public static final String OICR_CROSS_CUTTING_ALIGNMENT_ACTIVE = "oicr_cross_cutting_alignment_active";
   public static final String TIP_SECTION_ACTIVE = "tip_section_active";
   public static final String TIP_SECURITY_ACTIVE = "tip_security_active";
   public static final String NOTIFY_DELIVERABLE_STATUS_CHANGE = "notify_deliverable_status_change";
