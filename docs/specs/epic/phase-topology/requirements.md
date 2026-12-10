@@ -127,7 +127,8 @@ Cited evidence for all three, with file and line references, is consolidated in 
 
 - **EPIC-PHASE-TOPOLOGY-OPS-001** — A parity comparator MUST exist that, for every (phase, profile) pair of every
   Global Unit, contrasts resolver output against the current hardcoded logic and reports differences. The
-  repository contains 3 test files in total, so this comparator is the only available safety net.
+  repository contains 3 test files in total, so this comparator is the only available safety net. *(2026-12-10: 161
+  `*Test*.java` files now exist, none covering the resolver; the comparator remains the main safety net.)*
 - **EPIC-PHASE-TOPOLOGY-OPS-002** — Saving a phase MUST invalidate the cached phase lists (`crp_phases`,
   `crp_all_phases`, `crp_phases_impact`, `crp_current_phase`) for all sessions, not only the acting admin's.
 
