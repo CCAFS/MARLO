@@ -21,6 +21,7 @@ import org.cgiar.ccafs.marlo.data.dao.ProjectExpectedStudyInfoDAO;
 import org.cgiar.ccafs.marlo.data.manager.ProjectExpectedStudyInfoManager;
 import org.cgiar.ccafs.marlo.data.model.Phase;
 import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyInfo;
+import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyTag;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -154,5 +155,40 @@ public class ProjectExpectedStudyInfoManagerImpl implements ProjectExpectedStudy
     return sourceInfo;
   }
 
+  /**
+   * Year and tag only, forward along the same phases as saveProjectExpectedStudyInfo. Transactional because the
+   * infos are entities this request already holds: OpenSessionInViewFilter never flushes, so without a transaction
+   * the updates would be dropped. Only these two fields replicate, so later phases keep the rest of what they hold.
+   */
+  @Override
+  @Transactional
+  public ProjectExpectedStudyInfo saveYearAndTag(ProjectExpectedStudyInfo projectExpectedStudyInfo, Integer year,
+    ProjectExpectedStudyTag tag) {
+    projectExpectedStudyInfo.setYear(year);
+    projectExpectedStudyInfo.setTag(tag);
+    ProjectExpectedStudyInfo sourceInfo = projectExpectedStudyInfoDAO.save(projectExpectedStudyInfo);
+
+    Phase phase = phaseDAO.find(sourceInfo.getPhase().getId());
+    Phase next = null;
+    if (APConstants.PLANNING.equals(phase.getDescription())) {
+      next = phase.getNext();
+    } else if (APConstants.REPORTING.equals(phase.getDescription()) && (phase.getNext() != null)) {
+      next = phase.getNext().getNext();
+    }
+
+    long studyId = sourceInfo.getProjectExpectedStudy().getId();
+    for (Phase later = next; later != null; later = later.getNext()) {
+      Phase laterPhase = phaseDAO.find(later.getId());
+      for (ProjectExpectedStudyInfo laterInfo : laterPhase.getProjectExpectedStudyInfos()) {
+        if ((laterInfo.getProjectExpectedStudy() != null)
+          && (laterInfo.getProjectExpectedStudy().getId().longValue() == studyId)) {
+          laterInfo.setYear(year);
+          laterInfo.setTag(tag);
+          projectExpectedStudyInfoDAO.save(laterInfo);
+        }
+      }
+    }
+    return sourceInfo;
+  }
 
 }
