@@ -3,7 +3,7 @@
 **Spec ID:** CHG-STATUSJUST-001
 **Status:** Draft
 **Owner:** Kenji Tanaka
-**Last Updated:** 2026-12-04
+**Last Updated:** 2026-12-09
 **Implements design:** docs/specs/changes/fix-status-justification-ux/design.md
 **Branching:** feature branch from staging, named `fix/status-justification-ux`
 **Target merge:** staging
@@ -25,10 +25,12 @@
 
 ### CHG-STATUSJUST-001-T01 — Remove addFieldError and add save guard
 
+*Superseded by T03 / DD-3 (2026-12-09): the guard and the blocked-save expectation no longer apply. Kept as history.*
+
 - **Status:** done [x]
 - **Size:** S (~20 LOC)
 - **Depends on:** none
-- **Requirements covered:** FN-001 (data not saved), FN-002 (banner), FN-003 (highlighting), FN-004 (editable), FN-005 (normal save)
+- **Requirements covered:** FN-001 (pre-revision: data not saved), FN-002 (banner), FN-003 (highlighting), FN-004 (editable), FN-005 (normal save)
 - **Design references:** §7 (Validation & Save Pipeline — Fixed flow), §2 (Module Footprint), DD-1, DD-2
 - **Scope:**
   1. In `ProjectDescriptionValidator.java`: remove lines 195-196 (the `addFieldError` call). Keep line 194 (`addMessage`) and lines 197-198 (`invalidFields.put`) untouched.
@@ -49,10 +51,12 @@
 
 ### CHG-STATUSJUST-001-T02 — Browser regression test
 
+*Superseded by T04 / DD-3 (2026-12-09): the blocked-save checks no longer apply. Kept as history.*
+
 - **Status:** done [x]
 - **Size:** S
 - **Depends on:** T01
-- **Requirements covered:** FN-001 (Scenario: Save blocked), FN-004 (Scenario: Save blocked — editable), FN-005 (Scenario: Save succeeds)
+- **Requirements covered:** FN-001 (pre-revision Scenario: Save blocked), FN-004 (pre-revision Scenario: Save blocked — editable), FN-005 (Scenario: Save succeeds)
 - **Design references:** §7 (Fixed flow)
 - **Scope:**
   1. Enable a phase for editing (`UPDATE phases SET editable = 1 WHERE id = 429`)
@@ -76,18 +80,65 @@
   3. Environment cleaned up (phase, project data, autosave file)
 - **Skills:** `marlo-verify`
 
+### CHG-STATUSJUST-001-T03 — Remove the save-blocking guard (DD-3)
+
+- **Status:** done [x]
+- **Size:** S (−14 LOC)
+- **Depends on:** T01
+- **Requirements covered:** FN-001 (revised), FN-002, FN-003, FN-004
+- **Design references:** §7 (Revised flow), DD-3
+- **Scope:**
+  1. In `ProjectDescriptionAction.save()`: delete the guard block added by T01 (the `containsKey("input-project.projectInfo.statusJustification")` check, its action-message loop, the draft deletion and `return SUCCESS`). The method returns to its pre-A2-2791 shape.
+  2. `ProjectDescriptionValidator` stays unchanged (no `addFieldError`, keeps `addMessage` + `invalidFields.put`).
+  - Backend route: `error-handling-patterns` — save-pipeline; `none — project conventions` for stack support
+- **Tests:** Browser regression test (T04)
+- **Falsifier:** Keep the guard → saving Extended + empty justification reverts the status to its stored value and the banner says "correctly saved" (observed in the browser on 2026-12-09, scenarios A and B of the PR #2733 review).
+- **Red run:** observed — 2026-12-09 on `staging` (2b7cdf6615): status reverted to On-going, summary edit lost, draft deleted, DB unchanged.
+- **Disqualifier:** If the browser test shows the saved status but `section_statuses.missing_fields` does not list the justification, Submit would not be hidden and the A2-2791 intent is lost — the evidence is worthless.
+- **Consumers:** `ProjectDescriptionAction.save()` post-save block (`invalidFields` → `actionMessages`), `ProjectDescriptionValidator.saveMissingFields()`, `menu-projects.ftl` (`completed`, Submit gate).
+- **Review:** independent Reviewer pass on the diff
+- **Done criteria:**
+  1. `marlo-verify` Gate 1: clean recompile
+  2. `marlo-verify` Gate 2: Checkstyle delta — no new violations vs HEAD
+  3. `marlo-verify` Gate 4: java hygiene on the changed file
+  4. Browser test (T04) passes
+- **Skills:** `marlo-verify`, `error-handling-patterns`
+
+### CHG-STATUSJUST-001-T04 — Browser regression test (save with warnings)
+
+- **Status:** done [x]
+- **Size:** S
+- **Depends on:** T03
+- **Requirements covered:** FN-001 (revised) through FN-005
+- **Design references:** §7 (Revised flow)
+- **Scope:**
+  1. On C102076, phase 429: choose Extended in the status selector as a user would, add a marker to the summary, leave the justification empty, click Save. Verify:
+     - DB: `projects_info.status = 4`, summary marker saved
+     - DB: `section_statuses.missing_fields` (description, Planning 2026) lists the justification
+     - Page: Extended shown, justification field visible with `fieldError`, warning banner, form editable
+  2. Fill the justification, Save: DB updated, the justification no longer listed as missing.
+  3. Cleanup: restore `projects_info` status, justification and summary for id 23240 **and for every later phase of the project** — the save replicates forward (phases 430–443 for C102076), so restoring only the edited phase leaves the test values in the future phases; reset the Planning 2026 description `section_statuses.missing_fields`; delete the draft file if any.
+- **Falsifier:** Run step 1 on the pre-T03 code → status reverts and the edit is lost (red run of T03).
+- **Disqualifier:** A check that sets the status with `.val()` instead of the selector UI does not prove the user path.
+- **Review:** skip-eligible — manual browser test with DB verification.
+- **Done criteria:** steps 1–3 verified and recorded in execution.md.
+- **Skills:** `marlo-verify`
+
 ## 4. Dependency Graph
 
 ```
 T01 (remove addFieldError + add save guard)
   └── T02 (browser regression test)
+        └── T03 (remove the save-blocking guard, DD-3)
+              └── T04 (browser regression test, save with warnings)
 ```
 
 ## 5. Testing Plan
 
 ### Regression (manual, browser)
-- Blocked save: Extended + empty justification → banner + highlighting + editable (T02 step 2)
-- Normal save: Extended + valid justification → data persisted + success message (T02 step 3)
+- ~~Blocked save (T02 step 2)~~ — superseded by DD-3
+- Normal save: Extended + valid justification → data persisted + success message (T02 step 3, T04 step 2)
+- Save with warning: Extended + empty justification → data persisted, justification in `missing_fields`, banner + highlighting + editable (T04 step 1)
 
 ### Compile gate
 - `marlo-verify` Gate 1: clean recompile of marlo-data + marlo-web
@@ -112,7 +163,9 @@ Not applicable — no migration, no configuration change, no coordination needed
 
 ## 8. Definition of Done
 
-- [ ] T01 code changes applied and all gates green
-- [ ] T02 browser regression test passed (both scenarios)
+- [x] T01 code changes applied and all gates green
+- [x] T02 browser regression test passed (both scenarios)
+- [x] T03 guard removed and all gates green
+- [x] T04 browser regression test passed (save with warning, normal save)
 - [ ] Commit on feature branch with `marlo-commit` skill
 - [ ] Merged to staging
