@@ -59,8 +59,8 @@ AWS Lambda function URLs).
 /ai/{crp}/ai.do  ->  AiAction  ->  interceptor stack: editAiStack  ->  /WEB-INF/crp/views/ai/aiDashboard.ftl
 ```
 
-- `editAiStack` (`struts.xml`) = `i18nFile`, `validCrp`, `requireUser`, `validSessionCrp`, `canEditAi`,
-  `keepRedirectMessages`, `accessibleStage`, `trimInputs`, `defaultStack`.
+- `editAiStack` (`struts.xml` ~320) = `logErrorStatus`, `i18nFile`, `validCrp`, `requireUser`, `validSessionCrp`,
+  `validPhase`, `canEditAi`, `keepRedirectMessages`, `accessibleStage`, `trimInputs`, `defaultStack`.
 - `canEditAi` → `EditAiInterceptor`. It reuses the **project** permission (`Permission.PROJECT__PERMISSION`) and grants
   edit to super admin / CRP admin / `PC` / `PL`. Since the page is effectively read-only, the edit flags only control
   the leftover textarea and the Save button.
@@ -198,8 +198,8 @@ validator, a read-back list), not a tweak — and the naming should move away fr
 | `userIdea.question.default` | yes (info box) | |
 | `userIdea.answer` | yes (textarea label) | |
 | `userIdea.noReportsConfigured` / `.noReportsConfiguredDescription` | yes (empty-state) | Both added to `global.properties` in A2-2433, so the `default=` literals in the template are no longer what renders. Not in any `custom/*.properties` — the global fallback covers every program. |
-| `breadCrumb.menu.ai` | yes (breadcrumb) | Reads `AI-CCRA`. The breadcrumb is a **single** entry: A2-2433 dropped the stale second one (`breadCrumb.menu.userIdea`, `AICHAT BOT`) that duplicated a link to this same page. |
-| `breadCrumb.menu.userIdea` | **no** | Dead since A2-2433. Still present in `global.properties` and `custom/test.properties`; removing it belongs to the `userIdea.*` rename cleanup. |
+| `breadCrumb.menu.ai` | yes (breadcrumb) | Reads `AI` in `global.properties` (~:373) since `c9f2505e23` (2026-08-27); `custom/test.properties` still says `AI-CCRA`. Not browser-verified. The breadcrumb is a **single** entry: A2-2433 dropped the stale second one (`breadCrumb.menu.userIdea`, `AICHAT BOT`) that duplicated a link to this same page. |
+| `breadCrumb.menu.userIdea` | **no** | Dead since A2-2433. Still present in `global.properties` (set to `AI-CCRA` by `ed06ec11b7`, which renders nowhere) and `custom/test.properties` (`AICHAT BOT`); removing it belongs to the `userIdea.*` rename cleanup. |
 | `userIdea.reportGeneratorNarrative`, `userIdea.ChatbotNarrative`, `userIdea.innovationGenerator` (+ `.readText`) | **no** | Stale duplicates of the DB card text. Dead. |
 | `userIdea.title`, `userIdea.Description`, `userIdea.question*` | **no** | Dead. |
 
@@ -226,7 +226,9 @@ the only record of it. There is no Jira issue.
    deliberately left the label alone, so a non-AICCRA program now sees *its own* cards under an `AI-CCRA` heading. Four
    places hold the literal:
    - `global.properties` / `custom/test.properties` → `menu.ai=AI-CCRA` (main-menu entry)
-   - `global.properties` / `custom/test.properties` → `breadCrumb.menu.ai=AI-CCRA` (breadcrumb)
+   - `global.properties` / `custom/test.properties` → `breadCrumb.menu.ai=AI-CCRA` (breadcrumb) — *2026-12-10:
+     `global.properties` now reads `breadCrumb.menu.ai=AI` (`c9f2505e23`), so the breadcrumb is already generic
+     everywhere except `custom/test.properties`; not browser-verified*
    - `aiDashboard.ftl` → `[#assign title = "AI-CCRA" /]`
    - `aiDashboard.ftl` → the page `<h4>AI-CCRA</h4>`
 

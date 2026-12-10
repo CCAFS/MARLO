@@ -3,7 +3,7 @@
 **Spec:** DOMAIN-ADMIN-001 (Jira A2-2022 / US3, epic A2-2017 "AICCRA III — Improvements for admin module")
 **Status:** Draft — pending validation by PMU / QA
 **Owner:** IBD Team
-**Last Updated:** 2026-09-01
+**Last Updated:** 2026-12-10
 **Source of truth:** `roles`, `role_permissions`, `permissions`, `user_roles`, `custom_parameters`,
 `feedback_roles_permissions` (global units 45 `AICCRA` and 47 `AICCRA_III`), plus the code paths listed in §8.
 **Verification snapshot:** database `aiccradb1`, 2026-09-01 — confirmed by the team to carry the same data as
@@ -41,7 +41,7 @@ which is why reading the `role_permissions` table alone is not enough.
   (§11.14).
 - **Holding a node grants everything under it.** `BaseAction.hasPermission(fieldName)` returns true when the
   subject has `basePermission + ":" + fieldName` **or** `basePermission` itself
-  (`marlo-web/.../action/BaseAction.java:6348`). A grant that stops at the section (e.g.
+  (`marlo-web/.../action/BaseAction.java:6348`; ~6063 as of 2026-12-10). A grant that stops at the section (e.g.
   `crp:{0}:reportSynthesis:{1}:crpProgress`) therefore unlocks that whole section, not just a field.
 - **Roles are per global unit.** `roles.global_unit_id` scopes every role. The same acronym exists once per
   global unit with a different id, so AICCRA (45) and AICCRA III (47) have two parallel, independent role sets.
@@ -58,7 +58,8 @@ actually attached to. Verified at runtime — `RPL` carries 102 configured grant
 for a user with no projects in the region (see §13.2).
 `AICCRA label` is what the UI actually renders (Admin → Users tabs and the header role list), produced by
 `Role.getAiccraAcronymDimanic()` (`marlo-data/.../data/model/Role.java`); when that method has no mapping it
-falls back to `roles.description`.
+falls back to `roles.description`. *(2026-12-10: renamed `Role.getAcronymLabel()` by `ae2f150772`; labels are now
+read from the properties through `BaseAction.getRoleLabel`.)*
 
 | # | Acronym | DB description | AICCRA label | Perms | Users AICCRA (GU 45) | Users AICCRA III (GU 47) |
 |---|---|---|---|---:|---:|---:|
@@ -360,7 +361,7 @@ All live in `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.jav
 | `hasPersmissionSubmit(projectId)` | `crp:{0}:project:{1}:manage:submitProject` **and** `!phase.upkeep` | Submit button; suppressed during upkeep phases. |
 | `hasPermission(field)` | `base:field` OR `base` OR the phase-qualified variant | Explains why a section-level grant unlocks all its fields. |
 | `isVisibleTop()` | `canAccessSuperAdmin() OR canAcessCrpAdmin() OR isVisibleTopGUList()` | Renders the whole top bar. `isVisibleTopGUList()` is true only for users belonging to more than one global unit, so a single-program administrator who fails the first two loses the bar entirely (§11.14). |
-| `isAiccra()` | `getCurrentCrp().getId() >= 45` | Switches role labels and cluster terminology. See §11.4. |
+| `isAiccra()` | `getCurrentCrp() != null && getCurrentCrp().isAiccra()`; `GlobalUnit.isAiccra()` returns `true` for every global unit since `cffa2eee66` (2026-12-10 correction; was `getId() >= 45`) | Switches role labels and cluster terminology. See §11.4. |
 
 ---
 
@@ -510,7 +511,7 @@ reclassified two of them from "possible AICCRA defect" to "platform-wide design"
 | 11.1 | `SL` has users and no permissions | **By design, platform-wide** — document, do not "fix" |
 | 11.2 | No uniqueness on the join tables | **Defect** — 15,608 duplicate grant rows platform-wide |
 | 11.3 | `PL` and `CL` render the same label | **Defect (cosmetic)** — latent in AICCRA |
-| 11.4 | `isAiccra()` matches every global unit id ≥ 45 | **Defect** — Alliance (GU 46) misclassified |
+| 11.4 | `isAiccra()` matches every global unit id ≥ 45 | **Defect** — Alliance (GU 46) misclassified *(superseded by `cffa2eee66`; see §11.4)* |
 | 11.5 | Grants that can never match at runtime | **Defect** — needs platform-wide check before removal |
 | 11.6 | Feedback seed migration diverges from production | **Defect** — migration only |
 | 11.7 | AICCRA III has no feedback configuration | **Decision** — blocks enabling the module |
@@ -564,6 +565,11 @@ entry. `CL` has 0 users in AICCRA, which is why this has not surfaced.
 `BaseAction.isAiccra()` returns true for `getCurrentCrp().getId() >= 45`. Global unit **46 is `Alliance`**, not
 AICCRA, so Alliance inherits AICCRA role labels and cluster terminology. AICCRA III (47) is matched correctly by
 accident of ordering. `Role.getAiccraAcronymDimanic()` uses the safer test (`acronym.contains("AICCRA")`).
+
+*(2026-12-10: no longer current. `cffa2eee66` (2026-09-24) made `BaseAction.isAiccra()` delegate to
+`GlobalUnit.isAiccra()`, which returns `true` for every global unit as a temporary compatibility condition, and
+`ae2f150772` renamed the label method `getAcronymLabel()`. The id-range defect is gone; every global unit now
+takes the AICCRA behaviour by design. `proposed-backlog.md` B-02 is superseded accordingly.)*
 
 ### 11.5 Grants that can never match at runtime
 
@@ -718,8 +724,8 @@ the grants that cannot influence any decision. The script is §13.6.
 
 | Measure | Value |
 |---|---:|
-| Constants in `Permission.java` | 153 (151 distinct strings) |
-| …referenced anywhere outside `Permission.java` | 123 |
+| Constants in `Permission.java` | 153 (151 distinct strings) — *2026-12-10: 151 (149 distinct) after `8eb54b733d`* |
+| …referenced anywhere outside `Permission.java` | 123 — *2026-12-10: 121* |
 | …declared and **never referenced** | **30** |
 | Rows in `permissions` | 245 (244 distinct — the 450/451 duplicate of §11.2) |
 | Distinct permission strings held by AICCRA roles (GU 45 + 47) | 195 |
@@ -894,7 +900,7 @@ done about it:
 | Item | Why | How to close |
 |---|---|---|
 | Runtime rows for 9 roles | No users hold them on either AICCRA global unit, so `getPermissions` emits nothing | Nothing to do — the static grant sets were asserted instead (§13.1) |
-| Node-grant cascade (`base` implies `base:field`) | Shiro evaluation happens in the running application | Confirmed by code reading (`BaseAction.java:6348`); a UI walkthrough would confirm behaviourally |
+| Node-grant cascade (`base` implies `base:field`) | Shiro evaluation happens in the running application | Confirmed by code reading (`BaseAction.java:6348`, ~6063 as of 2026-12-10); a UI walkthrough would confirm behaviourally |
 | Whether a grant is checked by **any** code path | Invisible to a data audit — the string can drift away from the string the code tests | **Closed by §13.6**, which is what produced §11.15: 67 of 195 grants imply no code check |
 | Role purposes and intent | Not derivable from data at all | PMU / QA review (`tasks.md` T10) |
 | Whether each finding should be acted on | A judgement call, not a fact | Triaged in `proposed-backlog.md`; decisions listed there |
@@ -1130,6 +1136,11 @@ what caught §11.15.
 ---
 
 ## Appendix A — Complete grant list per role (global unit 47, identical to 45)
+
+> *(2026-12-10: the `crp:{0}:project:{1}:impacts` and `:impacts:canEdit` grants listed below, and the `impacts`
+> row of the §4 matrix, no longer exist. `8eb54b733d` (retire the COVID-19 impact section) deleted both
+> permissions, their two `Permission.java` constants and every `role_permissions` grant of them. The rows are kept
+> as the 2026-09-01 snapshot.)*
 
 `type` legend: `0` global unit, `1` project-scoped (`{1}` = project id), `3` program-scoped (`{1}` = `crp_programs` id).
 

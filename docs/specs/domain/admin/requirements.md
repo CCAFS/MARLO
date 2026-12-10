@@ -194,6 +194,8 @@ unless noted.
   ticket as `proposed-backlog.md` B-03. No role loses access today, so this is inert configuration rather than an
   incident; what it does invalidate is any reading of the configuration, including the §4 matrices as first
   published.
+  *(2026-12-10: `Permission.java` now holds 151 constants, after `8eb54b733d` removed the two COVID-19 `impacts`
+  constants; the 30 unreferenced are unchanged.)*
 - 2026-09-03 — Two findings were confirmed by reading code rather than by the script — the script's model of
   "what the code tests" is deliberately over-generous (every referenced template crossed with every
   `hasPermission` field literal), which makes its output a floor rather than an exact list. Safeguards
