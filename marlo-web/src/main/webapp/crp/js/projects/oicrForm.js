@@ -105,7 +105,8 @@ $(document).ready(function() {
   var $aidChip = $root.find('[data-ocf-aid-chip]');
   var $aidInput = $aidField.find('input[name$="allianceOicr"]');
   function refreshAid() {
-    var value = $.trim($aidInput.val() || $aidChip.text());
+    // An emptied field empties the chip; the chip's own text is used only when the page renders no input at all
+    var value = $.trim($aidInput.length ? $aidInput.val() : $aidChip.text());
     var shown = $aidField.css('display') !== 'none';
     $aidChip.text(value).prop('hidden', !shown || !value);
   }
