@@ -9,7 +9,9 @@
 
 **Answer first:** the production change is the existing diff on the branch, unchanged: 7 files, 34 insertions and
 17 deletions (`git diff --shortstat 865ea70385`). This design adds
-two JUnit FreeMarker render tests (A2-2835 and A2-2837) that run red on `865ea70385` and green on the fix. The
+two JUnit FreeMarker render tests (A2-2835 and A2-2837) that run red on `865ea70385` and green on the fix; a third
+render test (`OicrCommunicationsReadOnlyDisplayRenderTest`, A2-2837) was added during `/akili-test` and is recorded
+in `test-report.md` §3.2. The
 two JS defects get an out-of-repo browser harness that loads the old and new JS, and every defect gets a live
 check on a local instance.
 
@@ -36,6 +38,7 @@ A2-2839  {crp}/study save() → SUCCESS only: session["studyIndexTab:<expectedID
 ### marlo-web, tests (new)
 - New: `src/test/java/org/cgiar/ccafs/marlo/ftl/QaPopUpNewCommentRenderTest.java` (A2-2835)
 - New: `src/test/java/org/cgiar/ccafs/marlo/ftl/OicrCommunicationsReadOnlyRenderTest.java` (A2-2837)
+- New (added during `/akili-test`): `src/test/java/org/cgiar/ccafs/marlo/ftl/OicrCommunicationsReadOnlyDisplayRenderTest.java` (A2-2837, +191 LOC)
 
 ### Outside the repository (evidence only, never committed)
 - A browser harness page per JS defect, loading `git show 865ea70385:<file>` (old) and the working-tree file

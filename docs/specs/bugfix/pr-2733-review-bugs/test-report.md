@@ -5,7 +5,7 @@
 - **FN-001 and FN-003** are proven by FreeMarker render tests, each red on base `865ea70385` on its behavioural assertion and green on the fix.
 - **FN-003-a had one gap**, found by the Tester: no assertion on the displayed publication text. A new test closes it. It is red on base and green on the fix.
 - **FN-002, FN-004 and FN-005** have no committed automated test, because MARLO has no JS runner and no harness for the action. Their evidence is the old-vs-new JS harness (T05) and the live local checks (T06). This is an accepted gap (§9).
-- **The full `-am` suite** ran 1717 tests: 1716 pass and 1 has an error. The error is `EmbeddedPhantomJsTest`. The branch changes no PhantomJS file, and on this machine macOS kills any copied Mach-O binary. So the error is environmental and outside this change (§8).
+- **The full `-am` suite** ran 1717 tests: 1710 passed, 6 skipped and 1 has an error. The error is `EmbeddedPhantomJsTest`. The branch changes no PhantomJS file, and on this machine macOS kills any copied Mach-O binary. So the error is environmental and outside this change (§8).
 
 No product bug was found in scope.
 
@@ -17,7 +17,7 @@ No product bug was found in scope.
 | Spec path | `bugfix/pr-2733-review-bugs` |
 | Command | `/akili-test bugfix/pr-2733-review-bugs` |
 | Date | 2026-12-11 |
-| Branch / commit under test | `A2-2835-Fix-PR-2733-review-bugs` at `d176135bcd` (pushed), plus the new uncommitted test file |
+| Branch / commit under test | `A2-2835-Fix-PR-2733-review-bugs`; the third render test was committed in `62ef9d77d0` and this report in `e6946f5f6a` (branch head on origin) |
 | Approval Mode | pre-approved through `/akili-validate`; this report's gate is `auto-approved (pre-approved mode)` |
 | Environment | Local worktree, Maven offline (`-o`), JDK 17, macOS 27.0 (build 26A428). No server and no database in this command |
 | Reference sections | `docs/trd/trd.md`: none. `docs/ux-ui/design.md`: none. The fixes restore existing controls |
@@ -134,5 +134,6 @@ These ran in `/akili-execute` T06 on 2026-12-11. The setup was a local instance 
 | G-3 | L1 Safeguards needed a data change (field row 103) in the throwaway copy | Pre-existing data defect, now A2-2842 | L1 on OICR passed without it |
 | G-4 | No live publication case for FN-003 | No phase-429 OICR has a blank publication before a filled one | Render tests, including the new red-on-base method |
 | G-5 | Local evidence only | Promotion is the owner's release call | QA's retest on the test environment closes A2-2835..A2-2839 |
-| G-6 | `EmbeddedPhantomJsTest` errors on this machine | Environmental (§8) | 1716 of 1717 pass; the T04 run passed 1715 of 1715 |
+| G-6 | `EmbeddedPhantomJsTest` errors on this machine | Environmental (§8) | 1710 passed, 6 skipped, 1 error of 1717; the T04 run passed 1715 of 1715 |
 | G-7 | No design-detector suite | No new UI; the change restores existing controls | T06 screenshots, examined by the Reviewer |
+| G-8 | FN-005 live check (T06 L5) exercises the REDIRECT path only; the NOT_AUTHORIZED path is not driven live | No seeded unprivileged user on the throwaway copy; the key is written only before `return SUCCESS`, so a refused save leaves nothing (read of `ProjectExpectedStudiesAction.save()`, and T01) | Code reading + T01; the fix moves the session write to the SUCCESS branch, under this OICR's id |

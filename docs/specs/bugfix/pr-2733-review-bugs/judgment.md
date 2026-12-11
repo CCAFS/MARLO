@@ -1,6 +1,6 @@
 # Judgment Day — design.md (BUG-PR2733-REVIEW-001)
 
-**State:** fix round 2 (the last allowed) applied; the second and final scoped re-judgment is running.
+**State:** terminal — `JUDGMENT: ESCALATED` (see the end of this file). Fix round 2 (the last allowed) was applied and the design accepted by the owner on 2026-12-10; the spec proceeded to execute, test and validate.
 - Round 1: both judges returned `changes required`, with four severe findings confirmed by both. The owner chose
   **Fix and Re-judge** on 2026-12-10.
 - Re-judgment 1: C-1..C-4 resolved. The round-1 fix caused one severe defect, confirmed by both judges (R2-C-1).

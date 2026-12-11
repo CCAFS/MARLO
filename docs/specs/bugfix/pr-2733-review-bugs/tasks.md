@@ -421,11 +421,23 @@ on the test environment.
 ## 8. Definition of Done
 
 - [x] T01–T07 done, with their evidence quoted in `execution.md` (2026-12-11).
-- [ ] Both regression tests observed red on base (assertion failures) and green on the fix.
-- [ ] Gates green: compile, Checkstyle delta 0, hygiene with no `FIX`, cache-bust, parse, `-am` suite.
+- [x] Both regression tests observed red on base (assertion failures) and green on the fix (`execution.md` T02, T03;
+  `test-report.md` §3).
+- [x] Gates green: compile, Checkstyle delta 0, hygiene with no `FIX`, cache-bust, parse, `-am` suite. The suite's one
+  `EmbeddedPhantomJsTest` error is accepted as environmental (W-2) and the cache-bust `STALE` as refetch-on-change,
+  the param having changed from base (W-3); neither touches the diff.
 - [x] Live checks done locally, with screenshots examined (T06, 2026-12-11).
 - [x] Six commits approved by the owner (2026-12-11, last `d176135bcd`). The push is asked for separately.
-- [ ] Follow-ups raised, after the owner confirms the parent epic:
-  - the A2-2839 sibling tab stores, including the shared `indexTab` key (P-14);
-  - the security leads S-1..S-3.
+- [x] Follow-ups raised under the confirmed epic Bugs 2026 (A2-2054), 2026-12-11:
+  - **S-1** (Activities reassigns an activity of another project by id, no ownership check) — **A2-2843**, confirmed
+    live on a throwaway DB copy.
+  - **S-3** (feedback QA comment created by a cross-site GET, no CSRF, `SameSite=Lax`) — **A2-2844**, confirmed live.
+  - **S-2** (any logged-in user can write a feedback QA comment; author cannot be spoofed): recorded as a weak-auth
+    finding, no ticket — lowest value, deferred.
+  - The A2-2839 sibling tab stores (Deliverable, Innovation) were reproduced live only by forcing the REDIRECT path:
+    the session key is written only under `canEdit` (so NOT_AUTHORIZED cannot leak, unlike A2-2839), and the REDIRECT
+    path needs the discard-changes dialog, which needs `draft=true`, which needs autosave — disabled on both
+    redesigned forms (`autoSave.js` commented out, commit `52fee22fca`). Not user-reachable on current code; recorded
+    as a latent variant, no ticket. The shared `indexTab` key with AR2018 CrossCutting/Partnerships (P-14) is not a
+    visible defect: those sections pick the tab from `localStorage`, not from the session key.
 - [ ] QA retest on the test environment closes A2-2835..A2-2839.

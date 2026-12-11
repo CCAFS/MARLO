@@ -849,7 +849,8 @@ covered by the pre-approved mode. The push is asked of the owner separately.
 |---|---|
 | Tasks | 7 of 7 closed: T01–T06 PASS (T05 and T06 on attempt 2), T07 REVIEW_SKIPPED |
 | Review rounds | 8 of 9 planned |
-| Test LOC | 482 against ~480 (revised budget) |
-| Commits | `fc9663e0a5`, `dad98c6443`, `e4e88fe608`, `d872607f29`, `109b05d33e`, `d176135bcd`; nothing pushed |
+| Test LOC | 482 against ~480 (revised budget) at execute close. `/akili-test` later added a third render test (`OicrCommunicationsReadOnlyDisplayRenderTest`, +191), so the branch now carries 673 test LOC |
+| Commits | `fc9663e0a5`, `dad98c6443`, `e4e88fe608`, `d872607f29`, `109b05d33e`, `d176135bcd`, then `62ef9d77d0` (test) and `e6946f5f6a` (test-report + T07 close-out) from `/akili-test`; eight in all, pushed to origin (owner-approved, 2026-12-11) |
 | Raised during execution | A2-2840 (a read-only OICR hides the Alliance Alignment tab and the Alliance OICR ID even when an Alliance center contributes), A2-2841 (quantification duplication on save), A2-2842 (Safeguards section name mismatch) |
-| Still open | Push; `/akili-test`; `/akili-validate`; the follow-ups listed in `tasks.md` §8 (A2-2839 sibling tab stores, S-1..S-3); the QA retest on the test environment |
+| Follow-ups (2026-12-11, epic Bugs 2026 / A2-2054) | **A2-2843** S-1 Activities reassigns another project's activity by id (no ownership check) — confirmed live. **A2-2844** S-3 feedback QA comment created by a cross-site GET (no CSRF, `SameSite=Lax`) — confirmed live. S-2 recorded as a weak-auth finding, no ticket. The A2-2839 sibling tab stores (Deliverable, Innovation) and the shared `indexTab` key (P-14) were investigated live and found not user-reachable (session key written only under `canEdit`; the REDIRECT leak needs autosave, disabled on both forms); AR2018 picks the tab from `localStorage`, not the session key — latent variant, no ticket. See `tasks.md` §8 |
+| Still open | `/akili-archive`; the PR to `staging`; the QA retest on the test environment (closes A2-2835..A2-2839) |
