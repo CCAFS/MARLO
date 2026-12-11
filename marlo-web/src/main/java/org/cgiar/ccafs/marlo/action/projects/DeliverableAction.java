@@ -1441,6 +1441,7 @@ public class DeliverableAction extends BaseAction {
       projectID = project.getId();
       project.getProjecInfoPhase(this.getActualPhase());
       Path path = this.getAutoSaveFilePath();
+      Deliverable draftDeliverable = null;
       if (path.toFile().exists() && this.getCurrentUser().isAutoSave() && !this.isHttpPost()) {
 
         BufferedReader reader = null;
@@ -1452,7 +1453,11 @@ public class DeliverableAction extends BaseAction {
 
         AutoSaveReader autoSaveReader = new AutoSaveReader();
 
-        deliverable = (Deliverable) autoSaveReader.readFromJson(jReader);
+        // A draft the reader cannot rebuild comes back null: the saved version is loaded instead of failing the page
+        draftDeliverable = (Deliverable) autoSaveReader.readFromJson(jReader);
+      }
+      if (draftDeliverable != null) {
+        deliverable = draftDeliverable;
 
         // Geographic Scope List AutoSave
         boolean haveRegions = false;
@@ -1512,6 +1517,12 @@ public class DeliverableAction extends BaseAction {
         if (deliverable.getDeliverableInfo(this.getActualPhase()).getNewExpectedYear() == null) {
           deliverable.getDeliverableInfo(this.getActualPhase())
             .setNewExpectedYear(deliverableDb.getDeliverableInfo(this.getActualPhase()).getNewExpectedYear());
+        }
+
+        // The status select is read-only for some deliverables, so the form posts no status and the draft has none
+        if (deliverable.getDeliverableInfo(this.getActualPhase()).getStatus() == null) {
+          deliverable.getDeliverableInfo(this.getActualPhase())
+            .setStatus(deliverableDb.getDeliverableInfo(this.getActualPhase()).getStatus());
         }
 
         if (deliverable.getDeliverableInfo(this.getActualPhase()).getCrpProgramOutcome() != null) {

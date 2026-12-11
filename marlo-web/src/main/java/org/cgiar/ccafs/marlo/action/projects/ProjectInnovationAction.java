@@ -1132,6 +1132,7 @@ public class ProjectInnovationAction extends BaseAction {
       project.getProjecInfoPhase(phase);
 
       Path path = this.getAutoSaveFilePath();
+      ProjectInnovation draftInnovation = null;
       if (path.toFile().exists() && this.getCurrentUser().isAutoSave()) {
 
         // Autosave File in
@@ -1143,7 +1144,16 @@ public class ProjectInnovationAction extends BaseAction {
 
         AutoSaveReader autoSaveReader = new AutoSaveReader();
 
-        innovation = (ProjectInnovation) autoSaveReader.readFromJson(jReader);
+        // A draft the reader cannot rebuild comes back null: the saved version is loaded instead of failing the page
+        draftInnovation = (ProjectInnovation) autoSaveReader.readFromJson(jReader);
+      }
+      if (draftInnovation != null) {
+        innovation = draftInnovation;
+
+        // The form does not post the owning project, so the draft has none: keep the one loaded from the database
+        if (innovation.getProject() == null || innovation.getProject().getId() == null) {
+          innovation.setProject(project);
+        }
 
         // Innovation Geographic Scope List AutoSave
 
