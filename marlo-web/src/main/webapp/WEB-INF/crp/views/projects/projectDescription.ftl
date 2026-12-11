@@ -113,6 +113,9 @@
               [#-- Project Title --]
               <div class="pdn-field[#if !canEditTitle] pdn-field--locked[/#if]">
                 [@customForm.textArea name="project.projectInfo.title" i18nkey="project.title" required=true className="project-title limitWords-30" editable=canEditTitle /]
+                [#if editable && !canEditTitle && !((project.projectInfo.title)?has_content)]
+                  <p class="pdn-fieldError" data-pdn-locked-required>[@s.text name="projectDescription.redesign.lockedRequired" /]</p>
+                [/#if]
               </div>
 
               [#if isCrpProject]
@@ -137,6 +140,10 @@
                       <p class="pdn-locked">[#if liaisonTag?has_content]<span class="pdn-tag">${liaisonTag}</span>[/#if]${liaisonName}</p>
                     [#else]
                       <p class="pdn-empty">[@s.text name="form.values.fieldEmpty" /]</p>
+                      [#-- Required, but locked for this user: say who has to fill it, or the section never turns complete. --]
+                      [#if editable]
+                        <p class="pdn-fieldError" data-pdn-locked-required>[@s.text name="projectDescription.redesign.lockedRequired" /]</p>
+                      [/#if]
                     [/#if]
                   [/#if]
                 </div>
