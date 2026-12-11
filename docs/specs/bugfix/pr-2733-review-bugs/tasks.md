@@ -331,7 +331,7 @@ T03) are the Bug Mode regression tests. T05 and T06 cover what MARLO has no harn
 
 ### BUG-PR2733-REVIEW-001-T07 — Commits
 
-- **Status:** `[~]` in progress 2026-12-11 (5 ticket commits made and checked; the spec-documents commit is pending) · **Size:** S · **Depends on:** T06
+- **Status:** `[x]` done 2026-12-11 (REVIEW_SKIPPED: skip-eligible claim earned; evidence re-run VERIFIED) · **Size:** S · **Depends on:** T06
 - **Module:** marlo-web, docs.
 - **Files touched:** none beyond the commit table below.
 - **Constitutional checks:** Hard rule 9: commits land on `A2-2835-Fix-PR-2733-review-bugs`, never on `main`
@@ -420,11 +420,11 @@ on the test environment.
 
 ## 8. Definition of Done
 
-- [ ] T01–T07 done, with their evidence quoted in `execution.md`.
+- [x] T01–T07 done, with their evidence quoted in `execution.md` (2026-12-11).
 - [ ] Both regression tests observed red on base (assertion failures) and green on the fix.
 - [ ] Gates green: compile, Checkstyle delta 0, hygiene with no `FIX`, cache-bust, parse, `-am` suite.
 - [x] Live checks done locally, with screenshots examined (T06, 2026-12-11).
-- [ ] Six commits approved by the owner. The push is asked for separately.
+- [x] Six commits approved by the owner (2026-12-11, last `d176135bcd`). The push is asked for separately.
 - [ ] Follow-ups raised, after the owner confirms the parent epic:
   - the A2-2839 sibling tab stores, including the shared `indexTab` key (P-14);
   - the security leads S-1..S-3.

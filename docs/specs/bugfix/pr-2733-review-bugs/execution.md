@@ -728,7 +728,7 @@ message is shown to the owner and committed only on approval.
 
 ---
 
-## T07 — Commits — in progress (2026-12-11; 5 of 6 commits made)
+## T07 — Commits — REVIEW_SKIPPED, closed (2026-12-11)
 
 **Owner decisions (2026-12-11):** the five ticket messages were approved together as drafted. The security index
 `docs/specs/audits/security-2026-12-10.md` goes into the spec-documents commit. Two Bugs are raised for the
@@ -784,8 +784,72 @@ addresses (0), personal names (0), home or scratchpad paths, and credential word
 `~/.m2/…` in `design.md` P-13 (no user name). The credential-word hits are agent token counts in this log. Nothing
 to redact.
 
-### Still open in T07
+### Spec-documents commit
 
-- The spec-documents commit (this folder and the security index), proposed to the owner for approval.
-- After it lands: the non-author evidence re-run (a Verifier repeats the commit check over all six commits), then
-  the close-out of this entry and the `tasks.md` status. Those edits travel with the next commit of this spec.
+`d176135bcd` `[SPEC:bugfix/pr-2733-review-bugs] 📝 docs: Add the PR #2733 review-bugs spec and its security audit
+index`, approved by the owner from its full text. `git show --stat`: the six files of this folder and
+`docs/specs/audits/security-2026-12-10.md`, 7 files changed, 2101 insertions(+). No attribution line; `git status
+--short` empty after the commit. That commit holds this entry as it stood before the commit; the close-out below
+was written after it and travels with the next commit of this spec.
+
+### Evidence re-run (non-author)
+
+Verifier (general-purpose, `sonnet`; the Leader made the commits, so the re-run is not inline). It derived each
+commit's expected files from the T07 table in `tasks.md`, not from the Leader's script. Result: **VERIFIED**.
+
+- All six commits list exactly their row's files, and every subject has the prefix.
+- No message has an attribution line (case-insensitive grep: 0 hits on all six).
+- `git branch -a --contains` lists only `A2-2835-Fix-PR-2733-review-bugs` for each commit.
+- `git diff --stat 865ea70385 d176135bcd^`: `9 files changed, 516 insertions(+), 17 deletions(-)`.
+- `git show --stat --format= d176135bcd`: `7 files changed, 2101 insertions(+)`.
+- `git log --oneline 865ea70385..HEAD`: the six commits, in order.
+- `git status --short`: empty.
+- Falsifier, executed: the files of `109b05d33e` against the A2-2838 row → mismatch (`ProjectExpectedStudiesAction.java`
+  against `oicrForm.js`, `projectStudy.ftl`).
+
+### Review intensity
+
+`Review: skip-eligible` claimed in `tasks.md`; earned against the actual evidence (`/akili-execute` Step 2.3):
+
+| # | Condition | Evidence |
+|---|---|---|
+| 1 | Falsifier executed on the post-change state and observed red | Leader script: hashes of A2-2838 and A2-2839 swapped → `FAIL` lines, exit 1. Verifier: the same mismatch from its own comparison |
+| 2 | Verification fully deterministic | `git show --stat`, `git log --format=%B`, `git branch --contains`: pass/fail commands only |
+| 3 | `Consumers` reads none | `Consumers: n/a` (commits have no readers in the codebase) |
+| 4 | No override | none of (a)–(g) applies: no obligation text, contract, stored field, derived report, reversion, rework or security surface is touched; the commits only record changes already reviewed in T01–T06 |
+
+No conformance Reviewer was owed: `REVIEW_SKIPPED`.
+
+**Final status:** closed on attempt 1; 0 review rounds.
+
+**Done when, checked:** six commits exist on the branch (above). The Jira status check ran after the ticket commits
+and its recommendation (no change) was shown to the owner. The check itself transitioned nothing. Afterwards the
+owner asked for the status update: A2-2835..A2-2839 moved In Progress → To Be Reviewed by transition 181
+"Development completed, merge request created" (2026-12-11). Each issue read back as To Be Reviewed. Ready For
+UAT waits for the merge into `dev` (transition 221).
+
+**Decisions made:**
+- The Jira check ran through the Rovo connector, because the `jira-status-check` agent's connector is not
+  authenticated in this session. The recommendation is the same one the agent's rules give at a first commit.
+- The close-out of this entry and the `tasks.md` status are written after `d176135bcd`, so they go into the next
+  commit of this spec (with `/akili-test`'s report), not into a seventh commit of their own.
+
+**Running totals (Step 3, budget `design.md` §17 as revised 2026-12-11):**
+
+| Task closed | Tasks | Test LOC | Review rounds | Within budget? |
+|---|---|---|---|---|
+| T07 | 7 of 7 (T01–T07) | 482 of ~480 (revised; T07 adds none) | 8 of 9 (T07 0, as planned) | yes |
+
+**Continue gate:** every task is `[x]`. `/akili-execute` is complete; the next step is `/akili-test`, which is
+covered by the pre-approved mode. The push is asked of the owner separately.
+
+## 4. Summary
+
+| Item | Result |
+|---|---|
+| Tasks | 7 of 7 closed: T01–T06 PASS (T05 and T06 on attempt 2), T07 REVIEW_SKIPPED |
+| Review rounds | 8 of 9 planned |
+| Test LOC | 482 against ~480 (revised budget) |
+| Commits | `fc9663e0a5`, `dad98c6443`, `e4e88fe608`, `d872607f29`, `109b05d33e`, `d176135bcd`; nothing pushed |
+| Raised during execution | A2-2840 (a read-only OICR hides the Alliance Alignment tab and the Alliance OICR ID even when an Alliance center contributes), A2-2841 (quantification duplication on save), A2-2842 (Safeguards section name mismatch) |
+| Still open | Push; `/akili-test`; `/akili-validate`; the follow-ups listed in `tasks.md` §8 (A2-2839 sibling tab stores, S-1..S-3); the QA retest on the test environment |
