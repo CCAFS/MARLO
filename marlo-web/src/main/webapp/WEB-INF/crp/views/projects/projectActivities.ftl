@@ -4,7 +4,7 @@
 [#assign pageLibs = ["select2"] /]
 [#assign customJS = [
   "${baseUrlCdn}/global/js/fieldsValidation.js",
-  "${baseUrlMedia}/js/projects/projectActivities.js?20261204-1"
+  "${baseUrlMedia}/js/projects/projectActivities.js?20261210"
   ]
 /]
 [#-- The shell of the page (header, note, toolbar, confirm, empty state) reuses the deliverables list redesign
