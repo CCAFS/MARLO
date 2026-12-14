@@ -86,7 +86,7 @@
 
 ### CHG-TIPRM-001-T03 — Remove TIP i18n keys and rename the test sample
 
-- **Status:** pending · **Size:** S · **Depends on:** T01, T02
+- **Status:** [x] done (PASS attempt 1, 2026-12-14) · **Size:** S · **Depends on:** T01, T02
 - **Requirements:** FN-006 (i18n), NF-002
 - **Design:** §2 i18n and tests; D-5; P-12, P-13
 - **Module:** marlo-web

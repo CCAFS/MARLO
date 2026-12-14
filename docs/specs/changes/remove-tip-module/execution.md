@@ -24,9 +24,9 @@
 
 | Measure | Budget | Actual (running) |
 |---|---|---|
-| Tasks | 6 | 2 |
-| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 103 added (99 = parse test) · 1,588 deleted |
-| Review rounds | 7 | 2 |
+| Tasks | 6 | 3 |
+| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 104 added (99 = parse test) · 1,710 deleted |
+| Review rounds | 7 | 3 |
 
 ## Task Execution History
 
@@ -76,3 +76,24 @@ Running totals: tasks 1/6 · LOC added 102 (99 of them the new parse test), dele
 
 Decisions: none.
 Running totals: tasks 2/6 · LOC added 103, deleted 1,588 (T02: +1/−654) · review rounds 2/7. Deleted lines exceeded the ~1,450 estimate; escalated at the continue gate, user accepted 2026-12-14 ("sí, acepta el presupuesto"): design.md §15 amended to ~1,800 deleted.
+
+### CHG-TIPRM-001-T03 — Remove TIP i18n keys and rename the test sample
+
+| Field | Value |
+|---|---|
+| Final status | PASS (attempt 1) |
+| Date | 2026-12-14 |
+| Requirements covered | FN-006 (i18n), NF-002 |
+| Skills / effort | `marlo-verify` · low (mechanical; deviation from the medium default, reason: line deletions only) |
+
+**Attempt 1**
+- Files changed: `marlo-web/src/main/resources/global.properties`, `custom/aiccra3.properties`, `custom/aicrra.properties`, `custom/pabra.properties`, `custom/reap.properties`, `custom/test.properties` (19 TIP lines each + 1–2 doubled blank lines); `marlo-web/src/test/java/org/cgiar/ccafs/marlo/logging/ExceptionEmailTest.java:40` (`tipParameter.tokenValue` → `apiParameter.tokenValue`).
+- Implementer verification: per-file count 19 → 0 ×6; numstat 0 added (global −21, custom −20 each); encoding unchanged; `i18n-check.sh` "no changed i18n lines"; `G` grep 0 outside migrations; full suite `-am` 1709 run / 0 fail / 0 err / 6 skip.
+- Falsifier executed: sample `apiParameter.value` → `credentialsAreMaskedAndOtherParametersKept(org.cgiar.ccafs.marlo.logging.ExceptionEmailTest) <<< FAILURE! java.lang.AssertionError at …ExceptionEmailTest.java:48` (`assertFalse(html.contains("abc"))`); final name green 7/0.
+- Evidence re-run (Leader inline): counts 0 ×6, numstat identical, `G` grep 0, full suite `-am` 1709/0/0/6 → **VERIFIED**.
+- Reviewer (`akili-reviewer`, opus, checklist): **PASS** — exactly the 19 listed keys per file, blank-line removals only the doubled gaps, rename keeps masking coverage (P-12 confirmed at `ExceptionEmail.java:57-58`).
+- runtime events: none
+- spawns: implementer 8 calls, 83,127 tokens, ended complete; reviewer 7 calls, 68,587 tokens, ended complete
+
+Decisions: none.
+Running totals: tasks 3/6 · LOC added 104, deleted 1,710 · review rounds 3/7. Within the amended budget.
