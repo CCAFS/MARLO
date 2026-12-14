@@ -90,3 +90,11 @@
 - **Running totals vs budget:** tasks 2/7 · LOC prod 427 (~580) · test 240 (~280) · docs 0 (~60) · review rounds 3/11. Not exceeded.
 - **Final verification:** green.
 
+### Pre-flight — AC-005 baseline (Leader, 2026-12-14)
+
+- **Instance:** second local instance from this worktree on `http://localhost:8081/marlo-web/` (cargo ports 8081 / 8444 / 8206 / 8010 set **temporarily** in `marlo-web/pom.xml`, marked `git update-index --skip-worktree`; revert and clear the flag before the branch is merged). Gitignored `marlo-dev.properties`: DB `zz_specprev`, own autosave folder, mail host/backup at `127.0.0.1:1`.
+- **DB:** `zz_specprev`, copy of the local AICCRA schema at `V2_6_0_20261130_1534`; table / view / routine / `custom_parameters` counts equal to the source.
+- **Result:** `probes/baseline-save.md` — two runs (AICCRA open; AICCRA then AICCRA_III open). Each save of one changed Specificities value updated exactly one `custom_parameters` row and nothing else (no insert, no soft delete, no `modified_by` / `active_since` change, `auditlog` unchanged). `probes/baseline-names.txt` — 1744 sorted `name="crps[…]"` attributes from the server HTML (872 per block), the T03 reference.
+- **Finding for T03 / T07:** the Global Unit blocks are an accordion (opening one closes the other). "Second block expanded" was run as both blocks opened in sequence. Recorded, no spec change.
+- **Mail:** `was sent after` = 0. Probe files scrubbed for emails, names, home paths and credentials (hard rule 12): no hits.
+

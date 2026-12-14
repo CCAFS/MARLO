@@ -33,9 +33,9 @@
 
 ## 2. Pre-flight Checklist
 
-- [ ] `requirements.md` and `design.md` approved (2026-12-14).
-- [ ] Worktree on `feature/specificity-previews`, rebased on current `origin/staging`.
-- [ ] **Baseline for AC-005, before T03** (kaizen: a before-state baseline precedes the first task that changes it). The Leader, on the throwaway DB copy and the **unchanged** screen:
+- [x] `requirements.md` and `design.md` approved (2026-12-14).
+- [x] Worktree on `feature/specificity-previews`, rebased on current `origin/staging`.
+- [x] **Baseline for AC-005, before T03** (kaizen: a before-state baseline precedes the first task that changes it). The Leader, on the throwaway DB copy and the **unchanged** screen:
   - expand one Global Unit;
   - change one Specificities value and save;
   - dump the `custom_parameters` diff (inserted, updated and soft-deleted rows) to `docs/specs/changes/specificity-previews/probes/baseline-save.md`.
