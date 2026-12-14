@@ -8,6 +8,25 @@
 **Branching:** one feature branch per stage, from `staging`, named `phase-topology-s<n>-<slug>`.
 **Target merge:** `staging` (promoted to `main` per release process).
 
+> **Reconciled against staging on 2026-12-10.** The epic is still Draft and was never approved; no epic task has been
+> executed as such. Status per task:
+>
+> | Task | Status on 2026-12-10 |
+> |---|---|
+> | T00 | Effectively done another way: the direct-jar Checkstyle path documented in `CLAUDE.md` and wrapped by `.claude/skills/marlo-verify/scripts/checkstyle.sh`. `maven-checkstyle-plugin` was not bumped |
+> | T01–T09 | Never started |
+> | T10 | Partly done: `PhaseMySQLDAO.findAll()` returns an empty list instead of `null` (`d8bbf2ac66`). `getActivePhase()` still orders by `MAX(id)`; `BaseAction` ordering and cache invalidation untouched |
+> | T11–T13 | Never started |
+> | T14 | Partly done: the `CrpPhasesAction` `System.out.println` was replaced by an slf4j log (`7e3a95c8d3`). The `String`/`Long` comparison is still there (now line ~111) and the action still has no `validate()` |
+> | T15–T17 | Never started |
+>
+> The two commits tagged `[SPEC:docs/specs/epic/phase-topology]`, `08c87a3ddd` and `ce069d3746` (2026-09-29), removed
+> the AICCRA AF start phase parameter and its AC-006 mention; they are not epic tasks. Stale facts corrected the same
+> day: `DeliverableMetadataByWOS` holds 15 replication ternaries (not 5); the test-file count; the `isEvidenceNew`
+> and `crpPhases.ftl` `yearLimit` line numbers. Sibling spec `enhancement/phase-type-unification` (merged into `dev`,
+> not yet on staging/main) will rewrite `agent-context.md` §1 when it lands. Before any epic task runs, the PMU lead
+> must answer OQ-001..OQ-004 and the constitutional review must happen.
+
 ---
 
 ## 1. Execution Context
@@ -19,6 +38,8 @@
 - `mvn checkstyle:check` cannot run in this checkout (`maven-checkstyle-plugin:2.9.1` is incompatible with Java
   17). Style compliance is verified manually until that is fixed — see T00.
 - The repository has 3 test files, so T05 (parity comparator) is the primary safety net, not unit tests.
+  *(2026-12-10: `find marlo-web/src/test/java -name '*Test*.java' | wc -l` now returns 161. Coverage of the phase and
+  replication code is still thin, so T05 remains the primary safety net.)*
 
 ## 2. Pre-flight Checklist
 
@@ -47,6 +68,9 @@
 - **Done when:** either `mvn checkstyle:check` runs on Java 17, or a documented manual procedure exists and is
   linked from this file.
 - **Verification:** run the gate against one already-compliant file and one deliberately non-compliant file.
+- *(2026-12-10: effectively done another way — the manual procedure exists as the direct-jar Checkstyle invocation in
+  `CLAUDE.md` ("Agent-Lean Verification Commands") and `.claude/skills/marlo-verify/scripts/checkstyle.sh
+  --baseline <files>`. The plugin bump was not done.)*
 
 #### EPIC-PHASE-TOPOLOGY-T01 — Data integrity pre-check (OQ-006, OQ-007, DA-003)
 
@@ -160,7 +184,8 @@
 
 - **Depends on:** T07
 - **Module:** marlo-web
-- **Files touched:** `DeliverableMetadataByWOS` (5 ternaries at 532, 572, 607, 650, 697), `OutcomesAction`,
+- **Files touched:** `DeliverableMetadataByWOS` (15 ternaries; *2026-12-10: was "5 at 532, 572, 607, 650, 697" — now
+  lines 533, 573, 612, 655, 702, 746, 798, 839, 933, 1019, 1105, 1135, 1171, 1222, 1299*), `OutcomesAction`,
   `ProjectListAction`, `DeliverableListAction`, `FundingSourceAction`, `FundingSourceListAction`,
   `ExpectedCRPProgress2019Action`, `OutcomesMilestonesAction`, `ProjectBudgetByPartnersReplicationAction`,
   `ProjectPartnersReplication`
@@ -183,6 +208,8 @@
 - **Done when:** AC-010 passes and `getActivePhase()` no longer depends on `MAX(id)`.
 - **Verification:** two concurrent sessions; save a phase change in one and confirm the other sees it without
   re-login.
+- *(2026-12-10: partly done outside the epic — `findAll` returns an empty list since `d8bbf2ac66`. `getActivePhase`
+  still uses `MAX(id)` with no empty-result guard; the `BaseAction` ordering and OPS-002 cache invalidation remain.)*
 
 #### EPIC-PHASE-TOPOLOGY-T11 — Rewrite the replication ai-context doc
 
@@ -234,6 +261,9 @@
 - **Done when:** AC-004 through AC-009 and AC-011 pass.
 - **Verification:** full walkthrough plus a `phase_replication_edges` diff after a reorder, which must be empty
   (AC-005).
+- *(2026-12-10: partly done outside the epic — the `System.out.println` was replaced by an slf4j log in `7e3a95c8d3`.
+  The always-false `String`/`Long` comparison is now at line ~111 and still present; there is still no `validate()`.
+  The `yearLimit = 2018` gate moved to `crpPhases.ftl` line ~223 in the `72945036ef` redesign.)*
 
 #### EPIC-PHASE-TOPOLOGY-T15 — Edge editing and impact reporting
 
@@ -257,7 +287,8 @@
 - **Tests:** `grep -rn "next_phase" --include="*.java" --include="*.xml" --include="*.ftl"` returns nothing
   outside migrations. This is mandatory: `PhaseMySQLDAO` queries by column name, so a missed reference fails at
   runtime with no compiler error, and `findPreviousPhase` has 6 live callers including one
-  (`BaseAction.isEvidenceNew():7849`) whose call sits outside its try/catch.
+  (`BaseAction.isEvidenceNew()`, *2026-12-10: method now at line ~7516, call at ~7519; was 7849*) whose call sits
+  outside its try/catch.
 - **Done when:** the column is gone and `findPreviousPhase` is reimplemented on `sequence`.
 - **Verification:** exercise all 6 `findPreviousPhase` call paths manually before and after.
 

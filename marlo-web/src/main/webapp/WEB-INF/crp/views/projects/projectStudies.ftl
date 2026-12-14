@@ -1,5 +1,8 @@
 [#ftl]
 [#assign title = "Cluster Evidence" /]
+[#-- A projectID sent more than once reaches the page as text (Struts cannot convert it), and comparing an OICR's
+     project id with text failed with a 500 on studies.do. Use the id of the cluster the action loaded instead. --]
+[#assign projectID = (project.id)!projectID /]
 [#assign currentSectionString = "project-${actionName?replace('/','-')}-${projectID}-phase-${(actualPhase.id)!}" /]
 [#-- The list reuses the deliverables list redesign (A2-2607); oicrList.css only adds what is new here --]
 [#assign customJS = [
@@ -7,7 +10,7 @@
   "${baseUrlCdn}/global/js/fieldsValidation.js"
 ] /]
 [#assign customCSS = [
-  "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
+  "${baseUrlMedia}/css/projects/deliverableList.css?20261207",
   "${baseUrlMedia}/css/projects/oicrList.css?20261204-1"
 ] /]
 [#assign currentSection = "projects" /]

@@ -1,12 +1,18 @@
 # Projects — Tasks
 
 **Spec ID:** DOMAIN-PROJECTS-001
-**Status:** Draft
+**Status:** Living reference — generic change checklist, not a work queue
 **Owner:** IBD Team
-**Last Updated:** 2026-07-29
+**Last Updated:** 2026-12-10
 **Implements design:** docs/specs/domain/projects/design.md
 **Branching:** feature branch from the staging integration branch.
 **Target merge:** staging integration branch, then promoted to production per release process.
+
+> *(2026-12-10: T01–T08 below are a reusable checklist that any future Projects change walks through, not work items
+> owed by this spec. Their unchecked boxes do not mean pending work, and no AKILI command should treat this file as a
+> queue to execute. A concrete Projects change gets its own spec folder whose `tasks.md` instantiates this checklist.
+> T07 was also corrected the same day: `mvn checkstyle:check` cannot run in this checkout, so it now points at the
+> `marlo-verify` skill gates.)*
 
 ## 1. Execution Context
 
@@ -95,7 +101,13 @@
 - **Module:** all changed modules
 - **Files touched:** None
 - **Constitutional checks:** Checkstyle and targeted tests are run or explicitly documented as not run.
-- **Tests:** `mvn checkstyle:check` and targeted Maven tests/builds as appropriate.
+- **Tests:** load the `marlo-verify` skill and run its gates: clean compile via
+  `.claude/skills/marlo-verify/scripts/clean-compile.sh`; Checkstyle via
+  `.claude/skills/marlo-verify/scripts/checkstyle.sh --baseline <changed .java files>` (only the delta against HEAD is
+  the change's); `cache-bust-check.sh` when CSS/JS change; `java-hygiene-check.sh` and `i18n-check.sh` when Java or
+  `.properties` change; targeted tests with `mvn -q -o -pl marlo-web -am test` only when the change authored tests.
+  Do not use `mvn checkstyle:check`: maven-checkstyle-plugin 2.9.1 against checkstyle 8.18 throws `NoSuchMethodError`
+  in this checkout. *(2026-12-10: replaced the former `mvn checkstyle:check` instruction.)*
 - **Done when:** Verification results are recorded in the PR/task notes.
 - **Verification:** Command output reviewed locally or in CI.
 

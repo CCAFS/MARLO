@@ -44,6 +44,11 @@ Provide a fast decision guide to trace save failures across interceptor stacks, 
 2. Focusing on validator first when interceptor denied access earlier.
 3. Treating all stacks as equivalent; each module has different edit gate interceptor.
 4. Applying JSON assumptions to `.do` actions that use standard form submit flow.
+5. Reading a "Can't compare values" page failure as a template bug when an ID parameter arrived twice. Struts cannot
+   convert `projectID=1&projectID=1` (or `projectID=1&projectID=`) into the action's numeric ID: `conversionError` adds
+   a field error, `workflow` returns INPUT, and the template receives the ID as a String. The action itself still
+   loads the right record, because `prepare()` reads the first value of the parameter. `projectStudies.ftl` guards
+   against it by taking the id from the loaded project; other pages still fail on a repeated ID.
 
 ## Source References
 - `marlo-web/src/main/resources/struts.xml`

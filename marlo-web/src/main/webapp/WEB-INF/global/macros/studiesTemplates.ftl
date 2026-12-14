@@ -1495,7 +1495,9 @@
     <input type="hidden" name="${customName}.id" value="${(element.id)!}" />
     <span class="ocf-link__index indexTag">${index + 1}</span>
     <div class="ocf-link__field">
-      [@customForm.input name="${customName}.link" placeholder="global.webSiteLink.placeholder" showTitle=false i18nkey="study.redesign.comms.links.item" className="" editable=editable /]
+      [#-- The value comes from the row itself: read-only drops blank rows, so the index no longer points at this row in
+           the list the name would read --]
+      [@customForm.input name="${customName}.link" value="${(element.link)!}" placeholder="global.webSiteLink.placeholder" showTitle=false i18nkey="study.redesign.comms.links.item" className="" editable=editable /]
       <span class="ocf-trimmed" data-ocf-trimmed hidden>[@s.text name="study.redesign.trimmed" /]</span>
     </div>
     [#if editable]<button type="button" class="removeElement removeLink ocf-trash" aria-label="[@s.text name="study.redesign.remove" /]"></button>[/#if]
@@ -1509,7 +1511,8 @@
     <input type="hidden" name="${customName}.id" value="${(element.id)!}" />
     <span class="ocf-link__index indexTag">${index + 1}</span>
     [#list [["name", "study.redesign.comms.pubs.name"], ["position", "study.redesign.comms.pubs.position"], ["affiliation", "study.redesign.comms.pubs.affiliation"]] as field]
-      <div class="ocf-pub__field">[@customForm.input name="${customName}.${field[0]}" showTitle=false i18nkey=field[1] placeholder=field[1] className="" editable=editable required=false /]</div>
+      [#-- Value from the row itself, as in oicrLink --]
+      <div class="ocf-pub__field">[@customForm.input name="${customName}.${field[0]}" value="${(element[field[0]])!}" showTitle=false i18nkey=field[1] placeholder=field[1] className="" editable=editable required=false /]</div>
     [/#list]
     [#if editable]<button type="button" class="removeElement removePublication ocf-trash" aria-label="[@s.text name="study.redesign.remove" /]"></button>[/#if]
   </div>

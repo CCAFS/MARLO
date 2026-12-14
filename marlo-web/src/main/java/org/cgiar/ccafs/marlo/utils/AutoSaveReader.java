@@ -16,6 +16,7 @@
 
 package org.cgiar.ccafs.marlo.utils;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
@@ -25,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.gson.ExclusionStrategy;
+import com.google.gson.FieldAttributes;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -39,6 +42,25 @@ import org.slf4j.LoggerFactory;
 public class AutoSaveReader {
 
   public static Logger LOG = LoggerFactory.getLogger(AutoSaveReader.class);
+
+  /**
+   * A draft is the form serialized as text, so it never carries a file. Gson would still build a reflective adapter for
+   * java.io.File (ProjectCommunication.file, reachable from every Project and Deliverable draft), which Java 17 refuses
+   * unless java.io is opened to the application: readFromJson then returned null and the form loading the draft failed
+   * with a 500.
+   */
+  private static final ExclusionStrategy SKIP_FILES = new ExclusionStrategy() {
+
+    @Override
+    public boolean shouldSkipClass(Class<?> type) {
+      return File.class.isAssignableFrom(type);
+    }
+
+    @Override
+    public boolean shouldSkipField(FieldAttributes field) {
+      return false;
+    }
+  };
 
   public AutoSaveReader() {
   }
@@ -151,7 +173,7 @@ public class AutoSaveReader {
   private HashMap<String, Object> getListJsonParent(String keyParent, JsonObject jobj) {
     HashMap<String, Object> jsonNew = new HashMap<>();
     Gson gson = new Gson();
-    int index = 0;
+    int index = -1;
     LinkedTreeMap<String, Object> result = gson.fromJson(jobj, LinkedTreeMap.class);
 
     for (Map.Entry<String, Object> entry : result.entrySet()) {
@@ -162,13 +184,21 @@ public class AutoSaveReader {
       String keyName = key.split("\\[")[0].substring(0);
       if (keyName.equals(keyParent)) {
         indexStr = indexStr.substring(0, indexStr.length() - 1);
-
+        // The elementsListComponent macro (forms.ftl) also posts an empty "keyParent[]" marker with every list. It is
+        // no row: parsing its empty index threw and the form that loads the draft failed with a 500
+        if (indexStr.isEmpty()) {
+          continue;
+        }
         int tempIndex = Integer.parseInt(indexStr);
         if (tempIndex > index) {
           index = tempIndex;
         }
       }
 
+    }
+    if (index < 0) {
+      // No row: leave the list out of the draft instead of reading it as one empty row
+      return jsonNew;
     }
     List<HashMap<String, Object>> list = new ArrayList<HashMap<String, Object>>();
     for (int i = 0; i <= index; i++) {
@@ -267,7 +297,7 @@ public class AutoSaveReader {
       .registerTypeAdapter(Number.class, new IntegerTypeAdapter())
       .registerTypeAdapter(BigDecimal.class, new BigDecimalTypeAdapter())
       .registerTypeAdapter(Date.class, new DateTypeAdapter()).registerTypeAdapter(String.class, new StringTypeAdapter())
-      .create();
+      .setExclusionStrategies(SKIP_FILES).create();
     if (jobj != null) {
       HashMap<String, Object> jsonNew = this.convertJSONFormat(gson.toJson(jobj));
 

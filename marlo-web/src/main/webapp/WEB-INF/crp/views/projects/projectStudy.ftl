@@ -8,7 +8,7 @@
   "${baseUrlCdn}/crp/js/feedback/feedbackAutoImplementation.js?20260929",
   [#-- A2-2743: the shared form redesign script (save bar state) and what the OICR form adds --]
   "${baseUrlMedia}/js/projects/deliverables/deliverableFormRedesign.js?20261130",
-  "${baseUrlMedia}/js/projects/oicrForm.js?20261130-7"
+  "${baseUrlMedia}/js/projects/oicrForm.js?20261210"
   ]
 /]
 [#assign customCSS = [

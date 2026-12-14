@@ -3,7 +3,7 @@
 **Spec ID:** DOMAIN-FEEDBACK-001
 **Status:** Draft
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-09-03
+**Last Updated:** 2026-12-10
 **Implements design:** docs/specs/domain/feedback/design.md
 **Branching:** feature branch from `staging`, named `feedback-module-hardening` (or `<TICKET-ID>-<Description>` once ticketed)
 **Target merge:** `staging` (then promoted to `main` per release process)
@@ -11,6 +11,13 @@
 > Completed tasks are removed from this list once shipped; git history holds them. T02 is a decision gate:
 > **T12–T17 and T20 must not start until the open questions in `requirements.md` §8 are answered.** T03–T09 are
 > behaviour-preserving and can proceed in parallel with that gate.
+>
+> **Reconciled against `staging` on 2026-12-10.** T05 shipped in `d66a98cf94` (2026-09-04) and was removed from
+> the list; T03 and T09 were narrowed to what remains. **Shipped outside the task list:** `71795b3440`
+> (A2-2439, 2026-09-29) URL-encodes the field name in `getNumberOfComments()` of `feedbackAutoImplementation.js`
+> — the `getCommentStatus.do` comment-counter request — because list-bracket names such as
+> `milestones[2].achievedValue` were rejected by Tomcat with a 400; the five instrumented views bumped the
+> cache-buster to `?20260929` with it.
 
 ---
 
@@ -53,16 +60,29 @@
 
 ### DOMAIN-FEEDBACK-001-T03 — Bind DAO query parameters (NF-003, NF-004)
 
+**Partly shipped.** `b576db30da` (2026-08-25) bound the parameters of the grant-matching queries in
+`FeedbackRolesPermissionMySQLDAO` (`existsByRoleIdsAndPermissionName` and the two acronym/role-id lookups), so the
+four capability gates no longer concatenate. What remains, re-checked on `staging` 2026-12-10:
+
 - **Module:** marlo-data
 - **Files touched:**
-  - `data/dao/mysql/FeedbackQACommentableFieldsMySQLDAO.java` — `findBySectionName`, `findAllByGlobalUnit`
-  - `data/dao/mysql/FeedbackRolesPermissionMySQLDAO.java` — `existsByRoleIdsAndPermissionName`,
-    `findObjectsByRoleIdsAndPermissionName` (fix the missing `frp` alias or delete the unused method)
+  - `data/dao/mysql/FeedbackQACommentableFieldsMySQLDAO.java` — `findAllByGlobalUnit` (~:77, numeric concat →
+    bind); `findBySectionName` (~:86-87, `String` concat, no caller outside its manager → delete it with its
+    manager methods)
+  - `data/dao/mysql/FeedbackRolesPermissionMySQLDAO.java` — `findObjectsByRoleIdsAndPermissionName` (~:110,
+    already bound, no caller outside its manager → delete); `getFeedbackRolesPermissionByGlobalUnitID` (~:171,
+    numeric concat → bind)
+  - `data/dao/mysql/FeedbackQACommentMySQLDAO.java` — `findAllByPhase` (~:77),
+    `getFeedbackQACommentsByParentId` (~:88), `getFeedbackQACommentsByPhaseAndParentId` (~:99), all numeric
+    concat → bind
 - **Constitutional checks:** no downgrade of behaviour; layered pattern untouched; Checkstyle.
-- **Acceptance:** no feedback DAO concatenates a caller-supplied value into HQL or SQL; the four capability
-  gates return identical results to the baseline.
-- **Verification:** capability matrix from the Testing Plan re-run and diffed against the pre-change run;
-  `getAnsweredCommentByPhaseToStudy` / `getCommentStatusByPhaseToStudy` still return the same rows.
+- **Acceptance:** no feedback DAO concatenates a value into HQL or SQL; each converted query returns identical
+  rows to the baseline.
+- **Verification:** admin screens and comment threads on all five instrumented sections render the same rows
+  before and after; capability matrix spot-checked (the gates themselves are not touched).
+- **Note (2026-12-10):** `getAnsweredCommentByPhaseToStudy` (~:109) and `getCommentStatusByPhaseToStudy`
+  (~:142) in `FeedbackQACommentableFieldsMySQLDAO` also concatenate the numeric phase id into native SQL; neither
+  has a caller outside its manager. Convert or delete them in the same pass.
 - **Note (2026-08-26):** two of the four methods in scope turned out to be unreachable, which changes the
   approach from convert to delete. `findBySectionName` has no callers — `CommentableFieldsBySectionNameAndParents`
   filters in memory — so its `String` concatenation is not a reachable injection. `findObjectsByRoleIdsAndPermissionName`
@@ -71,22 +91,12 @@
   contract of this DAO was corrected on 2026-08-26; five methods in the comment/reply/status DAOs still return
   `null` and are listed in `agent-context.md` defect 5.
 
-### DOMAIN-FEEDBACK-001-T05 — Remove the dead `*Old()` capability methods (FN-031)
+### DOMAIN-FEEDBACK-001-T09 — Add administrator help text to both screens (FN-013) — permissions screen only
 
-- **Depends on:** T03
-- **Module:** marlo-web
-- **Files touched:** `action/BaseAction.java` — delete `canManageFeedbackOld`, `canApproveCommentsOld`,
-  `canLeaveCommentsOld`, `canTrackCommentsOld`
-- **Constitutional checks:** confirm zero references in Java, FTL, and JS before deleting; Checkstyle;
-  `BaseAction.java` stays under the 3500-line cap.
-- **Acceptance:** `grep -rn "canManageFeedbackOld\|canApproveCommentsOld\|canLeaveCommentsOld\|canTrackCommentsOld" marlo-web/src marlo-data/src` returns nothing.
-- **Verification:** full compile; capability matrix unchanged.
-
-### DOMAIN-FEEDBACK-001-T09 — Add administrator help text to both screens (FN-013)
-
-**Partly shipped.** Feedback Fields Management is done: `help=` / `[@customForm.helpLabel]` on all five
-controls, the `feedbackManagement.*.help` keys, and the Section Name dropdown now reading `<label> (<slug>)`
-off the `feedbackManagement.section.<slug>` keys (FN-002). What remains is the permissions screen.
+**Partly shipped** (`ac060277a9`, 2026-09-03). Feedback Fields Management is done: `help=` /
+`[@customForm.helpLabel]` on all five controls, the `feedbackManagement.*.help` keys, and the Section Name
+dropdown now reading `<label> (<slug>)` off the `feedbackManagement.section.<slug>` keys (FN-002). What remains is
+the permissions screen: `feedbackRolesPermissionsManagement.ftl` had no help text on `staging` on 2026-12-10.
 
 - **Module:** marlo-web
 - **Files touched:**
@@ -207,6 +217,8 @@ off the `feedbackManagement.section.<slug>` keys (FN-002). What remains is the p
   `webapp/WEB-INF/global/macros/studiesTemplates.ftl`)
 - **Verification:** open a study with a `PL`/`PC` user and confirm no tracking icon is offered on their own
   comment, matching the deliverable and innovation sections.
+- **Note (2026-12-10):** the markers are in place on `staging` (8 capability references in
+  `studiesTemplates.ftl`), but no manual spot-check has been recorded. The task stays open until one is.
 
 ### DOMAIN-FEEDBACK-001-T19 — Update the ai-context companions
 
@@ -227,7 +239,7 @@ off the `feedbackManagement.section.<slug>` keys (FN-002). What remains is the p
 T02 ── decision gate ──┬─ T12 ─ T13 ─── T15   (also needs OQ-004)
                        ├─ T17                 (OQ-005)
                        └─ T20                 (OQ-007)
-T03 ─── T05
+T03
 T18
 T09
 T23   (code done, UI spot-check pending)
@@ -245,8 +257,8 @@ T12 is partly shipped: the delete semantics are closed; FN-010 and the per-row u
 
 - New validators (T13): one test per rule, valid and invalid, including the uniqueness rules.
 - `ProjectSectionsEnum.getValue` null path in the comment-link and tracking-email builders.
-- DAO parameter binding (T03): assert the four capability queries return identical results to the
-  string-concatenated versions for a fixed fixture.
+- DAO parameter binding (T03): assert each converted query returns identical results to its
+  string-concatenated version for a fixed fixture.
 
 ### Integration
 
@@ -256,7 +268,7 @@ T12 is partly shipped: the delete semantics are closed; FN-010 and the per-row u
 - `recentlyCreatedFRP` session flag: after a save that creates rows, the next render badges exactly those rows
   and the session attribute is cleared.
 
-### Capability matrix (the core regression suite — run before and after T03, T05, T15)
+### Capability matrix (the core regression suite — run before and after T03, T15)
 
 For each of `PMU`, `FPL`, `FPM`, `RPL`, `RPM`, `PL`, `PC`, `SuperAdmin` × each cluster type
 (`Country`, `Regional`, `Theme`, `Management`, and a project with no cluster type) × each of the four gates,

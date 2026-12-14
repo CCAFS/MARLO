@@ -12,6 +12,9 @@ var cacPool = [];
 var cacNewCount = 0;
 var cacUndo = null;
 var cacToastTimer = null;
+// Highest index already handed out, or held by a removed card that Undo can still put back. Indices only grow, so a
+// restored card never shares projectActivities[N] with one added after it; the server accepts gaps in the indices.
+var cacIndexFloor = -1;
 
 function initActivities() {
   var $root = $('[data-cac]');
@@ -858,14 +861,15 @@ function expandAll() {
 }
 
 function nextActivityIndex() {
-  var max = -1;
+  var max = cacIndexFloor;
   $('[data-cac] [data-cac-activity] .index').each(function() {
     var value = parseInt($(this).text(), 10);
     if(!isNaN(value) && value > max) {
       max = value;
     }
   });
-  return max + 1;
+  cacIndexFloor = max + 1;
+  return cacIndexFloor;
 }
 
 function addActivity() {
@@ -955,6 +959,11 @@ function removeActivity() {
   var $list = $card.parent();
   $card.find('[data-cac-confirm]').prop('hidden', true);
   $card.find('[data-cac-remove]').attr('aria-expanded', false);
+  // Its index stays reserved: Undo can bring the card back after another activity was added
+  var removedIndex = parseInt($card.find('.index').first().text(), 10);
+  if(!isNaN(removedIndex) && removedIndex > cacIndexFloor) {
+    cacIndexFloor = removedIndex;
+  }
   // Detached, the card keeps its controls and data, so the undo puts it back as it was
   $card.detach();
   cacUndo = function() {

@@ -4,13 +4,13 @@
 [#assign pageLibs = ["select2"] /]
 [#assign customJS = [
   "${baseUrlCdn}/global/js/fieldsValidation.js",
-  "${baseUrlMedia}/js/projects/projectActivities.js?20261204-1"
+  "${baseUrlMedia}/js/projects/projectActivities.js?20261210"
   ]
 /]
 [#-- The shell of the page (header, note, toolbar, confirm, empty state) reuses the deliverables list redesign
      (A2-2607); projectActivities.css only adds what is new here --]
 [#assign customCSS = [
-  "${baseUrlMedia}/css/projects/deliverableList.css?20261019-4",
+  "${baseUrlMedia}/css/projects/deliverableList.css?20261207",
   "${baseUrlMedia}/css/projects/projectActivities.css?20261204-1"
   ]
 /]

@@ -124,7 +124,7 @@ No new specificity, and no entry in either `APConstants.java`. The placeholder i
 rows, which is already instance-scoped because each instance has its own database. This is why the fix needs no
 FSRP-specific branch in the code.
 
-The pre-existing `crp_bi_module_active` flag (`APConstants.java:161`, seeded by
+The pre-existing `crp_bi_module_active` flag (`APConstants.java:146`, seeded by
 `V2_6_0_20200713_1626__InsertBIModulePermissions.sql`) is currently `false` on FSRP. It is an operational input to
 this spec, not something the spec changes.
 

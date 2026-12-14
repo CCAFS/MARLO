@@ -105,7 +105,8 @@
 
 - **Depends on:** T03
 - **Change:** none; verification only.
-- **Acceptance:** AC-005. With `crp_bi_module_active=false`, requesting `/bi/{crp}/bi` renders the placeholder.
+- **Acceptance:** AC-005 (reworded 2026-12-10). With `crp_bi_module_active=false`, on a Global Unit with no
+  `bi_reports` rows (AICCRA_III locally), requesting `/bi/{crp}/bi` returns HTTP 200 with the placeholder.
 - **Verification:** set the flag false locally, log out and back in (session-cached — `BaseAction.java:6581`), confirm
   the menu item is gone, then hit the URL directly.
 

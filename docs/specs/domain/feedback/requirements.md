@@ -4,7 +4,7 @@
 **Status:** Draft
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-09-03
+**Last Updated:** 2026-12-10
 **Related PRD sections:** docs/prd.md — quality assurance / review workflows
 **Related UX/UI Design sections:** docs/ux-ui/design.md — project section layout, component inventory
 **Related TRD sections:** docs/trd/trd.md §3 (data model), §5 (save pipeline), §security model
@@ -144,8 +144,10 @@ another.
   zero mis-tenanted or orphan rows, and old-vs-new predicate divergence is zero for both global units. The fix
   is therefore provably non-observable on this data. **Applied 2026-08-25 in commit `b576db30da`**, together with
   NF-003 and NF-004 for the same file.
-- **DOMAIN-FEEDBACK-001-FN-031 (GAP)** — The `*Old()` gate variants (`canManageFeedbackOld`, `canApproveCommentsOld`,
+- **DOMAIN-FEEDBACK-001-FN-031 (shipped)** — The `*Old()` gate variants (`canManageFeedbackOld`, `canApproveCommentsOld`,
   `canLeaveCommentsOld`, `canTrackCommentsOld`) are unreachable pre-database implementations and MUST be removed.
+  **Shipped 2026-09-04 in commit `d66a98cf94`** (−205 lines in `BaseAction`); no reference to any of the four names
+  remains on `staging` (re-checked 2026-12-10).
 
 ### 3.4 Runtime commenting workflow
 
@@ -312,7 +314,7 @@ another.
 | 4. Specificities via `parameters` + `custom_parameters`, constants in both `APConstants.java` | **Honored.** All six keys are present in `marlo-data` and `marlo-web` `APConstants.java` with values equal to `parameters.key`. |
 | 5. Schema changes as Flyway migrations with the mandated naming | **Honored.** All ~40 feedback migrations follow `V<major>_<minor>_<patch>_<YYYYMMDD>_<HHMM>__<Description>.sql`. |
 | 6. GPL header on new Java files | **Honored** in existing files; mandatory for any file added under this spec. |
-| 7. Code style / Checkstyle gate | **Honored.** No feedback file exceeds the 3500-line cap (`feedbackAutoImplementation.js` is JS, ~1780 lines). |
+| 7. Code style / Checkstyle gate | **Deviation, pre-existing.** `BaseAction.java` (~9383 lines on 2026-12-10), which holds the four feedback capability gates, exceeds the 3500-line cap; not introduced by this spec, and FN-031 shrank it by 205 lines. The feedback-specific Java classes are within the cap (`feedbackAutoImplementation.js` is JS, ~1780 lines). |
 | 8. English only in code; i18n for user-facing strings | **Deviation, pre-existing.** `feedbackAutoImplementation.js` hardcodes English UI prompts. Recorded as NF-010. |
 | 9. Branching from `staging` | **Honored** for any work derived from this spec. |
 | 10. Java 17 run scripts | **Honored.** `scripts/run-marlo-java17.sh`. |
@@ -339,6 +341,14 @@ another.
    original intent.
 
 ## 9. Decision Log
+
+- 2026-12-10 — Reconcile the spec with `staging` and keep it active as a living domain spec (no archive). FN-031
+  is marked shipped (`d66a98cf94`) and T05 is removed from `tasks.md` per its own convention. The rule-7 row of
+  §7 is corrected from "Honored" to a pre-existing deviation: the earlier claim that no feedback file exceeds the
+  3500-line cap overlooked `BaseAction.java` (~9383 lines), which holds the capability gates. T03 is narrowed to
+  the concatenations still present after `b576db30da`, and T09 to the permissions screen. `71795b3440`
+  (A2-2439, comment-counter field name URL-encoded) is recorded in `tasks.md` as shipped outside the task list:
+  it touched the module but implemented no requirement here. Open questions and the remaining tasks are unchanged.
 
 - 2026-09-03 — Delete `ProjectSectionsEnum.DELIVERABLESLIST("deliverablesList")` rather than label it in the
   dropdown. It is an unreferenced duplicate of `DELIVERABLES("deliverableList")`: no Struts route, no
