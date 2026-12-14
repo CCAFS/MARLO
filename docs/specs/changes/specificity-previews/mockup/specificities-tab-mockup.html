@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MARLO Parameters – Specificities mockup</title>
+<style>
+  body{margin:0;font-family:var(--font-sans,system-ui,-apple-system,Segoe UI,Roboto,sans-serif);background:var(--background,#fff);color:var(--foreground,#171717)}
+  .note{font-size:13px;color:var(--muted-foreground,#6b7280);margin:0 0 10px}
+  /* ---- fixed MARLO-like palette, scoped to the mock ---- */
+  .mk{--m-blue:#2a6ebb;--m-blue-d:#1f4f86;--m-bg:#f4f6f9;--m-line:#dde3ea;--m-text:#2b2f36;--m-mute:#6b7480;--m-green:#2e9d5b;--m-red:#c0453a;
+      background:var(--m-bg);color:var(--m-text);border-radius:var(--radius,8px);padding:16px;font-size:13px;position:relative}
+  .mk h4{margin:0 0 12px;font-size:16px;color:var(--m-blue-d)}
+  .gu{background:#fff;border:1px solid var(--m-line);border-radius:6px;overflow:visible}
+  .gu-head{background:var(--m-blue);color:#fff;padding:9px 14px;font-weight:600;border-radius:6px 6px 0 0;display:flex;justify-content:space-between}
+  .tabs{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--m-line)}
+  .tabs span{padding:7px 14px;border:1px solid transparent;border-bottom:none;border-radius:5px 5px 0 0;color:var(--m-blue);cursor:default}
+  .tabs span.on{background:#fff;border-color:var(--m-line);color:var(--m-text);font-weight:600;margin-bottom:-1px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--m-line)}
+  .toolbar input{flex:1 1 220px;padding:7px 10px;border:1px solid var(--m-line);border-radius:5px;font:inherit}
+  .fchip{padding:4px 10px;border-radius:999px;border:1px solid var(--m-line);background:#fff;cursor:pointer;font-size:12px;color:var(--m-mute);user-select:none}
+  .fchip.on{background:var(--m-blue);border-color:var(--m-blue);color:#fff}
+  .grp{border-bottom:1px solid var(--m-line)}
+  .grp>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:600;background:#fafbfc;display:flex;gap:8px;align-items:center}
+  .grp>summary::-webkit-details-marker{display:none}
+  .grp>summary .car{transition:transform .15s;display:inline-block;color:var(--m-mute)}
+  .grp[open]>summary .car{transform:rotate(90deg)}
+  .grp>summary .cnt{font-weight:400;color:var(--m-mute);font-size:12px}
+  .row{display:grid;grid-template-columns:1fr 140px;gap:12px;padding:10px 14px 10px 32px;border-top:1px solid #eef1f4;align-items:center}
+  .row.hide{display:none}
+  .k{font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-weight:600;font-size:12.5px}
+  .d{color:var(--m-mute);margin-top:3px;line-height:1.4}
+  .chips{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
+  .t{font-size:11px;padding:1px 7px;border-radius:4px;font-weight:600}
+  .t.screen{background:#e6f0fb;color:#1f5fa8}.t.valid{background:#fdf1de;color:#9a5b00}.t.email{background:#efe7fb;color:#6a3fb0}
+  .t.login{background:#fde6e4;color:#a2342a}.t.report{background:#e3f4ea;color:#23774a}
+  .eye{margin-left:6px;border:1px solid var(--m-line);background:#fff;border-radius:4px;padding:1px 7px;font-size:11.5px;color:var(--m-blue);cursor:pointer}
+  .eye:hover{background:var(--m-blue);color:#fff;border-color:var(--m-blue)}
+  .yn{display:flex;gap:4px;justify-content:center}
+  .yn label{padding:4px 12px;border:1px solid var(--m-line);border-radius:4px;cursor:pointer;background:#fff;color:var(--m-mute)}
+  .yn input{display:none}
+  .yn input.y:checked+label{background:var(--m-green);border-color:var(--m-green);color:#fff}
+  .yn input.n:checked+label{background:var(--m-red);border-color:var(--m-red);color:#fff}
+  /* ---- preview panel ---- */
+  .pv{display:none;margin:4px 14px 12px 32px;border:1px solid var(--m-blue);border-radius:6px;background:#fff;padding:12px;box-shadow:0 4px 14px rgba(31,79,134,.12)}
+  .pv.open{display:block}
+  .pv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .pv-h b{color:var(--m-blue-d)}
+  .pv-h button{border:none;background:none;font-size:16px;cursor:pointer;color:var(--m-mute)}
+  .ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ba .lbl{font-size:11px;font-weight:700;letter-spacing:.04em;margin-bottom:5px}
+  .ba .off .lbl{color:var(--m-red)}.ba .on .lbl{color:var(--m-green)}
+  .shot{border:1px solid var(--m-line);border-radius:5px;background:#fbfcfd;padding:8px;min-height:150px;font-size:11px}
+  .where{margin-top:8px;font-size:12px;color:var(--m-mute)}
+  .where a{color:var(--m-blue)}
+  /* wireframe bits */
+  .wf-top{height:14px;background:#2a6ebb;border-radius:3px;margin-bottom:6px}
+  .wf-flex{display:flex;gap:6px}
+  .wf-menu{width:38%;display:flex;flex-direction:column;gap:3px}
+  .wf-menu div{background:#e9edf2;border-radius:3px;padding:3px 5px;color:#5b6470}
+  .wf-main{flex:1;display:flex;flex-direction:column;gap:4px}
+  .bar{height:9px;background:#e9edf2;border-radius:3px}
+  .hl{outline:2px dashed #2e9d5b;outline-offset:1px;background:#d8f1e2!important;color:#1d6b40!important;font-weight:700}
+  .gone{outline:2px dashed #c0453a;outline-offset:1px;background:repeating-linear-gradient(45deg,#fbe9e7,#fbe9e7 5px,#fff 5px,#fff 10px)!important;color:#a2342a!important}
+  .map{height:54px;border-radius:3px;background:linear-gradient(135deg,#cfe3f5,#b7d6c4);display:flex;align-items:center;justify-content:center;color:#3a5a72;font-weight:600}
+  .field{display:flex;align-items:center;gap:5px;margin-top:3px}
+  .field .bx{flex:1;height:12px;border:1px solid #cfd6de;border-radius:3px;background:#fff}
+  .footer-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted-foreground,#6b7280)}
+</style>
+</head>
+<body>
+<p class="note">Interactive mockup — try the search box, the effect filters, the group toggles and the <b>👁 Preview</b> buttons.</p>
+
+<div class="mk">
+  <h4>MARLO Parameters</h4>
+  <div class="gu">
+    <div class="gu-head"><span>AICCRA — Global Unit</span><span>▾</span></div>
+    <div class="tabs"><span>Settings</span><span class="on">Specificities</span><span>Roles</span></div>
+
+    <div class="toolbar">
+      <input id="q" placeholder="Search by key or description…">
+      <span class="fchip on" data-f="all">All</span>
+      <span class="fchip" data-f="screen">Screen</span>
+      <span class="fchip" data-f="valid">Validation</span>
+      <span class="fchip" data-f="email">Email</span>
+      <span class="fchip" data-f="login">Login</span>
+      <span class="fchip" data-f="report">Report</span>
+      <span class="fchip" data-f="onlyon">Only enabled</span>
+    </div>
+
+    <!-- Innovations -->
+    <details class="grp" open><summary><span class="car">▶</span>Innovations <span class="cnt">(5 of 5 shown)</span></summary>
+      <div class="row" data-t="screen" data-on="1">
+        <div><span class="k">innovation_section_active</span><button class="eye" data-pv="pv-inno">👁 Preview</button>
+          <div class="d">Enables the Innovations section inside a project and its block on the home dashboard.</div>
+          <div class="chips"><span class="t screen">Screen</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="a1" id="a1y" checked><label for="a1y">Yes</label><input class="n" type="radio" name="a1" id="a1n"><label for="a1n">No</label></div>
+      </div>
+      <div class="pv" id="pv-inno">
+        <div class="pv-h"><b>What changes — innovation_section_active</b><button data-close>×</button></div>
+        <div class="ba">
+          <div class="off"><div class="lbl">● OFF</div><div class="shot"><div class="wf-top"></div><div class="wf-flex">
+            <div class="wf-menu"><div>Description</div><div>Partners</div><div>Locations</div><div>Deliverables</div><div class="gone">Innovations (hidden)</div><div>Budget</div></div>
+            <div class="wf-main"><div class="bar" style="width:70%"></div><div class="bar"></div><div class="bar" style="width:85%"></div><div class="bar" style="width:60%"></div></div></div></div></div>
+          <div class="on"><div class="lbl">● ON</div><div class="shot"><div class="wf-top"></div><div class="wf-flex">
+            <div class="wf-menu"><div>Description</div><div>Partners</div><div>Locations</div><div>Deliverables</div><div class="hl">Innovations</div><div>Budget</div></div>
+            <div class="wf-main"><div class="bar" style="width:70%"></div><div class="bar"></div><div class="bar" style="width:85%"></div><div class="bar" style="width:60%"></div></div></div></div></div>
+        </div>
+        <div class="where">Appears in: <a href="#">Project → side menu</a> · <a href="#">Home dashboard</a></div>
+      </div>
+
+      <div class="row" data-t="screen valid" data-on="1">
+        <div><span class="k">innovation_value_chains_active</span><button class="eye" data-pv="pv-vc">👁 Preview</button>
+          <div class="d">Ask an innovation for its value chain(s) in General Information, and validate them.</div>
+          <div class="chips"><span class="t screen">Screen</span><span class="t valid">Validation</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="a2" id="a2y" checked><label for="a2y">Yes</label><input class="n" type="radio" name="a2" id="a2n"><label for="a2n">No</label></div>
+      </div>
+      <div class="pv" id="pv-vc">
+        <div class="pv-h"><b>What changes — innovation_value_chains_active</b><button data-close>×</button></div>
+        <div class="ba">
+          <div class="off"><div class="lbl">● OFF</div><div class="shot"><b>General Information</b>
+            <div class="field">Title <span class="bx"></span></div><div class="field">Stage <span class="bx"></span></div>
+            <div class="field gone" style="padding:2px 4px">Value chain(s) — not asked</div><div class="field">Geographic scope <span class="bx"></span></div></div></div>
+          <div class="on"><div class="lbl">● ON</div><div class="shot"><b>General Information</b>
+            <div class="field">Title <span class="bx"></span></div><div class="field">Stage <span class="bx"></span></div>
+            <div class="field hl" style="padding:2px 4px">Value chain(s) * <span class="bx"></span></div><div class="field">Geographic scope <span class="bx"></span></div>
+            <div style="margin-top:6px;color:#9a5b00">⚠ Save is blocked as incomplete if empty</div></div></div>
+        </div>
+        <div class="where">Appears in: <a href="#">Innovation → General Information</a></div>
+      </div>
+
+      <div class="row" data-t="screen" data-on="0">
+        <div><span class="k">innovation_alliance_alignment_active</span><button class="eye">👁 Preview</button>
+          <div class="d">Show the Alliance Alignment tab of the innovation form when an Alliance center is selected.</div>
+          <div class="chips"><span class="t screen">Screen</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="a3" id="a3y"><label for="a3y">Yes</label><input class="n" type="radio" name="a3" id="a3n" checked><label for="a3n">No</label></div>
+      </div>
+      <div class="row" data-t="screen valid" data-on="0">
+        <div><span class="k">innovation_co_developing_institutions_active</span><button class="eye">👁 Preview</button>
+          <div class="d">Ask a bundled innovation for its co-developing institutions and their institutional level.</div>
+          <div class="chips"><span class="t screen">Screen</span><span class="t valid">Validation</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="a4" id="a4y"><label for="a4y">Yes</label><input class="n" type="radio" name="a4" id="a4n" checked><label for="a4n">No</label></div>
+      </div>
+      <div class="row" data-t="report" data-on="1">
+        <div><span class="k">generate_pentaho_innovations_report_active</span>
+          <div class="d">Produces the innovation PDF with MARLO's built-in report engine (Pentaho) instead of the external service.</div>
+          <div class="chips"><span class="t report">Report</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="a5" id="a5y" checked><label for="a5y">Yes</label><input class="n" type="radio" name="a5" id="a5n"><label for="a5n">No</label></div>
+      </div>
+    </details>
+
+    <!-- Home dashboard -->
+    <details class="grp" open><summary><span class="car">▶</span>Home dashboard <span class="cnt">(2 of 2 shown)</span></summary>
+      <div class="row" data-t="screen" data-on="0">
+        <div><span class="k">homepage_hide_section_map</span><button class="eye" data-pv="pv-map">👁 Preview</button>
+          <div class="d">Hides the banner and map block on the home dashboard. <b>Inverted: on = hidden.</b></div>
+          <div class="chips"><span class="t screen">Screen</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="b1" id="b1y"><label for="b1y">Yes</label><input class="n" type="radio" name="b1" id="b1n" checked><label for="b1n">No</label></div>
+      </div>
+      <div class="pv" id="pv-map">
+        <div class="pv-h"><b>What changes — homepage_hide_section_map</b><button data-close>×</button></div>
+        <div class="ba">
+          <div class="off"><div class="lbl" style="color:#2e9d5b">● OFF (map visible)</div><div class="shot"><div class="wf-top"></div>
+            <div class="map hl">Banner + map</div><div class="bar" style="margin-top:6px"></div><div class="bar" style="width:70%;margin-top:4px"></div></div></div>
+          <div class="on"><div class="lbl" style="color:#c0453a">● ON (map hidden)</div><div class="shot"><div class="wf-top"></div>
+            <div class="map gone">Banner + map — hidden</div><div class="bar" style="margin-top:6px"></div><div class="bar" style="width:70%;margin-top:4px"></div></div></div>
+        </div>
+        <div class="where">Appears in: <a href="#">Home dashboard</a></div>
+      </div>
+      <div class="row" data-t="screen" data-on="1">
+        <div><span class="k">homepage_timeline_active</span><button class="eye">👁 Preview</button>
+          <div class="d">Shows the phase timeline block on the home dashboard. Its content is maintained on the Timeline screen.</div>
+          <div class="chips"><span class="t screen">Screen</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="b2" id="b2y" checked><label for="b2y">Yes</label><input class="n" type="radio" name="b2" id="b2n"><label for="b2n">No</label></div>
+      </div>
+    </details>
+
+    <!-- Login -->
+    <details class="grp" open><summary><span class="car">▶</span>Login &amp; authentication <span class="cnt">(3 of 3 shown)</span></summary>
+      <div class="row" data-t="login" data-on="1">
+        <div><span class="k">cognito_auth_active</span>
+          <div class="d">Signs CGIAR users in through Amazon Cognito instead of the CGIAR directory (LDAP).</div>
+          <div class="chips"><span class="t login">Login</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="c1" id="c1y" checked><label for="c1y">Yes</label><input class="n" type="radio" name="c1" id="c1n"><label for="c1n">No</label></div>
+      </div>
+      <div class="row" data-t="login screen" data-on="1">
+        <div><span class="k">system_otp_login_active</span><button class="eye">👁 Preview</button>
+          <div class="d">Lets users of this Global Unit sign in on the login page with a one-time code sent to their email.</div>
+          <div class="chips"><span class="t login">Login</span><span class="t screen">Screen</span><span class="t email">Email</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="c2" id="c2y" checked><label for="c2y">Yes</label><input class="n" type="radio" name="c2" id="c2n"><label for="c2n">No</label></div>
+      </div>
+      <div class="row" data-t="login" data-on="1">
+        <div><span class="k">system_password_login_active</span>
+          <div class="d">Lets users of this Global Unit sign in with a password on the login page.</div>
+          <div class="chips"><span class="t login">Login</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="c3" id="c3y" checked><label for="c3y">Yes</label><input class="n" type="radio" name="c3" id="c3n"><label for="c3n">No</label></div>
+      </div>
+    </details>
+
+    <!-- Emails -->
+    <details class="grp"><summary><span class="car">▶</span>Emails &amp; notifications <span class="cnt">(3 of 3 shown)</span></summary>
+      <div class="row" data-t="email" data-on="1">
+        <div><span class="k">crp_enable_email_notification</span>
+          <div class="d">Master switch for the emails MARLO sends about work in the system.</div>
+          <div class="chips"><span class="t email">Email</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="d1" id="d1y" checked><label for="d1y">Yes</label><input class="n" type="radio" name="d1" id="d1n"><label for="d1n">No</label></div>
+      </div>
+      <div class="row" data-t="email" data-on="0">
+        <div><span class="k">crp_email_support_team</span>
+          <div class="d">Redirects every outgoing email to the support team and ignores the normal recipients.</div>
+          <div class="chips"><span class="t email">Email</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="d2" id="d2y"><label for="d2y">Yes</label><input class="n" type="radio" name="d2" id="d2n" checked><label for="d2n">No</label></div>
+      </div>
+      <div class="row" data-t="email" data-on="0">
+        <div><span class="k">notify_deliverable_status_change</span>
+          <div class="d">Sends a notification when a deliverable's status changes.</div>
+          <div class="chips"><span class="t email">Email</span></div></div>
+        <div class="yn"><input class="y" type="radio" name="d3" id="d3y"><label for="d3y">Yes</label><input class="n" type="radio" name="d3" id="d3n" checked><label for="d3n">No</label></div>
+      </div>
+    </details>
+
+    <details class="grp"><summary><span class="car">▶</span>Projects <span class="cnt">(24)</span></summary></details>
+    <details class="grp"><summary><span class="car">▶</span>Deliverables <span class="cnt">(14)</span></summary></details>
+    <details class="grp"><summary><span class="car">▶</span>Funding sources <span class="cnt">(7)</span></summary></details>
+    <details class="grp"><summary><span class="car">▶</span>Feedback &amp; QA <span class="cnt">(6)</span></summary></details>
+    <details class="grp" style="border-bottom:none"><summary><span class="car">▶</span>Reports &amp; summaries <span class="cnt">(9)</span></summary></details>
+  </div>
+</div>
+
+<div class="footer-legend">
+  <span><span style="outline:2px dashed #2e9d5b;padding:0 4px;background:#d8f1e2">green dashed</span> = what appears when ON</span>
+  <span><span style="outline:2px dashed #c0453a;padding:0 4px;background:#fbe9e7">red hatched</span> = what disappears when OFF</span>
+  <span>👁 shown only when a preview exists; backend-only flags (Login, Email) rely on their chips</span>
+</div>
+
+<script>
+  const rows=[...document.querySelectorAll('.row')];
+  let filt='all';
+  function apply(){
+    const q=document.getElementById('q').value.toLowerCase();
+    rows.forEach(r=>{
+      const txt=r.textContent.toLowerCase();
+      const on=r.querySelector('input.y').checked;
+      const ok=(!q||txt.includes(q))&&(filt==='all'||(filt==='onlyon'?on:r.dataset.t.split(' ').includes(filt)));
+      r.classList.toggle('hide',!ok);
+      const pv=r.nextElementSibling; if(pv&&pv.classList.contains('pv')&&!ok)pv.classList.remove('open');
+    });
+    document.querySelectorAll('.grp').forEach(g=>{
+      const rs=g.querySelectorAll('.row'); if(!rs.length)return;
+      const vis=[...rs].filter(r=>!r.classList.contains('hide')).length;
+      g.querySelector('.cnt').textContent=`(${vis} of ${rs.length} shown)`;
+    });
+  }
+  document.getElementById('q').addEventListener('input',apply);
+  document.querySelectorAll('.fchip').forEach(c=>c.addEventListener('click',()=>{
+    document.querySelectorAll('.fchip').forEach(x=>x.classList.remove('on'));c.classList.add('on');filt=c.dataset.f;apply();}));
+  document.querySelectorAll('.yn input').forEach(i=>i.addEventListener('change',apply));
+  document.querySelectorAll('.eye').forEach(b=>b.addEventListener('click',()=>{
+    const id=b.dataset.pv; if(!id){b.textContent='👁 (no mock in this demo)';return;}
+    document.getElementById(id).classList.toggle('open');}));
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.pv').classList.remove('open')));
+  document.getElementById('pv-inno').classList.add('open');
+</script>
+</body>
+</html>

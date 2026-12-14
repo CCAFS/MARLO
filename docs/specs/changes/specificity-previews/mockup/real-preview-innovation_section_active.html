@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Specificity preview with real screenshots</title>
+<style>
+  body{margin:0;font-family:var(--font-sans,system-ui,-apple-system,Segoe UI,Roboto,sans-serif);background:var(--background,#fff);color:var(--foreground,#171717)}
+  .mk{--m-blue:#2a6ebb;--m-blue-d:#1f4f86;--m-bg:#f4f6f9;--m-line:#dde3ea;--m-text:#2b2f36;--m-mute:#6b7480;--m-green:#2e9d5b;--m-red:#c0453a;
+      background:var(--m-bg);color:var(--m-text);border-radius:var(--radius,8px);padding:16px;font-size:13px}
+  .gu{background:#fff;border:1px solid var(--m-line);border-radius:6px}
+  .gu-head{background:var(--m-blue);color:#fff;padding:9px 14px;font-weight:600;border-radius:6px 6px 0 0}
+  .grp-t{padding:10px 14px;font-weight:600;background:#fafbfc;border-bottom:1px solid var(--m-line)}
+  .row{padding:10px 14px 10px 32px;border-bottom:1px solid #eef1f4}
+  .top{display:grid;grid-template-columns:1fr 140px;gap:12px;align-items:start}
+  .k{font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-weight:600;font-size:12.5px}
+  .d{color:var(--m-mute);margin-top:3px;line-height:1.4}
+  .t{display:inline-block;margin-top:5px;font-size:11px;padding:1px 7px;border-radius:4px;font-weight:600;background:#e6f0fb;color:#1f5fa8}
+  .yn{display:flex;gap:4px;justify-content:center}
+  .yn span{padding:4px 12px;border:1px solid var(--m-line);border-radius:4px;background:#fff;color:var(--m-mute)}
+  .yn .y{background:var(--m-green);border-color:var(--m-green);color:#fff}
+  details{margin-top:8px}
+  summary{display:inline-block;cursor:pointer;border:1px solid var(--m-line);background:#fff;border-radius:4px;padding:2px 9px;font-size:12px;color:var(--m-blue);list-style:none}
+  summary::-webkit-details-marker{display:none}
+  details[open] summary{background:var(--m-blue);color:#fff;border-color:var(--m-blue)}
+  .pv{margin-top:10px;border:1px solid var(--m-blue);border-radius:6px;background:#fff;padding:14px;box-shadow:0 4px 14px rgba(31,79,134,.12)}
+  .pv h5{margin:0 0 10px;font-size:13px;color:var(--m-blue-d)}
+  .ba{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+  .ba figure{margin:0}
+  .ba figcaption{font-size:11px;font-weight:700;letter-spacing:.04em;margin-bottom:6px}
+  .off figcaption{color:var(--m-red)} .on figcaption{color:var(--m-green)}
+  .ba img{width:240px;border:1px solid var(--m-line);border-radius:6px;display:block}
+  .side{flex:1 1 200px;font-size:12.5px;line-height:1.5;color:var(--m-text)}
+  .side ul{margin:4px 0 0;padding-left:18px}
+  .src{margin-top:10px;font-size:11.5px;color:var(--m-mute)}
+</style>
+</head>
+<body>
+<div class="mk">
+  <div class="gu">
+    <div class="gu-head">AICCRA — Global Unit · Specificities</div>
+    <div class="grp-t">▾ Innovations</div>
+
+    <div class="row">
+      <div class="top">
+        <div>
+          <span class="k">innovation_section_active</span>
+          <div class="d">Enables the Innovations section inside a project and its block on the home dashboard.</div>
+          <span class="t">Screen</span>
+          <details open>
+            <summary>👁 Preview</summary>
+            <div class="pv">
+              <h5>What changes — project side menu (Reporting phase)</h5>
+              <div class="ba">
+                <figure class="off"><figcaption>● OFF</figcaption><img src="innovation_section_active-off.png" alt="Project menu without Innovations"></figure>
+                <figure class="on"><figcaption>● ON</figcaption><img src="innovation_section_active-on.png" alt="Project menu with Innovations highlighted"></figure>
+                <div class="side">
+                  <b>When ON</b>
+                  <ul>
+                    <li><b>Innovations</b> appears under <i>Outputs</i>, right after Deliverables</li>
+                    <li>Only during Reporting or UpKeep, and only for research clusters</li>
+                    <li>The Innovations block also appears on the home dashboard</li>
+                  </ul>
+                  <div class="src">Appears in: Project → side menu · Home dashboard</div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="yn"><span class="y">Yes</span><span>No</span></div>
+      </div>
+    </div>
+
+    <div class="row" style="border-bottom:none">
+      <div class="top">
+        <div>
+          <span class="k">innovation_value_chains_active</span>
+          <div class="d">Ask an innovation for its value chain(s) in General Information, and validate them.</div>
+          <span class="t">Screen</span>
+          <details><summary>👁 Preview</summary><div class="pv"><h5>(no screenshot taken for this one yet)</h5></div></details>
+        </div>
+        <div class="yn"><span class="y">Yes</span><span>No</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
