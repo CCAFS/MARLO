@@ -1458,3 +1458,78 @@ must convert. Nothing in the NF-003 rule stops a new one, hence NF-006 / T16 (re
   one second between the two schemas in one run; it is a fixture artefact (M2 never writes `global_units`).
 - **Not changed:** the earlier entries above (T13 attempt 1, `validation-report.md` A9) quote the former `BINARY`
   wording as history. `tasks.md`, `design.md` and `requirements.md` do not mention `BINARY`.
+
+## Addendum E — staging sync and T11b (2026-12-14)
+
+- **Run:** `/akili-execute`, approved by the owner 2026-12-14 (goal: bring the branch up to date with today's
+  `staging`, finish T11b, leave it verified for `/akili-test` and `/akili-validate`). Leader `opus`; Implementers
+  `sonnet` (akili-implementer); Reviewers `opus` (akili-reviewer, read-only). Worktree `MARLO-ptu-prod`; no push, no
+  app started, no migration run, no email provoked.
+
+### E1 — Merge of `origin/staging` `03def97401` (267 commits) — commit `33710909c1`
+
+- Merge-base `062e8b43a3`; branch side `6279e41648`. 9 files conflicted (diff3). Policy as in Addenda C/D: staging
+  wins for markup and deliberate behaviour; the phase-type renames (design §5) are re-applied on top.
+
+| File | Resolution |
+|---|---|
+| `configuration/marlo-checkstyle-suppressions.xml` (add/add) | One file, both sides: `PhaseNameLiteral` for `rest/` and `src/test`, staging's `LoggingSystemOut` for two tests |
+| `configuration/marlo-checkstyle.xml` | One `SuppressionFilter`; `RemovedPhaseTypeMethod`, `PhaseNameLiteral`, T11a filter, `LoggingPrintStackTrace`, `LoggingSystemOut` all kept |
+| `ProjectSubmissionAction.java` | Staging's email flow (summary link in both cycles, `summaryPdf()`); its one phase test `isPlanningActive()` → `isPlanningPhase() \|\| isProgressPhase()`. Staging removed the `!isPlanningActive()` guard (old line 304) |
+| `projectActivities.ftl`, `projectLocations.ftl`, `projectStudies.ftl`, `projectStudy.ftl`, `studiesTemplates.ftl` | Staging wins in every hunk; renames re-applied. Branch side had 0 non-rename lines |
+| `projectContributionsCrpList.ftl` | Staging's whole rewrite (LF; the branch copy was CRLF) plus renames |
+
+- **Sweep of staging's new code** (Java main/test, FTL, JS): 35 old-name lines new from staging, all converted —
+  `reportingActive` → `reportingPhase` in the five project FTL and `studiesTemplates.ftl`;
+  `(action.isPlanningActive())!false` → `(planningPhase || progressPhase)!false` (`projectContributionsCrpList.ftl:54`);
+  `action.isPOWB()` / `isAWPBActive()` → `action.isPlanningPhase()` (`studiesTemplates.ftl`, 7 lines); test doubles
+  `ProjectSubmissionEmailTest:280` and `ProjectSubmissionPdfStepTest:186` now override `isPlanningPhase()` /
+  `isProgressPhase()`. No new Java `getName()` literal comparison, no new FTL phase-name comparison, no new call to
+  an old method. Left for T11b: the 28 W11 lines.
+- **Not converted (out of scope, listed):** `ProjectExpectedStudyInfoManagerImpl:173-175` (new in staging) replicates
+  by `APConstants.PLANNING/REPORTING.equals(phase.getDescription())`, the pattern of A-D1; managers are out of
+  scope (requirements §9). Six staging FTL lines read `actualPhase.name` for display only.
+- **Gates (Implementer):** clean compile exit 0, 6 / 2434 / 1077 / 175 test sources; suite `-am` 1764 run, 0 fail,
+  0 error, 6 skipped (`PhantomJsRenderingTest`); Checkstyle 8.18 tree-wide 0 for `RemovedPhaseTypeMethod`,
+  `PhaseNameLiteral`, `LoggingPrintStackTrace`, `LoggingSystemOut` (probe fired all four); delta on the 9 Java files
+  differing from both parents: merged 32 vs HEAD 33 vs staging 32; FTL parse-only OK on the 6 FTL (negative control
+  red); M1 and M2 byte-identical to `6279e41648`.
+- **Reviewer:** PASS (full, every conflict hunk against both parents). Advisories: the suppressions header wrongly
+  said `files` must match the whole path (fixed in T11b); add activities, contributions list, locations and the
+  study list/form to the render smoke; the two staging test doubles could later set the phase instead of overriding.
+- **Migration order:** staging adds `V2_6_0_20261120_1306` … `V2_6_0_20261130_1534` (six), all later than M1
+  (`20261028_1817`) and M2 (`20261029_0834`); none touches `phases`. Flyway `setOutOfOrder(true)`
+  (`MarloFlywayConfiguration:95`) applies M1/M2 afterwards, as proven on DEV (Addendum C).
+
+### E2 — T11b: remove the aliases and the suppression filter — PASS (attempt 1) — commit `824aa70bed`
+
+- **Files:** `BaseAction.java` (six aliases deleted, LF kept); `marlo-checkstyle.xml` (filter deleted);
+  `marlo-checkstyle-suppressions.xml` (header sentence only); `BaseActionPhaseTypeCharacterizationTest` (alias test
+  and its helper removed); 28 FTL lines: `deliverableInfo` 3, `deliverableList` 9, `projectDeliverable` 2,
+  `deliverableMacros` 5, `innovationTemplates` 1 + local `isProgressActive` → `isProgressPhase` (definition 121, six
+  readers, all inside `innovationGeneral`), `projectInnovation.ftl:113` assign renamed (no readers). No macro
+  parameter carries an old name on this tree. W11 counted 29; its own breakdown sums to 28, which is what changed.
+- **Gates (Implementer):** compile exit 0 (2434 / 1077 / 175); suite 1763 / 0 / 0 / 6 skipped (one alias test fewer);
+  Checkstyle tree-wide 0 for the four rule ids; delta 0 (9 → 9); FTL parse OK on 6 files.
+- **Greps:** `CHECKSTYLE.OFF` in Java → 0; old-name whole-word grep over FTL/Java/JS/XML/SQL → only §A3 (the rule's
+  own regex, `struts-json.xml:79`, `javascript-constants.ftl:30-31` left-hand JS names, JS readers of the globals,
+  `isProgressActive.do` in `global.js`, the `V2_6_0_20260930_0948` migration comment).
+- **Falsifier:** scratch probe `this.isReportingActive(); // CHECKSTYLE.OFF: RegexpSinglelineJava - deprecated alias
+  until T11b` → `Probe.java:6: Removed phase type method: … [RemovedPhaseTypeMethod]`; with HEAD's config (filter
+  present) the same line was silent. `phase.getName().equals("AR")` → `[PhaseNameLiteral]`.
+- **Reviewer:** PASS (full). Advisory: the `projectInnovation.ftl:113` assign is unused (as before) — later cleanup.
+- **Evidence re-run (non-author, Leader, after both commits' tree):** classes wiped, `mvn -o -pl marlo-data,marlo-web
+  -am test` exit 0; compiled 2434 / 1077 / 175; surefire XML 1763 run, 0 failures, 0 errors, 6 skipped. **VERIFIED.**
+- **Out of scope, left:** `actualPhase.upkeep` direct reads (`deliverableList.ftl:32`, `projectDeliverable.ftl:32`);
+  `PhaseNameSiteTruthTableTest` row `ProjectSubmissionAction:304` (expression removed by staging; the row still
+  passes as a standalone table); A-D1 managers.
+- **spawns:** implementer ×2, reviewer ×2, all ended complete.
+
+### Screens whose rendering or behaviour changed in this run (for the browser-test phase)
+
+- Project Activities, Project Locations, Project Contributions to outcomes list, Project Studies/OICR list and
+  study form (`studiesTemplates`): staging's redesign plus renamed phase tests; equivalent truth values.
+- Deliverable list, deliverable form (general info, dissemination tabs, participants section / INT-2), innovation
+  form: T11b renames; equivalent truth values.
+- Project submission (email text / summary link): staging's flow with the planning test renamed. Do not provoke the
+  email on a local instance without asking (it sends real mail).

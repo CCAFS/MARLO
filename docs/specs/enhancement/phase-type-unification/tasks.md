@@ -3,7 +3,7 @@
 **Spec ID:** ENH-PHASE-TYPE-UNIFICATION-001
 **Status:** Draft
 **Owner:** IBD Team — Kenji Tanaka
-**Last Updated:** 2026-10-29
+**Last Updated:** 2026-12-14
 **Implements design:** docs/specs/enhancement/phase-type-unification/design.md (Judgment Day: `judgment.md`, escalated, then FJ-1..FJ-3 fixed and not re-judged)
 **Branching:** `phase-type-unification`, from `staging` (`575a1c7aff`); no upstream set; first push `git push -u origin phase-type-unification`.
 **Target merge:** staging.
@@ -345,7 +345,7 @@ Task prefix below: `T` = `ENH-PHASE-TYPE-UNIFICATION-001-T`.
 - **Skills:** `marlo-verify`, `marlo-commit`.
 
 ### T11b — Remove the aliases and the suppression filter
-- **Status:** pending · **Size:** S · **Depends on:** A2-2607 and A2-2613 merged to `staging` · **Module:** marlo-web + `configuration/`
+- **Status:** [x] done (2026-12-14, PASS attempt 1, after the staging sync `33710909c1`; `execution.md` Addendum E) · **Size:** S · **Depends on:** A2-2607 and A2-2613 merged to `staging` · **Module:** marlo-web + `configuration/`
 - **Requirements:** FN-005, NF-003 (closes the T11a exception).
 - **Design refs:** DD-9.
 - **Files touched:** the redesign's FTL (`reportingActive`, `action.isProgressActive()` and any other old name moved to the new names); `BaseAction.java` (delete the six aliases); `configuration/marlo-checkstyle.xml` (delete the `SuppressWithNearbyCommentFilter` module); the alias test (remove).
