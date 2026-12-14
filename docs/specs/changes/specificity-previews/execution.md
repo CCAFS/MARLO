@@ -98,3 +98,40 @@
 - **Finding for T03 / T07:** the Global Unit blocks are an accordion (opening one closes the other). "Second block expanded" was run as both blocks opened in sequence. Recorded, no spec change.
 - **Mail:** `was sent after` = 0. Probe files scrubbed for emails, names, home paths and credentials (hard rule 12): no hits.
 
+### CHG-SPECPREV-001-T03 — FTL: grouped Specificities tab, chips, preview markup
+
+- **Final status:** PASS · **Date:** 2026-12-14 · **Implementer attempts:** 1
+- **Requirements covered:** FN-001, FN-002 (count markup, initially expanded), FN-003, FN-004, FN-006 (markup only — no images until T06), FN-008, DA-002, UI-001, UI-002, UI-003, UI-004 (hook)
+- **Skills assigned:** `impeccable-bridge`, `marlo-verify` (task defaults) · **Effort:** high (Leader raised from the medium default: form-binding risk)
+
+#### Attempt 1
+
+- **Files changed:** `marlo-web/src/main/webapp/WEB-INF/global/views/superadmin/marloParameters.ftl` (+109/−1); `marlo-web/src/main/resources/global.properties` (+9); `marlo-web/src/test/java/org/cgiar/ccafs/marlo/action/superadmin/MarloParametersTemplateParseTest.java` (new, 126 lines, 4 tests). No CSS/JS changed → cache params unchanged (bump owed when T04/T05 land).
+- **Implementer verification:** clean compile exit 0; Checkstyle delta 0 on the new test; `Tests run: 17, Failures: 0, Errors: 0` (13 + 4); `i18n-check.sh` no FIX; hygiene ok; Settings/Roles: only removed line re-emitted with an `[#if hasPreview]` insert; offline harness rendered Settings and Roles panes byte-identical HEAD vs new for both blocks.
+- **Parse-test falsifier red (Implementer, verbatim):** `theParametersScreenParses ... java.lang.AssertionError: marloParameters.ftl does not parse, so the screen cannot load: Syntax error in template "/WEB-INF/global/views/superadmin/marloParameters.ftl" in line 174, column 11: Encountered "[/#list]", but at this place only this can be closed: "#if".` Restored → green. Extra test `everyRowKeepsTheIndexOfTheFullParameterList` red with `index=row_index`: `AssertionError: parameterMacro must keep index=crpParameter_index, the form field names derive from it: [@parameterMacro ... index=row_index crpIndex=index/]`.
+- **Evidence re-run (Leader, live, non-author):**
+  - `mvn -q -o -pl marlo-web -am test -Dtest='MarloParametersTemplateParseTest,SpecificityMetadataTest'` → exit 0, `Tests run: 17, Failures: 0, Errors: 0, Skipped: 0`; `i18n-check.sh` → no FIX; `checkstyle.sh --baseline` → delta 0.
+  - 8081 instance repackaged and restarted with T03 (only the instance whose cwd is this worktree; 8080 untouched). Full server HTML of `/superadmin/marloParameters.do`, both Global Unit blocks present: **1744** `name="crps[…]"` attributes; sorted list **identical** to `probes/baseline-names.txt` (1744 lines each). 4 `spec-group` sections (Innovations + Other per block), 0 preview buttons (no images yet).
+  - **Name-list falsifier (live red, observed in T03):** line 142 `index=crpParameter_index` → `index=areaCode_index`, repackaged + restarted → sorted list vs baseline: `diff` exit 1, **2720** differing lines (first: `< crps[0].parameters[0].id` missing). Reverted, redeployed the real T03.
+  - **VERIFIED.**
+- **Reviewer verdict:** `STATUS: PASS` (opus, full, lens checklist) — no new control carries a `name` (DA-002); every row in exactly one group, Other last, empty groups suppressed; `aria-expanded` / `aria-controls` ids exist and are unique across blocks; stored key for lookups/URLs, display key only for label and alt `{0}` (FN-008); all new strings keyed; the two extra keys fill UI-001's "all filter-bar text keyed" and add no behaviour; inline `display:none` matches existing file practice and §5.3.
+- **ADVISORY (recorded, not gating):**
+  - RELIABILITY: `updateParametersIndexes()` (`marloParameters.js:172-178`) renumbers rows by DOM order; with grouped tables that would remap values to the wrong parameters. No caller today. A guard comment fits T04.
+  - READABILITY: the `:` after "Appears in" is hardcoded (`marloParameters.ftl:254`).
+  - RESILIENCE: the view calls `Optional.isPresent()` / `get()` directly; works under BeansWrapper (live render confirmed).
+  - RISK: FN-006 is markup-only until T06 images land; keep AC-004 open until T05 + T06.
+- **Decisions made:** the live name-list check and its falsifier were run by the Leader (the Implementer was barred from restarting Tomcat); Implementer added i18n keys `marloParameters.filter.search` and `marloParameters.preview.appearsIn` (Reviewer: within UI-001); alt text `{0}` = display key.
+- **Design route evidence (Implementer):** `design-routing.md` → *Environment classification* row 3 ("`docs/ux-ui/design.md` defines tokens or components … | ENV-2"); Operate from `docs/ux-ui/design.md:315` (`superadmin/marloParameters.ftl | Operate`). Engine ready (0.1.18), skill `user-installed (4.11.0)`; `context` launcher call failed `spawnSync … EAGAIN` (not retried); finish review and MWG not run.
+- **runtime events:** none
+- **spawns:** Implementer 50 calls, 222,900 tokens, ended complete; Reviewer 15 calls, 73,824 tokens, ended complete
+- **Running totals vs budget:** tasks 3/7 · LOC prod 545 (~580) · **test 366 (~280) — EXCEEDED by 86 (+31 %)** · docs 0 (~60) · review rounds 4/11.
+- **Final verification:** green.
+
+## Budget tripwire: after CHG-SPECPREV-001-T03 (2026-12-14)
+
+- **Delta:** test LOC 366 against a budget of ~280 (+86, +31 %). Production LOC 545 against ~580 (94 % used) with T04 (JS), T05 (CSS) and T06 (JSON content for every key + images) still ahead, so production will also overrun.
+- **Cause:** the test suite runs ~3× its own production code per falsifier-backed case — exactly the pattern in kaizen KZ-changes--partner-request-routing-specificity-1 (budget test LOC per gate-map case, ~25–30 each). The design budgeted ~280 for ~19 cases plus the parse test; T01 alone needed 220. T03 added a parse test with an extra index-pinning test (126 lines). Production: T01's value class (234) is larger than estimated; T06's JSON for ~87 keys is not yet counted.
+- **Status:** run stopped for the user. Not auto-approved. No mandate widens pre-approval: an owner brief that says "never stop" or "treat every gate as approved" pre-approves routine gates only. The exceptions in `/akili-propose` Step 1 *Approval Mode* (HALT, Pivot, budget tripwire, `FATAL_FAIL`, `PRODUCT_BUG`, destructive actions) still stop, and the stop message quotes this sentence.
+
+- **Resolution (Kenji Tanaka, 2026-12-14):** option 1 — budget enlarged, scope unchanged. `design.md` §17 amended (execute-time spec edit; no requirement meaning changed): production ~900, test ~450, docs ~60, review rounds 11. Carried as a named conformance check into the T04 Reviewer brief.
+

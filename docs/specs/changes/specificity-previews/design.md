@@ -251,6 +251,16 @@ the shared search function), and `consumer` (DOM hooks `.parameter-search`, `.pa
 | Docs LOC | ~60 | agent-context section |
 | Review rounds | 11 | ~1.5 per task; 2 for T4 (JS filter) and T7 (save parity) |
 
+**Revised 2026-12-14 after T03 (budget tripwire, approved by Kenji Tanaka).** Test LOC reached 366 (+31 %) and production 545 of ~580 with T04–T06 still ahead. Cause: estimation, not scope — falsifier-backed cases ran ~25–30 LOC each as KZ-changes--partner-request-routing-specificity-1 predicts, but the original ~10-case count missed T01's 11 cases and T03's parse + index-pinning tests; the Java value class came in at ~400 LOC against ~120. Scope unchanged.
+
+| Measure | Revised estimate | Basis |
+|---|---|---|
+| Tasks | 7 | unchanged |
+| Production LOC | ~900 | Java ~400 (actual), FTL ~110 (actual), JS ~130, CSS ~90, JSON ~100 (one entry per key), properties ~70 |
+| Test LOC | ~450 | 366 actual after T03 + T06 content-gate additions |
+| Docs LOC | ~60 | unchanged |
+| Review rounds | 11 | unchanged (4 used after T03) |
+
 ## 18. Open Risks
 
 | Risk | Note |

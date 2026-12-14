@@ -83,6 +83,72 @@
         <div class="tab-content">
           [#list parametersTypes as type]
             <div role="tabpanel" class="tab-pane ${type?is_first?string('active','')}" id="type-${type_index}-${element.id}">
+              [#if type.id == 2]
+                [#--
+                  CHG-SPECPREV-001: the Specificities tab shows one sortable table per area group instead of one flat table.
+                  Presentation only. Every row still goes through parameterMacro with index=crpParameter_index, the row's
+                  position in the Global Unit's FULL parameter list, so each row keeps submitting the same
+                  crps[i].parameters[j] names as the flat table did. Never replace that index with a per-group counter.
+                  Groups are found by the STORED key (element.parameter.key), never by the displayed system_ label.
+                --]
+                [#local areaByIndex = []]
+                [#list element.parameters as crpParameter]
+                  [#local rowMeta = action.specificityMetadata.find((crpParameter.parameter.key)!"")]
+                  [#local areaByIndex = areaByIndex + [rowMeta.isPresent()?then(rowMeta.get().area, "other")]]
+                [/#list]
+                <div class="spec-filters">
+                  <div class="parameter-search-wrap">
+                    <input type="text" class="form-control parameter-search" placeholder="[@s.text name="marloParameters.filter.search" /]" aria-label="[@s.text name="marloParameters.filter.search" /]" data-target="type-${type_index}-${element.id}" />
+                    <div class="iconSearch parameter-search-icon">
+                      <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                  <div class="spec-filter-bar" role="group" aria-labelledby="spec-filter-label-${type_index}-${element.id}">
+                    <span class="spec-filter-label" id="spec-filter-label-${type_index}-${element.id}">[@s.text name="marloParameters.filter.label" /]</span>
+                    [#list action.specificityMetadata.effects as effectCode]
+                      <label class="spec-filter-toggle"><input type="checkbox" class="spec-filter-effect" data-effect="${effectCode}" /> [@s.text name="marloParameters.effect.${effectCode}" /]</label>
+                    [/#list]
+                    <label class="spec-filter-toggle"><input type="checkbox" class="spec-filter-only-enabled" /> [@s.text name="marloParameters.filter.onlyEnabled" /]</label>
+                  </div>
+                </div>
+                [#list action.specificityMetadata.areaOrder as areaCode]
+                  [#local groupTotal = 0]
+                  [#list element.parameters as crpParameter]
+                    [#if type.id == crpParameter.parameter.category && areaByIndex[crpParameter_index] == areaCode]
+                      [#local groupTotal = groupTotal + 1]
+                    [/#if]
+                  [/#list]
+                  [#if groupTotal > 0]
+                    [#local groupKey = "${type_index}-${element.id}-${areaCode}"]
+                    <section class="spec-group" data-area="${areaCode}" data-total="${groupTotal?c}" aria-labelledby="spec-group-title-${groupKey}">
+                      <h5 class="spec-group-title" id="spec-group-title-${groupKey}">
+                        <button type="button" class="spec-group-toggle" aria-expanded="true" aria-controls="spec-group-body-${groupKey}">
+                          <span class="glyphicon glyphicon-chevron-down spec-group-icon" aria-hidden="true"></span>
+                          <span class="spec-group-name">[@s.text name="marloParameters.area.${areaCode}" /]</span>
+                          <span class="spec-group-count" data-total="${groupTotal?c}" data-pattern="[@s.text name="marloParameters.group.count"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]">[@s.text name="marloParameters.group.count"][@s.param]${groupTotal?c}[/@s.param][@s.param]${groupTotal?c}[/@s.param][/@s.text]</span>
+                        </button>
+                      </h5>
+                      <div class="spec-group-body" id="spec-group-body-${groupKey}">
+                        <table class="table table-striped table-hover parametersTable" id="table-${type_index}-${element.id}-${areaCode}" width="100%">
+                          <thead>
+                            <tr>
+                              <th id="parameterNames-${type_index}-${element.id}-${areaCode}">[@s.text name="marloParameters.table.parameter" /]</th>
+                              <th id="parameterValues-${type_index}-${element.id}-${areaCode}" class="col-md-3 text-center">[@s.text name="marloParameters.table.value" /]</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                          [#list element.parameters as crpParameter]
+                            [#if type.id == crpParameter.parameter.category && areaByIndex[crpParameter_index] == areaCode]
+                              [@parameterMacro element=crpParameter name="${customName}.parameters" index=crpParameter_index crpIndex=index/]
+                            [/#if]
+                          [/#list]
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  [/#if]
+                [/#list]
+              [#else]
               <div class="parameter-search-wrap">
                 <input type="text" class="form-control parameter-search" placeholder="Search parameter..." data-target="table-${type_index}-${element.id}" />
                 <div class="iconSearch parameter-search-icon">
@@ -104,6 +170,7 @@
                 [/#list]
                 </tbody>
               </table>
+              [/#if]
             </div>
           [/#list]
         </div>
@@ -115,6 +182,18 @@
 
 [#macro parameterMacro element name index crpIndex=-1 isTemplate=false]
   [#local customName = "${name}[${index}]"]
+  [#-- CHG-SPECPREV-001: chips and preview are for Specificities rows only (category 2). Metadata and images are keyed by the STORED key. --]
+  [#local isSpecificity = !isTemplate && ((element.parameter.category)!0) == 2]
+  [#local storedKey = (element.parameter.key)!""]
+  [#local effectList = []]
+  [#local hasPreview = false]
+  [#if isSpecificity]
+    [#local rowMeta = action.specificityMetadata.find(storedKey)]
+    [#if rowMeta.isPresent()]
+      [#local effectList = rowMeta.get().effects]
+    [/#if]
+    [#local hasPreview = action.specificityPreviewKeys.contains(storedKey)]
+  [/#if]
   <tr id="parameter-${isTemplate?string('template',index)}" class="parameter" style="display:${isTemplate?string('none','table-row')}">
     <td>
       <input type="hidden" name="${customName}.id" value="${(element.id)!}" />
@@ -146,7 +225,36 @@
         --]
         [#local displayKey = (element.parameter.key?replace(r'^crp_', 'system_', 'r'))!'' ]
         [#local displayDescription = (element.parameter.description?replace('\n', '<br>')?replace(r'\bCRPs\b', 'Systems', 'ri')?replace(r'\bCRP\b', 'System', 'ri'))!'' ]
-        <strong>${displayKey} </strong> <br /> <small><i>(${displayDescription})</i></small>
+        <strong>${displayKey} </strong>[#if hasPreview] <button type="button" class="spec-preview-toggle" aria-expanded="false" aria-controls="spec-preview-${crpIndex?c}-${index?c}">[@s.text name="marloParameters.preview" /]</button>[/#if] <br /> <small><i>(${displayDescription})</i></small>
+        [#if effectList?has_content]
+          <div class="spec-chips">
+            [#list effectList as effectCode]
+              <span class="spec-chip" data-effect="${effectCode}">[@s.text name="marloParameters.effect.${effectCode}" /]</span>
+            [/#list]
+          </div>
+        [/#if]
+        [#if hasPreview]
+          [#--
+            The panel stays in this same cell: DataTables sorting moves it with its row and no extra row enters the table.
+            Do not use strong or small i inside it: the row search reads those two elements as the row text.
+          --]
+          [#local appearsIn = (action.getText("marloParameters.appearsIn." + storedKey, ""))!""]
+          <div class="spec-preview" id="spec-preview-${crpIndex?c}-${index?c}" style="display:none">
+            <div class="spec-preview-pair">
+              <figure class="spec-preview-figure spec-preview-off">
+                <figcaption class="spec-preview-caption">[@s.text name="marloParameters.preview.off" /]</figcaption>
+                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${storedKey}-off.png" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.off" /][/@s.param][/@s.text]" loading="lazy" />
+              </figure>
+              <figure class="spec-preview-figure spec-preview-on">
+                <figcaption class="spec-preview-caption">[@s.text name="marloParameters.preview.on" /]</figcaption>
+                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${storedKey}-on.png" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.on" /][/@s.param][/@s.text]" loading="lazy" />
+              </figure>
+            </div>
+            [#if appearsIn?has_content]
+              <p class="spec-preview-where"><span class="spec-preview-where-label">[@s.text name="marloParameters.preview.appearsIn" /]:</span> ${appearsIn}</p>
+            [/#if]
+          </div>
+        [/#if]
       [/#if]
     </td>
     <td class="col-md-3 text-center">

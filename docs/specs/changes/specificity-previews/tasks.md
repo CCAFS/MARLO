@@ -119,7 +119,7 @@
 
 ### CHG-SPECPREV-001-T03 — FTL: grouped Specificities tab, chips, preview markup
 
-- **Status:** pending · **Size:** M · **Depends on:** T02
+- **Status:** [x] done (2026-12-14, PASS — see execution.md) · **Size:** M · **Depends on:** T02
 - **Requirements:** FN-001, FN-002 (count markup, initially expanded), FN-003, FN-004, FN-006 (markup), FN-008, DA-002 (index preserved), UI-001, UI-002 (`aria-*`, alt text, chip text), UI-003, UI-004 (`max-width` hook)
 - **Design:** §5.1, §5.2, §5.4, DD-4, DD-5; P-1, P-9, P-10
 - **Scope:** `marloParameters.ftl`:
