@@ -32,7 +32,7 @@
 
 ### CHG-TIPRM-001-T01 — Remove TIP routes, actions, views, assets and menu entries
 
-- **Status:** pending · **Size:** M · **Depends on:** —
+- **Status:** [x] done (PASS attempt 1, 2026-12-14) · **Size:** M · **Depends on:** —
 - **Requirements:** FN-001 (all four routes, "BUT must NOT return 200 with TIP content"), FN-002, FN-003 ("for any program or specificity state"), FN-005, FN-006 (partial: web surface)
 - **Design:** §2 marlo-web Java (the four actions), Struts, views and assets; §4; §5; D-4; P-1, P-3, P-11
 - **Module:** marlo-web
