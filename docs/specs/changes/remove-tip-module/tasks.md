@@ -107,7 +107,7 @@
 
 ### CHG-TIPRM-001-T04 — Migrations: remove the specificities, drop the table
 
-- **Status:** pending · **Size:** S · **Depends on:** T02
+- **Status:** [x] done (PASS attempt 1, 2026-12-14) · **Size:** S · **Depends on:** T02
 - **Requirements:** MIG-001, MIG-002, MIG-003 ("no `global_unit_id` or row id", "succeed where absent"), MIG-004, MIG-005; scenario "BUT it must NOT delete any other `parameters` row"
 - **Design:** §3; §14 release coupling; D-3; P-7, P-8
 - **Module:** marlo-web

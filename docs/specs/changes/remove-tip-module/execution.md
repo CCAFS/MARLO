@@ -24,9 +24,9 @@
 
 | Measure | Budget | Actual (running) |
 |---|---|---|
-| Tasks | 6 | 3 |
-| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 104 added (99 = parse test) · 1,710 deleted |
-| Review rounds | 7 | 3 |
+| Tasks | 6 | 4 |
+| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 122 added (99 = parse test, 18 = migrations) · 1,710 deleted |
+| Review rounds | 7 | 4 |
 
 ## Task Execution History
 
@@ -97,3 +97,42 @@ Running totals: tasks 2/6 · LOC added 103, deleted 1,588 (T02: +1/−654) · re
 
 Decisions: none.
 Running totals: tasks 3/6 · LOC added 104, deleted 1,710 · review rounds 3/7. Within the amended budget.
+
+### CHG-TIPRM-001-T04 — Migrations: remove the specificities, drop the table
+
+| Field | Value |
+|---|---|
+| Final status | PASS (attempt 1) |
+| Date | 2026-12-14 |
+| Requirements covered | MIG-001, MIG-002, MIG-003, MIG-004, MIG-005; scenario "must NOT delete any other `parameters` row" |
+| Skills / effort | `marlo-migration`, `marlo-verify` · medium (no deviation) |
+
+**Attempt 1**
+- An earlier Implementer spawn was interrupted by the user after it had written both files. The re-spawned Implementer audited them, left them unchanged and ran the verification.
+- Files added: `marlo-web/src/main/resources/database/migrations/V2_6_0_20261214_1533__RemoveTipSpecificities.sql` (15 lines, DML: delete `custom_parameters` through a derived-table subquery on the three exact keys, then delete the `parameters` rows by key) and `V2_6_0_20261214_1534__DropTipParametersTable.sql` (3 lines, DDL: `DROP TABLE IF EXISTS tip_parameters;`).
+- Implementer verification:
+  - Setup: `tiprm_probe` holds `parameters`, `custom_parameters` and `tip_parameters` copied from `aiccradb` with `mysqldump`, keeping the real FK `custom_parameters_ibfk_1`. `tiprm_empty` holds the same data minus the TIP rows and minus the table.
+  - Counts, shown as tip params / tip custom / other params N1 / other custom N2 / table:
+    - `tiprm_probe` before: 9 / 6 / 310 / 1610 / 1. After `mysql < 1533` then `mysql < 1534`: 0 / 0 / 310 / 1610 / 0.
+    - Re-applied: no error, counts unchanged.
+    - `tiprm_empty`, both applied: no error, 0 / 0 / 310 / 1610 / 0.
+- Falsifiers executed:
+  - (a) `IF EXISTS` removed, run on `tiprm_empty`: `ERROR 1051 (42S02) at line 3: Unknown table 'tiprm_empty.tip_parameters'`.
+  - (b) Delete order reversed, run on a fresh copy: `ERROR 1451 (23000) at line 1: Cannot delete or update a parent row: a foreign key constraint fails (... CONSTRAINT custom_parameters_ibfk_1 ...)`. Counts stayed unchanged and no orphan rows were left.
+  - (c) The `LIKE 'tip%'` variant was not run. Exact `key IN` makes it moot, and the Reviewer confirmed that statically.
+- Evidence re-run (Leader inline, on its own throwaway schema `tiprm_leader` dumped from `aiccradb`) → **VERIFIED**:
+  - Before: 9 / 6 / 310 / 1610 / 1. After both files: 0 / 0 / 310 / 1610 / 0. Re-run: identical.
+  - `grep -nE "global_unit_id|[^_]id *(=|IN)" V2_6_0_20261214_153*`: 0 hits (exit 1).
+  - `git diff --stat -- marlo-web/src/main/resources/database/migrations`: empty, so no historical migration was touched (MIG-005).
+  - `drop database tiprm_leader`. `show databases like 'tiprm%'` is empty, so the Implementer's `tiprm_probe` and `tiprm_empty` are gone too.
+- Reviewer (`akili-reviewer`, opus, full): **PASS**.
+  - Naming and ordering are correct, and no later migration re-seeds `tip_*`.
+  - 9 = 3 keys × 3 rows from the historical CREATE migrations.
+  - P-8 holds: no FK points at `tip_parameters`.
+  - The §14 rollback list of four ALTER migrations matches the tree.
+  - Non-gating: OPS-001 dump owner (Q1) remains a release blocker.
+- runtime events: first Implementer spawn interrupted by the user (no DB side effects found: no `tiprm%` schema, no client process)
+- spawns: implementer 7 calls, 81,288 tokens, ended complete; reviewer 13 calls, 59,078 tokens, ended complete
+
+Decisions: none.
+Running totals: tasks 4/6 · LOC added 122, deleted 1,710 · review rounds 4/7. Within the amended budget.
