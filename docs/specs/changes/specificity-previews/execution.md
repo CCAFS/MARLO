@@ -57,3 +57,36 @@
 - **Running totals vs budget:** tasks 1/7 · LOC prod 386 (~580 budget) · test 220 (~280) · docs 0 (~60) · review rounds 1/11. Not exceeded. Note: T01 alone used 67 % of the prod LOC budget and 79 % of the test budget while FTL/JS/CSS/getters are still ahead — overrun likely by T03/T04; the tripwire will stop the run there if it fires.
 - **Final verification:** green.
 
+### CHG-SPECPREV-001-T02 — Action getters
+
+#### Attempt 1 — Reviewer FAIL
+
+- **Files changed:** `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/superadmin/CrpParametersAction.java` (+36: imports, field `specificityMetadata`, `getSpecificityMetadata()`, `getSpecificityPreviewKeys()`, private `previewImageExists`); `marlo-web/src/test/java/org/cgiar/ccafs/marlo/utils/specificity/SpecificityMetadataTest.java` (+20: cases k, l)
+- **Implementer verification:** clean compile exit 0; Checkstyle delta 0; `SpecificityMetadataTest` 13/13.
+- **Falsifier (`&&`→`||` in `previewKeys`), Leader re-run:** `Tests run: 13, Failures: 2` — `caseKPreviewNeedsBothImages ... java.lang.AssertionError: only OFF present must be excluded` and `caseDLoneOnImageFails ... java.lang.AssertionError: problems: [] expected:<1> but was:<0>` (the T01 checker reuses `previewKeys`); reverted → 13/13. **VERIFIED.**
+- **Reviewer verdict:** `STATUS: FAIL` (opus, checklist). Verbatim issue:
+  1. **Discovered Issue:** `getSpecificityPreviewKeys()` recomputes the set on every call. The task text only requires memoising `getSpecificityMetadata()`, but design §12 also requires memoising the preview-key result. This matters because design §5.2 has the FTL check each row with "the stored key is in `action.specificityPreviewKeys`". Struts/FreeMarker calls a getter each time the template reads it. So each Specificities row triggers about 2 × (keys with metadata) `getResource` lookups. With about 100 rows and entries, that is roughly 20,000 lookups per render, against the documented ceiling of about 200. T03 could avoid this by assigning the value once in the FTL, but that would make the action depend on the template to meet §12. The contract belongs on the action's getter.
+     **Violated Rule:** `design.md` §12: "Preview-key detection is up to 2 × (number of keys with metadata) `ServletContext.getResource` lookups per render, which are in-memory lookups in the WAR. The result is memoised per request."
+     **Remediation Suggestion:** Add a field `private Set<String> specificityPreviewKeys;` and compute it lazily in `getSpecificityPreviewKeys()`, the same way `specificityMetadata` is handled. Struts creates a new action instance per request, so this is memoised per request and not across requests, which keeps DD-2 intact. Do not add a setter. The Javadoc should state the memoisation. Keep `prepare()` and `save()` untouched. Re-run the gates.
+- **Leader note:** the private helper `previewImageExists` exceeded the Leader's own brief narrowing ("imports, one field, two getters"); the Reviewer judged it in scope against the task text. Accepted.
+- **runtime events:** none
+- **spawns:** Implementer 11 calls, 95,245 tokens, ended complete; Reviewer 6 calls, 52,201 tokens, ended fail
+
+#### Attempt 2 — PASS (rework, effort high)
+
+- **Files changed:** `CrpParametersAction.java` only — field `specificityPreviewKeys`; `getSpecificityPreviewKeys()` now lazy and memoised per action instance (= per request); Javadoc states it. Tests unchanged from attempt 1.
+- **Implementer verification:** clean compile exit 0; Checkstyle delta 0; hygiene ok; `SpecificityMetadataTest` 13/13; falsifier (`&&`→`||`) red again: `caseKPreviewNeedsBothImages ... java.lang.AssertionError: only OFF present must be excluded` (+ `caseDLoneOnImageFails`); restored.
+- **Evidence re-run (Leader-inline):** `mvn -q -o -pl marlo-web -am test -Dtest=SpecificityMetadataTest -DfailIfNoTests=false` → exit 0, `Tests run: 13, Failures: 0, Errors: 0, Skipped: 0`; `checkstyle.sh --baseline CrpParametersAction.java` → `delta=0`; `git diff marlo-web | grep "prepare\|save("` → only the unchanged context line `public void prepare() throws Exception {`. **VERIFIED.**
+- **Reviewer verdict:** `STATUS: PASS` (opus, checklist) — whole file checked against T02: both getters lazy per instance (DD-2, §12), pair rule via `previewKeys` + `ServletContext.getResource` (FN-006, DD-3), no setters (SEC-002), `prepare()`/`save()` read in full with nothing of this feature, null-safe log argument. ADVISORY: none.
+- **runtime events:** none
+- **spawns:** Implementer 10 calls, 86,117 tokens, ended complete; Reviewer 6 calls, 45,440 tokens, ended complete
+
+**T02 summary**
+- **Final status:** PASS · **Date:** 2026-12-14 · **Implementer attempts:** 2 (attempt 1 Reviewer FAIL on design §12 memoisation)
+- **Requirements covered:** FN-006, NF-001, SEC-002
+- **Skills assigned:** `marlo-verify` (task default) · **Effort:** medium → high on rework
+- **Decisions made:** private helper `previewImageExists(String)` resolves `/global/images/specificities/<file>` via `ServletActionContext.getServletContext().getResource`; null context or `MalformedURLException` (logged WARN) means absent.
+- **Assumptions (Implementer):** the action getters themselves have no unit test (no Struts context in the suite); the pair rule is covered through `previewKeys`.
+- **Running totals vs budget:** tasks 2/7 · LOC prod 427 (~580) · test 240 (~280) · docs 0 (~60) · review rounds 3/11. Not exceeded.
+- **Final verification:** green.
+

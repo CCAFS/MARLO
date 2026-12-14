@@ -96,7 +96,7 @@
 
 ### CHG-SPECPREV-001-T02 — Action getters
 
-- **Status:** pending · **Size:** S · **Depends on:** T01
+- **Status:** [x] done (2026-12-14, PASS on attempt 2 — see execution.md) · **Size:** S · **Depends on:** T01
 - **Requirements:** FN-006 (control only with both images), NF-001, SEC-002
 - **Design:** §4, §12, DD-2, DD-3; P-9
 - **Scope:** `CrpParametersAction`:

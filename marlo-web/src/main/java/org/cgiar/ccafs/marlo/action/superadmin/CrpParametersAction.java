@@ -25,14 +25,20 @@ import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Parameter;
 import org.cgiar.ccafs.marlo.data.model.ParameterCategoryEnum;
 import org.cgiar.ccafs.marlo.utils.APConfig;
+import org.cgiar.ccafs.marlo.utils.specificity.SpecificityMetadata;
+import org.cgiar.ccafs.marlo.utils.specificity.SpecificityMetadataLoader;
 
+import java.net.MalformedURLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
+import javax.servlet.ServletContext;
 
+import org.apache.struts2.ServletActionContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,6 +69,8 @@ public class CrpParametersAction extends BaseAction {
   private ParameterManager parameterManager;
   private List<ParameterCategoryEnum> parametersTypes;
   private List<GlobalUnit> crps;
+  private SpecificityMetadata specificityMetadata;
+  private Set<String> specificityPreviewKeys;
 
   @Inject
   public CrpParametersAction(APConfig config, GlobalUnitManager globalUnitManager,
@@ -82,6 +90,29 @@ public class CrpParametersAction extends BaseAction {
     return parametersTypes;
   }
 
+
+  /**
+   * Specificity metadata, read lazily and kept for this action instance only (DD-2). Never null: a missing or
+   * unreadable source degrades to empty metadata.
+   */
+  public SpecificityMetadata getSpecificityMetadata() {
+    if (specificityMetadata == null) {
+      specificityMetadata = SpecificityMetadataLoader.load();
+    }
+    return specificityMetadata;
+  }
+
+  /**
+   * Stored keys with metadata whose OFF and ON preview images both exist in the WAR (FN-006, DD-3). A missing
+   * servlet context or a malformed resource path means "absent". Computed once per action instance (design
+   * section 12), so repeated reads from the view do not repeat the resource lookups.
+   */
+  public Set<String> getSpecificityPreviewKeys() {
+    if (specificityPreviewKeys == null) {
+      specificityPreviewKeys = this.getSpecificityMetadata().previewKeys(this::previewImageExists);
+    }
+    return specificityPreviewKeys;
+  }
 
   @Override
   public void prepare() throws Exception {
@@ -186,5 +217,15 @@ public class CrpParametersAction extends BaseAction {
 
   public void setParametersTypes(List<ParameterCategoryEnum> parametersTypes) {
     this.parametersTypes = parametersTypes;
+  }
+
+  private boolean previewImageExists(String imageFileName) {
+    try {
+      ServletContext context = ServletActionContext.getServletContext();
+      return context != null && context.getResource("/global/images/specificities/" + imageFileName) != null;
+    } catch (MalformedURLException e) {
+      LOG.warn("Preview image path is malformed: {}", imageFileName);
+      return false;
+    }
   }
 }

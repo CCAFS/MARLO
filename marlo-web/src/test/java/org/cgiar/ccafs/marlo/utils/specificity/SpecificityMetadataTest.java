@@ -217,4 +217,24 @@ public class SpecificityMetadataTest {
     assertTrue("crp_has_contact_point must find its entry", metadata.find("crp_has_contact_point").isPresent());
     assertEquals("projects", metadata.find("crp_has_contact_point").get().getArea());
   }
+
+  @Test
+  public void caseKPreviewNeedsBothImages() {
+    SpecificityMetadata metadata = parse(VALID_JSON);
+    assertTrue("both images present must be included",
+      metadata.previewKeys(name -> name.equals("k_one-off.png") || name.equals("k_one-on.png")).contains("k_one"));
+    assertFalse("only OFF present must be excluded", metadata.previewKeys(name -> name.equals("k_one-off.png"))
+      .contains("k_one"));
+    assertFalse("only ON present must be excluded", metadata.previewKeys(name -> name.equals("k_one-on.png"))
+      .contains("k_one"));
+    assertFalse("no image present must be excluded", metadata.previewKeys(name -> false).contains("k_one"));
+  }
+
+  @Test
+  public void caseLKeyWithoutMetadataIsNeverAPreviewKey() {
+    SpecificityMetadata metadata = parse(VALID_JSON);
+    assertEquals(1, metadata.previewKeys(name -> true).size());
+    assertFalse(metadata.previewKeys(name -> true).contains("k_without_metadata"));
+    assertTrue(SpecificityMetadata.empty().previewKeys(name -> true).isEmpty());
+  }
 }
