@@ -60,7 +60,7 @@
 
 ### CHG-TIPRM-001-T02 — Cut the Project Partners edge and remove the TIP data layer and constants
 
-- **Status:** pending · **Size:** M · **Depends on:** T01
+- **Status:** [x] done (PASS attempt 1, 2026-12-14) · **Size:** M · **Depends on:** T01
 - **Requirements:** FN-004 ("MUST NOT send a TIP-team email", "AND IT MUST still send the role-assignment notifications"), FN-006 (data layer, constants), FN-007 (`AESConvert` only)
 - **Design:** §2 marlo-utils, marlo-data, `ProjectPartnerAction`, `APConstants`; §9; P-2, P-6, P-9, P-14
 - **Modules:** marlo-utils, marlo-data, marlo-web

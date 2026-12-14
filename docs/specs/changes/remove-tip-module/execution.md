@@ -24,9 +24,9 @@
 
 | Measure | Budget | Actual (running) |
 |---|---|---|
-| Tasks | 6 | 1 |
-| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,450); ~150 added (amended from ~40, user-approved 2026-12-14) | 102 added (99 = parse test) · 934 deleted |
-| Review rounds | 7 | 1 |
+| Tasks | 6 | 2 |
+| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 103 added (99 = parse test) · 1,588 deleted |
+| Review rounds | 7 | 2 |
 
 ## Task Execution History
 
@@ -55,3 +55,24 @@ ADVISORY (not gating):
 Decisions: none beyond the spec.
 Running totals: tasks 1/6 · LOC added 102 (99 of them the new parse test), deleted 934 (33 in edited files) · review rounds 1/7.
 **Budget note:** design §15 budgeted "~40 added" lines for the whole spec; T01 alone adds 102 because the parse test is 99 lines. Hand-written diff to review is 3 added / 33 deleted in edited files plus the test. Escalated to the user at the continue gate (budget tripwire on the added-LOC measure). User accepted 2026-12-14 ("sí, acepta el presupuesto"): design.md §15 Budget amended to ~150 added / ~230 hand-written.
+
+### CHG-TIPRM-001-T02 — Cut the Project Partners edge and remove the TIP data layer and constants
+
+| Field | Value |
+|---|---|
+| Final status | PASS (attempt 1) |
+| Date | 2026-12-14 |
+| Requirements covered | FN-004, FN-006 (data layer, constants), FN-007 |
+| Skills / effort | `marlo-verify` · medium (no deviation) |
+
+**Attempt 1**
+- Files changed: edited `marlo-web/.../action/projects/ProjectPartnerAction.java` (TIP block, `sendRequestEmailToTIP` + javadoc, field, constructor param + assignment, 2 imports; CRLF kept), `marlo-data/.../config/APConstants.java`, `marlo-web/.../config/APConstants.java` (3 constants each), `marlo-data/src/main/resources/hibernate.cfg.xml` (mapping line); deleted `TipParameters.java`, `TipParametersDAO.java`, `TipParametersMySQLDAO.java`, `TipParametersManager.java`, `TipParametersManagerImpl.java`, `xmls/TipParameters.hbm.xml`, `marlo-utils/.../utils/AESConvert.java`.
+- Implementer verification: clean compile incl. marlo-utils EXIT=0 (5 / 2429 / 1073 / 171 sources); Checkstyle 8.18 HEAD=12 tree=12 delta 0; hygiene ok; constants grep 0 (baseline 8); `TipParameters|AESConvert` grep 0 (9 after T01); role email `sendMail.send(` only as diff context.
+- Falsifier executed: temporary `String dummy = APConstants.TIP_NOTIFICATION_EMAIL_ACTIVE;` → compile exit 1, `ProjectPartnerAction.java:[258,31] cannot find symbol … symbol: variable TIP_NOTIFICATION_EMAIL_ACTIVE … location: class org.cgiar.ccafs.marlo.config.APConstants`; restored (CRLF kept).
+- Evidence re-run (Leader inline): compile EXIT=0 same counts; constants 0; classes 0; CRLF kept; Checkstyle `checkstyle.sh --baseline` on the 3 Java files HEAD=12 tree=12 delta=0 → **VERIFIED**.
+- Reviewer (`akili-reviewer`, opus, checklist): **PASS** — role email path intact (`ProjectPartnerAction.java:996-999`), no remaining reference to any removed symbol repo-wide (docs excluded), both APConstants copies updated together; Hibernate boot correctly deferred to T06.
+- runtime events: none
+- spawns: implementer 13 calls, 91,748 tokens, ended complete; reviewer 7 calls, 51,554 tokens, ended complete
+
+Decisions: none.
+Running totals: tasks 2/6 · LOC added 103, deleted 1,588 (T02: +1/−654) · review rounds 2/7. Deleted lines exceeded the ~1,450 estimate; escalated at the continue gate, user accepted 2026-12-14 ("sí, acepta el presupuesto"): design.md §15 amended to ~1,800 deleted.

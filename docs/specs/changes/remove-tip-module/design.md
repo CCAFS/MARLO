@@ -184,7 +184,7 @@ No concrete breakage left unaddressed.
 | Measure | Estimate |
 |---|---|
 | Tasks | 6 |
-| LOC | ~1,450 deleted / ~150 added (parse test ~100, 2 migrations ~20, edits ~30); hand-written diff to review ≈ 230 lines, the rest whole-file deletions. *Amended 2026-12-14 during T01, approved by the user: the original "~40 added" did not count the T01 parse test (99 lines).* |
+| LOC | ~1,800 deleted (amended from ~1,450 during T02, user-approved 2026-12-14) / ~150 added (parse test ~100, 2 migrations ~20, edits ~30); hand-written diff to review ≈ 230 lines, the rest whole-file deletions. *Amended 2026-12-14 during T01, approved by the user: the original "~40 added" did not count the T01 parse test (99 lines).* |
 | Review rounds | 7 (one per task, plus one spare for the menu/FTL task) |
 
 Depth check: Standard matches — many files, one concept, low logic, one destructive migration.

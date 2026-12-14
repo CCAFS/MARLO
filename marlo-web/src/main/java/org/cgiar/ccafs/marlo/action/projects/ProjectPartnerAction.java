@@ -50,7 +50,6 @@ import org.cgiar.ccafs.marlo.data.manager.RepIndGeographicScopeManager;
 import org.cgiar.ccafs.marlo.data.manager.RepIndPhaseResearchPartnershipManager;
 import org.cgiar.ccafs.marlo.data.manager.RepIndRegionManager;
 import org.cgiar.ccafs.marlo.data.manager.RoleManager;
-import org.cgiar.ccafs.marlo.data.manager.TipParametersManager;
 import org.cgiar.ccafs.marlo.data.manager.UserManager;
 import org.cgiar.ccafs.marlo.data.manager.UserRoleManager;
 import org.cgiar.ccafs.marlo.data.model.Activity;
@@ -92,7 +91,6 @@ import org.cgiar.ccafs.marlo.data.model.RepIndGeographicScope;
 import org.cgiar.ccafs.marlo.data.model.RepIndPhaseResearchPartnership;
 import org.cgiar.ccafs.marlo.data.model.RepIndRegion;
 import org.cgiar.ccafs.marlo.data.model.Role;
-import org.cgiar.ccafs.marlo.data.model.TipParameters;
 import org.cgiar.ccafs.marlo.data.model.User;
 import org.cgiar.ccafs.marlo.data.model.UserRole;
 import org.cgiar.ccafs.marlo.security.APCustomRealm;
@@ -208,7 +206,6 @@ public class ProjectPartnerAction extends BaseAction {
   private final ProjectExpectedStudyCenterManager projectExpectedStudyCenterManager;
   private final ProjectExpectedStudyManager projectExpectedStudyManager;
   private final ActivityManager activityManager;
-  private final TipParametersManager tipParametersManager;
 
   // Variables
   private final ProjectPartnersValidator projectPartnersValidator;
@@ -256,7 +253,7 @@ public class ProjectPartnerAction extends BaseAction {
     ProjectInnovationCenterManager projectInnovationCenterManager, ProjectInnovationManager projectInnovationManager,
     ProjectExpectedStudyCenterManager projectExpectedStudyCenterManager,
     ProjectExpectedStudyManager projectExpectedStudyManager, ActivityManager activityManager,
-    TipParametersManager tipParametersManager, WelcomeSignInText welcomeSignInText) {
+    WelcomeSignInText welcomeSignInText) {
     super(config);
     this.welcomeSignInText = welcomeSignInText;
     this.projectPartnersValidator = projectPartnersValidator;
@@ -295,7 +292,6 @@ public class ProjectPartnerAction extends BaseAction {
     this.projectExpectedStudyCenterManager = projectExpectedStudyCenterManager;
     this.projectExpectedStudyManager = projectExpectedStudyManager;
     this.activityManager = activityManager;
-    this.tipParametersManager = tipParametersManager;
   }
 
   public void addCrpUser(User user) {
@@ -1000,12 +996,6 @@ public class ProjectPartnerAction extends BaseAction {
     if (!this.isCenterGlobalUnit()) {
       sendMail.send(toEmail, ccEmail, bbcEmails, subject, EmailLayout.wrap(this, message.toString()),
         null, null, null, true);
-    }
-
-    // TIP notification email
-    if (((role == plRole) || (role == pcRole)) && this.hasSpecificities(APConstants.TIP_NOTIFICATION_EMAIL_ACTIVE)
-      && !userAssigned.isCgiarUser()) {
-      this.sendRequestEmailToTIP(userAssigned);
     }
   }
 
@@ -2743,35 +2733,6 @@ public class ProjectPartnerAction extends BaseAction {
 
     }
 
-  }
-
-  /**
-   * Send request Email to TIP team to add new contact when cluster leader or coordinator is add
-   */
-  public void sendRequestEmailToTIP(User user) {
-    try {
-      List<TipParameters> tipParameters = tipParametersManager.findAll();
-      if (tipParameters != null) {
-        TipParameters tipParameter = tipParameters.get(0);
-        String toEmail = tipParameter.getTipEmail();
-        String ccEmail = this.getCurrentUser().getEmail();
-        String bbcEmails = this.config.getEmailNotification();
-        String subject = (tipParameter.getEmailSubject() != null && !tipParameter.getEmailSubject().isEmpty())
-          ? tipParameter.getEmailSubject() + " " + user.getFirstName() + " " + user.getLastName()
-          : "Request to add user " + user.getFirstName() + " " + user.getLastName();
-        subject = subject.replace("{param1}", user.getFirstName() + " " + user.getLastName());
-        String emailText = tipParameter.getEmailText();
-
-        emailText = emailText.replace("{param1}", user.getFirstName() + " " + user.getLastName());
-        emailText = emailText.replace("{param2}", user.getEmail());
-
-        if (this.validateEmailNotification()) {
-          sendMail.sendTemporalMethod(toEmail, ccEmail, bbcEmails, subject, emailText, null, null, null, true);
-        }
-      }
-    } catch (Exception e) {
-      LOG.error("Could not get the TIP parameters", e);
-    }
   }
 
   public void setAllInstitutions(List<Institution> allInstitutions) {
