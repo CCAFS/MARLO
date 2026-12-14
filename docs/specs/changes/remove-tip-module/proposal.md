@@ -5,8 +5,8 @@
 > and has no live caller outside itself. Delete the whole vertical — Java, Hibernate mapping, Struts
 > routes, views, JS/CSS, i18n keys, the three `tip_*` specificities — and ship one safe Flyway migration
 > that removes the specificity rows, plus a second one that drops the `tip_parameters` table. The code
-> stays recoverable from git history (§12, Recovery); the table's single row is not, so it is dumped
-> before the drop reaches any environment.
+> stays recoverable from git history (§12, Recovery); the table's single row is not, and by owner decision
+> (2026-12-14) it is not kept: no dump is taken.
 
 ## 1. Document Control
 
@@ -36,7 +36,7 @@ credential-table wiring, or its three specificity flags.
 | TIP is reachable through four Struts mappings: `/tip/{crp}/tip` (`struts-tip.xml`, included at `struts.xml:652`), `tipGenerateUrlAction` and `tipTokenService` (`struts-json.xml:1393-1408`), `tipManagement` (`struts-superadmin.xml:230-237`) | the cited files |
 | The main menu shows "Dissemination" only when `tip_section_active` is true; System Admin shows "TIP Management" when it is true **or the key is absent** | `main-menu.ftl:74-75`; `menu-superadmin.ftl:39`; `BaseAction.specificityValue` returns null for a missing key (`BaseAction.java:9087-9093`) |
 | All three TIP specificities are `false` for AICCRA (45), AICCRA_III (47) and 48–50 where they exist, in all 16 local schema copies | `SELECT … FROM parameters p LEFT JOIN custom_parameters cp … WHERE p.key LIKE 'tip\_%'`, run 2026-12-14 on every schema holding `tip_parameters` |
-| Production state of the flags in other forks (REAP/MASTERCARD, PABRA, FSRP) | `UNVERIFIED — confirm at source before relying on it` (owner: Kenji) |
+| Production state of the flags in other forks (REAP/MASTERCARD, PABRA, FSRP) | Settled 2026-12-14: AICCRA production checked by query (all `false`); forks closed by owner decision, "TIP will not be used in any environment" (design P-5) |
 | `tip_parameters` holds exactly 1 row (endpoints, token, private key, encryption key, team email) | `SELECT count(*) FROM tip_parameters` = 1 in every local copy |
 | The only TIP code reached from outside TIP is the notification in `ProjectPartnerAction` (PL/PC assigned + `tip_notification_email_active` → `sendRequestEmailToTIP`) | `ProjectPartnerAction.java:1005-1008, 2749-2775`; injection `:211, :259, :298` |
 | `TIP_SECURITY_ACTIVE` is read only by `TipDinamicUrlGenerationAction:79`; `TIP_SECTION_ACTIVE` has no Java reader | `grep` over `marlo-web/src/main/java` |
@@ -65,7 +65,7 @@ credential-table wiring, or its three specificity flags.
 | i18n | `menu.tip`, `menu.superadmin.tipManagement`, `breadCrumb.menu.tipManagement`, `tipParameterManagement.*`, `tipParameter.*`, `tipSection.*` in `global.properties` and `custom/{aiccra3,aicrra,pabra,reap,test}.properties` — whole lines only |
 | Migrations | Two new files, kept apart because MySQL DDL commits implicitly and a mixed file can half-apply: (1) `V2_6_0_<now>__RemoveTipSpecificities.sql` — `DELETE custom_parameters` joined on `parameters.key IN (...)`, then `DELETE parameters WHERE key IN (...)`; no ids, idempotent, DML-only, FK order. (2) `V2_6_0_<now+1>__DropTipParametersTable.sql` — `DROP TABLE IF EXISTS tip_parameters;` (no FK points at it). Historical TIP migrations stay untouched (Flyway checksums) |
 | Test | `ExceptionEmailTest:40` sample parameter `tipParameter.tokenValue` → a neutral name that still contains `token` (e.g. `apiParameter.tokenValue`); masking assertion unchanged |
-| Docs (same change, per KZ-enhancement--homepage-schedule-1) | `docs/specs/domain/admin/design.md:121`, `admin/roles-permissions-catalog.md:439`, `parameters/agent-context.md:232`, `bi/agent-context.md:13,90-93` (already stale: BI deps removed in `ab20051835`), `ai-services/agent-context.md:281`; shared files `docs/trd/trd.md:121,229` and `docs/ux-ui/design.md:43,256-264,319` — named as deliverables in `tasks.md` (shared-file rule). Each records the removal and the recovery commit |
+| Docs (same change, per KZ-enhancement--homepage-schedule-1) | `docs/specs/domain/admin/design.md:121`, `admin/roles-permissions-catalog.md:439`, `parameters/agent-context.md:232`, `bi/agent-context.md:13,90-93` (already stale: BI deps removed in `ab20051835`), `ai-services/agent-context.md:281`; shared files `docs/trd/trd.md:121,229` and `docs/ux-ui/design.md:43,256-264,319` — named as deliverables in `tasks.md` (shared-file rule). Each stops describing TIP as present: it records the removal or drops the TIP-only inventory entry; the recovery commits are recorded in `parameters/agent-context.md` and `archive-summary.md` (clarified at validation 2026-12-14) |
 
 ## 6. Non-Goals
 
@@ -108,13 +108,13 @@ credential-table wiring, or its three specificity flags.
 |---|---|---|
 | A. Disconnect only | Remove routes, menus and specificities, keep code | Considered and dropped by the user on 2026-12-14: git history already preserves the code |
 | B. Remove everything, keep the table | All of Scope except the drop | Considered; the user chose to drop the table on 2026-12-14 |
-| **C. B + `DROP TABLE tip_parameters`** | Full cleanup | Irreversible for the stored TIP config/credentials — mitigated by a dump before deploy |
+| **C. B + `DROP TABLE tip_parameters`** | Full cleanup | Irreversible for the stored TIP config/credentials. ~~Mitigated by a dump before deploy~~ dump withdrawn 2026-12-14 by owner decision: the data is not kept |
 
 ## 11. Recommended Approach
 
 **Option C** (user decision, 2026-12-14). Tasks roughly: (1) data layer + constants + `AESConvert`,
 (2) web Java + Struts, (3) views/assets/menus/i18n, (4) the two migrations, (5) test rename, (6) docs.
-Land the removal as **one commit** (or a contiguous set on one branch) so recovery is a single revert.
+Land the removal as **one commit** (or a contiguous set on one branch) so recovery is a single revert of the code commits. (Note from validation 2026-12-14: it landed as one commit per task; the migration commit is never reverted — see Recovery.)
 Verification: clean compile, Checkstyle delta, FreeMarker parse test for `main-menu.ftl`,
 `menu-superadmin.ftl` and `reportsManagement.ftl`, unit tests with `-am` (`ExceptionEmailTest` changes),
 migration run twice on a throwaway DB copy, local smoke (menus render without TIP, Project Partners save
@@ -126,17 +126,17 @@ with a PL assignment succeeds).
 
 | What | Recoverable from git? | How |
 |---|---|---|
-| Java, XML, FTL, JS, CSS, i18n keys | Yes | `git revert <removal-commit>`, or `git checkout <removal-commit>^ -- <paths>` for parts. The commit hash is recorded in `archive-summary.md` and the touched specs |
+| Java, XML, FTL, JS, CSS, i18n keys | Yes | `git revert` of the code commits only (T01–T03, and T05 for docs), or `git checkout <commit>^ -- <paths>` for parts. **Never revert the migration commit (T04)**: Flyway has already applied those files, so they stay and the restore goes through new forward migrations (design §14). The commit hashes are recorded in `archive-summary.md` and the touched specs |
 | Historical TIP migrations | Not affected | They stay in the repo |
 | Specificity rows (`parameters` / `custom_parameters`) | Only their definition | A new forward migration re-inserting them; Flyway never re-runs the old ones. Per-unit values were all `false` locally |
-| `tip_parameters` table and row (endpoints, token, keys, team email) | **No** — data, never in git | Table structure: re-create from `V2_6_0_20240305_1400` + the four `ALTER` migrations in a new migration. Row: only from a dump taken before the drop, or a DB backup. The dump holds credentials, so it is never committed |
+| `tip_parameters` table and row (endpoints, token, keys, team email) | **No** — data, never in git | Table structure: re-create from `V2_6_0_20240305_1400` + the four `ALTER` migrations in a new migration. Row: not kept (no dump, owner decision 2026-12-14); only a regular DB backup would hold it. A restored table starts empty |
 
 | # | Item |
 |---|---|
-| Q1 | Decided 2026-12-14: drop `tip_parameters`. Who takes the pre-deploy dump of the row in each environment (AICCRA prod, forks), and where it is stored (outside the repo)? |
-| Q2 | Is TIP enabled in production for any fork (REAP, PABRA, FSRP)? If yes, this is a user-visible change there — confirm before merging |
-| Q3 | `AESConvert` is now included as TIP-only code ("quita todo lo de tip"). Confirm, or keep it as a generic utility |
-| R1 | Order on deploy: the code that no longer maps `TipParameters` must ship with or before the drop; an old build running against a dropped table boots (no schema validation, design P-9) and errors only on the TIP endpoints that query `TipParameters` without a specificity guard (`tipManagement.do`, whose menu entry becomes visible once `tip_section_active` is gone, `tipTokenService.do`, `tipGenerateUrlAction.do`). Rolling back the code therefore also needs the table restored from the OPS-001 dump. Both land in the same release, so this holds (Corrected 2026-12-14 after the T06 falsifier) |
+| Q1 | ~~Who takes the pre-deploy dump of the row in each environment, and where is it stored?~~ Closed 2026-12-14: no dump (OPS-001 withdrawn) |
+| Q2 | ~~Is TIP enabled in production for any fork (REAP, PABRA, FSRP)?~~ Closed 2026-12-14: TIP will not be used in any environment (owner decision); AICCRA production checked, all `false` |
+| Q3 | ~~`AESConvert` is now included as TIP-only code. Confirm, or keep it as a generic utility~~ Closed: removed (requirements Decision Log, 2026-12-14) |
+| R1 | Order on deploy: the code that no longer maps `TipParameters` must ship with or before the drop; an old build running against a dropped table boots (no schema validation, design P-9) and errors only on the TIP endpoints that query `TipParameters` without a specificity guard (`tipManagement.do`, whose menu entry becomes visible once `tip_section_active` is gone, `tipTokenService.do`, `tipGenerateUrlAction.do`). Rolling back the code therefore also needs the table re-created (empty: no dump is kept) and the specificities re-inserted by forward migrations. Both land in the same release, so this holds (Corrected 2026-12-14 after the T06 falsifier) |
 | R2 | `ProjectPartnerAction` constructor signature changes; no test constructs it (`grep "new ProjectPartnerAction" marlo-web/src/test` → none) |
 | R3 | Shared files (`trd.md`, `ux-ui/design.md`) must be named in `tasks.md`, else they become pending items |
 | R4 | `.properties` edits remove whole lines only; no new strings, so the apostrophe rule is not triggered |

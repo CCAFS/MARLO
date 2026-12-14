@@ -151,7 +151,7 @@ table.
 - **Release coupling.** Code removal and Migration 2 ship in the same release. An older build started against a database without `tip_parameters` still boots, because Hibernate does not validate the schema (P-9, refuted in T06). Only the Project Partners TIP email sits behind a specificity (`TIP_NOTIFICATION_EMAIL_ACTIVE`, skipped once Migration 1 runs). `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` call `TipParameters` `findAll()` with no specificity guard. They would fail: the token and URL actions catch the exception and return ERROR, TIP Management shows an empty form, and saving it throws. Once `tip_section_active` is deleted, `menu-superadmin.ftl:39` *shows* the TIP Management entry to super admins, because a missing value defaults to visible. The reverse (new code, table still present) is harmless. Shipping both in one release remains the plan. Corrected 2026-12-14 after the T06 falsifier.
 - **Order on deploy.** Deploy build → Flyway applies Migration 1 then 2. No pre-drop dump (OPS-001 withdrawn 2026-12-14).
 - **Rollback.**
-  - Code: `git revert` of the removal commit(s) restores everything in §2.
+  - Code: `git revert` of the **code** commits (T01–T03; T05 for the docs) restores the Java, XML, FTL, JS, CSS and i18n in §2. **Do not revert the migration commit (T04):** Flyway has already applied `…1533` and `…1534`, and deleting applied migration files leaves `schema_version` pointing at files that no longer exist. How `repair()` (run at boot by `MarloFlywayConfiguration`) treats that is unverified. Restore the data through the new forward migrations below (validation 2026-12-14).
   - Specificities: a new forward migration re-inserting the three `parameters` rows and their `custom_parameters` (all `false`).
   - Table: a new forward migration re-creating `tip_parameters` from `V2_6_0_20240305_1400` plus the four `ALTER` migrations, empty: no dump is kept (OPS-001 withdrawn). The TIP configuration would have to be re-entered.
   - Reverting code without restoring the table does **not** fail at boot (P-9). Instead the TIP Management entry reappears for super admins (missing `tip_section_active` defaults to visible), and `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` error on the missing table. Restore the specificities and the table (empty) together with the code (Corrected 2026-12-14 after the T06 falsifier).
@@ -171,7 +171,7 @@ Reverted behaviors and the question "what does removing this break?":
 
 | Reverted behavior | What could break | Answer |
 |---|---|---|
-| TIP email on PL/PC assignment | Someone relying on TIP being told about new non-CGIAR leaders | Flag is `false` everywhere checked (P-4); in prod forks UNVERIFIED (P-5, owner: Kenji, before merge) |
+| TIP email on PL/PC assignment | Someone relying on TIP being told about new non-CGIAR leaders | Flag is `false` everywhere checked (P-4) and in AICCRA production; forks closed by owner decision (P-5, settled 2026-12-14) |
 | System Admin "TIP Management" | Admins editing the TIP token | Screen hidden while the flag is `false`; data not kept (OPS-001 withdrawn) |
 | `AESConvert` | Another caller | None: only `TipDinamicUrlGenerationAction` (P-6) |
 | `ExceptionEmailTest` sample name | Masking coverage | Same coverage with a renamed `token`-bearing name (P-12) |
@@ -185,19 +185,19 @@ No concrete breakage left unaddressed.
 |---|---|
 | Tasks | 6 |
 | LOC | ~1,800 deleted (amended from ~1,450 during T02, user-approved 2026-12-14) / ~150 added (parse test ~100, 2 migrations ~20, edits ~30); hand-written diff to review ≈ 230 lines, the rest whole-file deletions. *Amended 2026-12-14 during T01, approved by the user: the original "~40 added" did not count the T01 parse test (99 lines).* |
-| Review rounds | 7 (one per task, plus one spare for the menu/FTL task) |
+| Review rounds | 7 (one per task, plus one spare for the menu/FTL task); *amended to 8 on 2026-12-14, user-approved, after the P-9 amendment needed a second round* |
 
 Depth check: Standard matches — many files, one concept, low logic, one destructive migration.
 
 ## 16. Premise Ledger
 
-Count: 13 verified, 2 `UNVERIFIED` (1 High, 1 Low).
+Count (updated at validation 2026-12-14): 15 premises; 13 verified, 1 settled in T06 (P-15), 1 refuted and corrected (P-9). P-5 settled (AICCRA query plus owner decision for the forks). None open.
 Blast-radius triggers: `consumer` fires (removed exported symbols, i18n keys, menu entries, routes); `live-path` fires (Project Partners save named as a user action); `shared-state` fires (the specificity keys are read by more than one component).
 
 | # | Claim | Class | Citation (as run) | Verified at | If false | Settled by |
 |---|---|---|---|---|---|---|
 | P-1 | TIP is reachable only through four Struts mappings | location | `struts-tip.xml:10`, `struts.xml:652`, `struts-json.xml:1393-1408`, `struts-superadmin.xml:230-237`; `grep -rnE "tipGenerateUrlAction\|tipTokenService\|tipManagement\|/tip" marlo-web/src/main/resources/*.xml` → those hits only | a02861fa54 | Another entry point stays live → scope grows (High) | — |
-| P-2 | Consumers of `TipParameters`/`TipParametersManager` are only the four TIP actions and `ProjectPartnerAction` | consumer | `grep -rlnE "TipParameters" marlo-*/src` → the 5 data-layer files, `hibernate.cfg.xml`, the 4 actions, `ProjectPartnerAction.java` | a02861fa54 | Another class breaks at compile → task T2 grows (Low) | — |
+| P-2 | Consumers of `TipParameters`/`TipParametersManager` are only three TIP actions (`TipDinamicUrlGenerationAction`, `TipGetTokenServiceAction`, `TIPManagementAction`; `TIPEmbeddedAction` does not use it, corrected at validation 2026-12-14) and `ProjectPartnerAction` | consumer | `grep -rlnE "TipParameters" marlo-*/src` → the 5 data-layer files, `hibernate.cfg.xml`, 3 actions, `ProjectPartnerAction.java` | a02861fa54 | Another class breaks at compile → task T2 grows (Low) | — |
 | P-3 | The System Admin TIP entry is visible when `tip_section_active` is absent | live-path | `menu-superadmin.ftl:39` (`specificityValue(..)?has_content ? hasSpecificities(..) : true`); `BaseAction.java:9087-9093` returns null for a missing key | a02861fa54 | D-4 unnecessary (Low) | — |
 | P-4 | All three `tip_*` specificities are `false` for 45/47 (and 48–50 where present) in all local copies | data-env | `SELECT p.id,p.key,cp.global_unit_id,cp.value … WHERE p.key LIKE 'tip\_%'` over every schema containing `tip_parameters` (16 schemas), MySQL local, 2026-12-14 | a02861fa54 | TIP live for AICCRA → user-visible removal (High) | — |
 | P-5 | TIP is off in production for every fork (REAP, PABRA, FSRP) and AICCRA prod | data-env | **AICCRA prod verified 2026-12-14:** Kenji ran `SELECT gu.acronym, p.key, cp.value FROM custom_parameters cp JOIN parameters p … JOIN global_units gu … WHERE p.key IN (the three keys)` → AICCRA and AICCRA_III, all three `false`. Forks (REAP, PABRA, FSRP): settled by owner decision, "TIP will not be used in any environment" (Kenji, 2026-12-14) | 86a6a8c8a3 | Removal is user-visible there; release note and owner sign-off needed (High) | Settled: AICCRA by query, forks by owner decision |
@@ -217,5 +217,6 @@ Blast-radius triggers: `consumer` fires (removed exported symbols, i18n keys, me
 
 ## 17. Open Risks
 
-- P-5 (High, UNVERIFIED) — owner Kenji, before merge.
+- ~~P-5 (High, UNVERIFIED) — owner Kenji, before merge.~~ Settled 2026-12-14 (AICCRA query; forks by owner decision).
+- Constitutional review of `docs/trd/trd.md` and `docs/ux-ui/design.md` before the merge into `staging` (requirements Decision Log).
 - ~~OPS-001 dump owner/storage (requirements Q1).~~ Closed 2026-12-14: OPS-001 withdrawn.

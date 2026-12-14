@@ -231,6 +231,6 @@ the catalog row breaks the screen's synthetic-default rendering for other units 
 
 - `bi_parameters` (`BiParameters`) — a separate table for the BI module, with its own manager and screens.
   The TIP module, its `tip_parameters` table (`TipParameters`) and the three `tip_*_active` specificities were removed 2026-12-14, spec `changes/remove-tip-module`.
-  Recovery: the code and migrations are recoverable from git history; restore with `git revert <commit>` (commit hash: to be filled at archive).
+  Recovery: the code is recoverable from git history; restore it with `git revert` of the code commits (hashes: to be filled at archive). Never revert the migration commit: its files are already applied. Re-create the table (empty, no data was kept) and re-insert the specificities with new forward migrations.
 - The CRP-admin-level screens (`crp/admin/*`), which edit a different set of per-CRP configuration.
 - Roles and permissions themselves (only the Roles-category *parameter values*, which are role ids, are in scope).

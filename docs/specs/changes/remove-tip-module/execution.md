@@ -25,7 +25,7 @@
 | Measure | Budget | Actual (running) |
 |---|---|---|
 | Tasks | 6 | 6 |
-| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 133 added (99 = parse test, 18 = migrations, 11 = docs) · 1,729 deleted |
+| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 132 added (code 122 = parse test 99 + migrations 18 + edits 5; docs 10) · 1,729 deleted (code 1,710; docs 19) |
 | Review rounds | 7 → 8 (amended 2026-12-14, user-approved) | 8 |
 
 ## Task Execution History
@@ -130,7 +130,7 @@ Running totals: tasks 3/6 · LOC added 104, deleted 1,710 · review rounds 3/7. 
   - 9 = 3 keys × 3 rows from the historical CREATE migrations.
   - P-8 holds: no FK points at `tip_parameters`.
   - The §14 rollback list of four ALTER migrations matches the tree.
-  - Non-gating: OPS-001 dump owner (Q1) remains a release blocker.
+  - Non-gating: OPS-001 dump owner (Q1) remains a release blocker. *(Superseded: OPS-001 was withdrawn and Q1 closed later on 2026-12-14.)*
 - runtime events: first Implementer spawn interrupted by the user (no DB side effects found: no `tiprm%` schema, no client process)
 - spawns: implementer 7 calls, 81,288 tokens, ended complete; reviewer 13 calls, 59,078 tokens, ended complete
 
@@ -229,7 +229,7 @@ Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. 
   - Cause: `hibernate.hbm2ddl.auto=validate` is **commented out** in `hibernate.cfg.xml:16-20` (INT vs BIGINT keys). Hibernate does not validate the schema at boot, so the boot check cannot detect a missing table.
   - Consequences:
     - (1) T02 and T06 boot evidence proves the mappings load, not schema agreement. Consistency rests on the clean compile plus `G` grep 0 plus T04 counts.
-    - (2) design §14 "release coupling" overstates the risk: an older build against a dropped table boots, and fails only if it queries `TipParameters`. Only the Project Partners TIP email is guarded by a specificity. `tipManagement.do` (whose menu entry becomes visible once `tip_section_active` is missing), `tipTokenService.do` and `tipGenerateUrlAction.do` query the table unguarded. So a code rollback needs the table restored from the OPS-001 dump. Corrected after the P-9 amendment review.
+    - (2) design §14 "release coupling" overstates the risk: an older build against a dropped table boots, and fails only if it queries `TipParameters`. Only the Project Partners TIP email is guarded by a specificity. `tipManagement.do` (whose menu entry becomes visible once `tip_section_active` is missing), `tipTokenService.do` and `tipGenerateUrlAction.do` query the table unguarded. So a code rollback needs the table restored from the OPS-001 dump. Corrected after the P-9 amendment review. *(Superseded: no dump exists after OPS-001 was withdrawn; the table is re-created empty.)*
     - (3) P-9 in design.md and the `validate` claim in requirements.md :141 and proposal.md :45 are false. An amendment is proposed to the user.
 - Cleanup:
   - Both instances stopped (only own PIDs); the other checkout's `cargo:run` untouched.
@@ -245,12 +245,12 @@ Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. 
 - Constitutional review condition (Decision Log).
 - P-9 amendment of design / requirements / proposal (proposed).
 
-Running totals: tasks 5/6 (T06 awaiting sign-off) · LOC added 133, deleted 1,729 · review rounds 6/7.
+Running totals: tasks 5/6 (T06 awaiting sign-off) · LOC added 132 (corrected at validation; was 133), deleted 1,729 · review rounds 6/7.
 
 **P-9 amendment (user-approved, after T06)**
 - Files: `design.md` (§14 release coupling and Rollback; Premise Ledger P-9 refuted, P-15 settled), `requirements.md` (verification row), `proposal.md` (fact row, R1), `tasks.md` (T02 falsifier, T06 verification, integration line), and this file (T06 consequence (2)).
 - Reviewer (`akili-reviewer`, opus, checklist), round 7: **FAIL**. The reasoning "old guards skip the TIP paths" did not match the source. Only the Project Partners email is guarded (`ProjectPartnerAction.java:1006`). `TIPManagementAction:52/106`, `TipGetTokenServiceAction:54` and `TipDinamicUrlGenerationAction:69` query unguarded, and `menu-superadmin.ftl:39` shows the entry when `tip_section_active` is missing.
-- Rework: §14 coupling and Rollback (the "fails at boot" bullet was also false), R1 and consequence (2) rewritten. Rollback now restores the specificities and the table, from the OPS-001 dump, together with the code.
+- Rework: §14 coupling and Rollback (the "fails at boot" bullet was also false), R1 and consequence (2) rewritten. Rollback now restores the specificities and the table, from the OPS-001 dump, together with the code. *(Superseded: no dump exists after OPS-001 was withdrawn; the table is re-created empty.)*
 - Budget tripwire: round 8 > 7. Escalated; the user accepted.
 - Reviewer round 8: **PASS**, all four places now match the base code. Non-gating wording point applied: the token and URL actions return ERROR, TIP Management shows an empty form, and saving it throws.
 - spawns: reviewer 14 + 3 calls, 60,628 + 71,088 tokens, ended complete
@@ -273,7 +273,7 @@ Running totals: tasks 5/6 (T06 awaiting sign-off) · review rounds 8/8.
 |---|---|
 | Tasks | 6/6 PASS, each on attempt 1 |
 | Commits | `c2054e92e1` T01 · `ef787724a0` T02 · `f66240fa09` T03 · `0657f06737` T04 · `a9f2414122` T05 · `f1cb8ee673` T06 evidence · `86a6a8c8a3` P-9 amendment · closing commit |
-| Budget | tasks 6/6; LOC 133 added / 1,729 deleted (amended budget ~150 / ~1,800); review rounds 8/8 (amended from 7, user-approved) |
+| Budget | tasks 6/6; LOC 132 added / 1,729 deleted (amended budget ~150 / ~1,800); review rounds 8/8 (amended from 7, user-approved) |
 | Premises | P-5 closed (AICCRA query, forks by owner decision); P-9 refuted, spec corrected; P-15 settled |
 | Decisions after specify | OPS-001 withdrawn (no dump); Decision Log entry for the constitutional edit of `trd.md` and `ux-ui/design.md` |
 | Pre-existing findings (not fixed, out of scope) | Reports Management: a large OICR template exceeds Struts' multipart string limit and the save silently returns INPUT; `save()` inserts a new row on every save |

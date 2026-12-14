@@ -5,7 +5,7 @@
 **Owner:** IBD team (Kenji Tanaka)
 **Last Updated:** 2026-12-14
 **Implements design:** docs/specs/changes/remove-tip-module/design.md
-**Branching:** feature branch `remove-tip-module` from `staging`, created with `git switch --no-track -c remove-tip-module origin/staging`.
+**Branching:** feature branch `feature/remove-tip-module` from `staging`, created with `--no-track` (the name in this line was corrected at validation 2026-12-14).
 **Target merge:** staging (then promoted to main per release process — never by an agent).
 
 ## 1. Execution Context
@@ -24,7 +24,7 @@
   - route grep `grep -rnE "tipGenerateUrlAction|tipTokenService|name=\"tipManagement\"|struts-tip" marlo-web/src/main/resources/*.xml` → **4**;
   - constants grep `grep -rnE "TIP_(SECTION|SECURITY|NOTIFICATION_EMAIL)_ACTIVE" marlo-*/src` → **8**;
   - i18n grep (T3) → **19 per file × 6 files**;
-  - docs grep (T5) → **15 lines**.
+  - docs grep (T5) → **15 lines** as estimated; **17** observed at T05 (2 are "dissemination" false positives in `ux-ui/design.md`).
 
 `G` = `TipParameters|tip_section_active|tip_security_active|tip_notification_email_active|struts-tip|TIPEmbedded|TIPManagement|tipTokenService|tipGenerateUrlAction|menu\.tip|tipParameter|tipSection|AESConvert|tipManagement|tipEmbedded`, run as `grep -rniE "$G" marlo-*/src | grep -v "/database/migrations/"`.
 
@@ -79,7 +79,7 @@
 - **Falsifier:** keep the `hibernate.cfg.xml` mapping line while deleting the `.hbm.xml` → startup is expected to fail on the missing mapping resource (not exercised; not on `validate`, which is commented out: design P-9); keep one `TIP_*` reference in `ProjectPartnerAction` → compile red.
 - **Red run:** constants grep observed **8** at `a02861fa54`; `grep -rln "TipParameters\|AESConvert" marlo-*/src` observed **12** files at `a02861fa54` (9 expected after T01 deletes the three referencing actions).
 - **Disqualifier:** a compile that reports far fewer than ~2400 (marlo-data) / ~1040 (marlo-web) files compiled reused stale classes — not evidence; a whole-file line-ending flip in `ProjectPartnerAction` buries the diff — not reviewable, redo.
-- **Consumers:** P-2 (`TipParameters*` — the 4 actions removed in T01 and `ProjectPartnerAction`), P-6 (`AESConvert` — `TipDinamicUrlGenerationAction`, removed in T01). Test sweep → none.
+- **Consumers:** P-2 (`TipParameters*` — 3 of the actions removed in T01, and `ProjectPartnerAction`), P-6 (`AESConvert` — `TipDinamicUrlGenerationAction`, removed in T01). Test sweep → none.
 - **Review:** `checklist` — touches a save-path action, but only removes a post-save branch; reviewer confirms the role email path is unchanged.
 - **Done when:** gates green; both greps 0; role email untouched in the diff.
 - **Skills:** `marlo-verify`
@@ -136,21 +136,21 @@
 - **Design:** §10; D-6
 - **Files touched (deliverables of this spec, including the shared files):** `docs/specs/domain/admin/design.md`, `docs/specs/domain/admin/roles-permissions-catalog.md`, `docs/specs/domain/parameters/agent-context.md`, `docs/specs/domain/bi/agent-context.md`, `docs/specs/domain/ai-services/agent-context.md`, `docs/trd/trd.md`, `docs/ux-ui/design.md`
 - **Verification:**
-  - sweep keyed on the obligation, not the identifier: `grep -niE "\bTIP\b|tip_section|TipParameters|tipManagement|tipEmbedded|Technology Innovation Profile|Dissemination" <the seven files>` → every remaining hit states the removal (date 2026-12-14, spec path); baseline 15 lines
+  - sweep keyed on the obligation, not the identifier: `grep -niE "\bTIP\b|tip_section|TipParameters|tipManagement|tipEmbedded|Technology Innovation Profile|Dissemination" <the seven files>` → every remaining hit states the removal (date 2026-12-14, spec path); baseline 15 lines estimated, 17 observed
   - backward sweep: `grep -rn "remove-tip-module\|tip_section_active" docs/specs --include=*.md` read in full; no active doc asserts TIP is present
   - `adauth-retirement-analysis.md` untouched (D-6)
 - **Falsifier:** leave `docs/ux-ui/design.md:264` (`tip/tipEmbedded.ftl` row) as is → the sweep shows a hit not stating removal.
-- **Red run:** sweep observed **15** lines at `a02861fa54`, none stating removal.
+- **Red run:** sweep observed **15** lines at `a02861fa54` per the proposal; 17 at T05 (two false positives), none stating removal.
 - **Disqualifier:** a hit "fixed" by deleting the sentence that carried another obligation (e.g. the module list line in `trd.md:229` also lists other Struts files) is a loss, not a fix — edit the TIP part only.
 - **Consumers:** none.
 - **Review:** `checklist` — documentation, two shared files.
-- **Done when:** sweep clean; the recovery note ("restore with `git revert <commit>`") is placed in `parameters/agent-context.md` and filled with the hash at archive.
+- **Done when:** sweep clean; the recovery note ("restore with `git revert <commit>`") is placed in `parameters/agent-context.md` and filled with the hashes at archive (code commits only, never the migration commit — validation 2026-12-14).
 - **Skills:** `cognitive-doc-design`
 
 ### CHG-TIPRM-001-T06 — Full verification and local smoke (HITL)
 
 - **Status:** [x] done (PASS attempt 1, signed off by Kenji 2026-12-14) · **Size:** S · **Depends on:** T01–T05
-- **Requirements:** FN-001..005 scenarios, NF-001..003, OPS-001 (release note text); settles P-5 and P-15
+- **Requirements:** FN-001..005 scenarios, NF-001..003, OPS-001 (release note text; OPS-001 withdrawn 2026-12-14, the note states the removal only); settles P-5 and P-15
 - **Design:** §14; P-5, P-15
 - **Verification (Leader, nobody else building):**
   - full gates once more: clean compile of the three modules, Checkstyle delta on all changed Java, unit suite `-am`, parse test, `G` grep → 0 outside migrations
@@ -160,8 +160,8 @@
   - open and save Reports Management
   - Project Partners: assign a non-CGIAR user as PL and save (wait for page JS init before Save) → save succeeds; check mail log / `email_logs` for the role email and no TIP-team email. Local 500s send real mail — ask before provoking errors
   - P-5: Kenji confirms the TIP flags in each production database (AICCRA, REAP, PABRA, FSRP) or records the decision to proceed
-  - draft the OPS-001 line for the release note: "Dump `tip_parameters` before deploying; the table is dropped by migration …"
-- **Falsifier:** run the smoke on a build where T02 kept `hibernate.cfg.xml:435` → boot fails; this proves the boot check can fail.
+  - draft the release note line. ~~"Dump `tip_parameters` before deploying …"~~ No dump since OPS-001 was withdrawn; the note states the removal of the specificities and the table
+- **Falsifier:** ~~run the smoke on a build where T02 kept `hibernate.cfg.xml:435` → boot fails~~ The falsifier actually run restored the class, the `.hbm.xml` and the mapping line together against the dropped table, and the app **booted** (P-9 refuted, schema validation is commented out). The "mapping line only" variant is predicted to fail on the missing resource but was not exercised (validation 2026-12-14).
 - **Red run:** n/a — verification task, no code; observed values recorded in `execution.md`.
 - **Disqualifier:** smoke run on a database without the migrations applied does not test MIG + boot together; a save clicked before page JS init is not evidence (it produced a false failure before).
 - **Consumers:** n/a.
@@ -193,7 +193,7 @@ T01..T04 ──► T05 ──► T06
 
 ## 7. Rollback Plan
 
-- **Code:** `git revert` the removal commits.
+- **Code:** `git revert` the code commits only (T01–T03; T05 for docs). Never the migration commit (T04): its files are already applied (design §14).
 - **Data:** restore the table first (new forward migration re-creating it, empty, from the 2024 migrations; no dump exists), then re-insert the three specificities with a new forward migration — before redeploying reverted code. Otherwise the app still boots (design P-9), but the TIP Management entry reappears and the TIP endpoints fail.
 
 ## 8. Definition of Done

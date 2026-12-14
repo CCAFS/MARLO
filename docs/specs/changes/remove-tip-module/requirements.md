@@ -69,7 +69,7 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 
 ### Documentation
 
-- CHG-TIPRM-001-DOC-001 — Every active spec or baseline document that describes TIP as present (admin design and roles catalog, parameters / bi / ai-services agent contexts, TRD, UX/UI design) MUST be amended in this change to record the removal (KZ-enhancement--homepage-schedule-1).
+- CHG-TIPRM-001-DOC-001 — Every active spec or baseline document that describes TIP as present (admin design and roles catalog, parameters / bi / ai-services agent contexts, TRD, UX/UI design) MUST be amended in this change so it no longer describes TIP as present. It either records the removal (date and spec path) or drops the TIP-only inventory entry; inventory lists (TRD package and mapping lists, the roles catalog table) only drop the entry (KZ-enhancement--homepage-schedule-1; wording clarified at validation 2026-12-14).
 
 ## 4. Out-of-Scope
 
@@ -89,8 +89,8 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 ### Scenario: TIP routes are gone (FN-001)
 
 - GIVEN a logged-in super admin on a build with this change
-- WHEN they request `/tip/<crp>/tip.do`, `/tipGenerateUrlAction.do`, `/tipTokenService.do` or `/tipManagement.do`
-- THEN Struts answers with its "no action mapped" handling, not a TIP page or JSON
+- WHEN they request `/tip/<crp>/tip.do`, `/tipGenerateUrlAction.do`, `/tipTokenService.do`, `/tipManagement.do` or `/superadmin/tipManagement.do`
+- THEN no TIP page or JSON is served: `/superadmin/tipManagement.do` answers Struts' "no action mapped" 404, and the root-namespace routes fall to `default-action-ref login` (login page without a session, redirect to the dashboard with one), as observed in T06 (design P-15; reworded at validation 2026-12-14)
 - BUT it must NOT return HTTP 200 with TIP content
 - AND IT MUST log no TIP class instantiation
 
@@ -162,7 +162,7 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 ## 9. Open Questions
 
 - ~~Q1 — Who dumps the `tip_parameters` row in each real environment (AICCRA prod, forks) and where is it stored? (OPS-001)~~ Closed 2026-12-14: no dump (OPS-001 withdrawn).
-- Q2 — Is TIP enabled in production for any fork (REAP, PABRA, FSRP)? To be confirmed before merge.
+- ~~Q2 — Is TIP enabled in production for any fork (REAP, PABRA, FSRP)? To be confirmed before merge.~~ Closed 2026-12-14: owner decision "TIP will not be used in any environment"; AICCRA production checked, all `false` (Decision Log).
 
 ## 10. Decision Log
 
