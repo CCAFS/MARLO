@@ -197,6 +197,8 @@ public class ProjectExpectedStudiesAction extends BaseAction {
    */
   private static final long serialVersionUID = 597647662288518417L;
   private static final long[] EMPTY_ARRAY = {};
+  // Session key, followed by the OICR id, of the tab a successful save reopens (see save() and prepare())
+  private static final String STUDY_INDEX_TAB_KEY = "studyIndexTab:";
   private static HashMap<String, String> isSaving = new HashMap<>();
 
 
@@ -905,9 +907,14 @@ public class ProjectExpectedStudiesAction extends BaseAction {
 
 
     this.loggedCrp = (GlobalUnit) this.getSession().get(APConstants.SESSION_CRP);
+    this.loggedCrp = this.crpManager.getGlobalUnitById(this.loggedCrp.getId());
+    this.setPhaseID(this.getActualPhase().getId());
 
-    // The tab a save came from (see save()); read once, so a later visit opens on General again
-    final Object savedTab = this.getSession().remove("studyIndexTab");
+    this.expectedID =
+      Integer.parseInt(StringUtils.trim(this.getRequest().getParameter(APConstants.EXPECTED_REQUEST_ID)));
+
+    // The tab a successful save of this OICR came from (see save()); read once, so a later visit opens on General
+    final Object savedTab = this.getSession().remove(STUDY_INDEX_TAB_KEY + this.expectedID);
     if (savedTab != null) {
       try {
         this.indexTab = Integer.parseInt(savedTab.toString());
@@ -915,11 +922,6 @@ public class ProjectExpectedStudiesAction extends BaseAction {
         this.indexTab = 0;
       }
     }
-    this.loggedCrp = this.crpManager.getGlobalUnitById(this.loggedCrp.getId());
-    this.setPhaseID(this.getActualPhase().getId());
-
-    this.expectedID =
-      Integer.parseInt(StringUtils.trim(this.getRequest().getParameter(APConstants.EXPECTED_REQUEST_ID)));
 
     if (this.getRequest().getParameter(APConstants.TRANSACTION_ID) != null) {
 
@@ -2338,8 +2340,6 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   public String save() {
 
     ProjectExpectedStudiesAction.getIsSaving().put("" + expectedID, "1");
-    // Reopen the tab the user saved from: prepare() takes it back from the session on the page after the redirect
-    this.getSession().put("studyIndexTab", this.indexTab);
 
 
     final User user = this.getCurrentUser();
@@ -2637,6 +2637,9 @@ public class ProjectExpectedStudiesAction extends BaseAction {
         } else {
           this.addActionMessage("message:" + this.getText("saving.saved"));
         }
+        // SUCCESS reloads this same OICR: prepare() takes the tab back from the session there. Stored only here, and
+        // under this OICR's id, so a save that redirects elsewhere or is refused leaves nothing for the next OICR
+        this.getSession().put(STUDY_INDEX_TAB_KEY + this.expectedID, this.indexTab);
         return SUCCESS;
       } else {
         this.addActionMessage("");
