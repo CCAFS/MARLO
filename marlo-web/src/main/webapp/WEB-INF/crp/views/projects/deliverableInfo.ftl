@@ -115,11 +115,11 @@
       <div class="dlf-field dlf-field--status">
         [@customForm.select name="deliverable.deliverableInfo.status" label=""   i18nkey="project.deliverable.generalInformation.status" listName="status"  multiple=false required=true header=false className="status isNew-${isDeliverableNew?string}" editable=editable || editStatus/]
         [#-- A new deliverable at reporting is reported as complete --]
-        [#if isDeliverableNew && editable && (reportingActive)]
+        [#if isDeliverableNew && editable && (reportingPhase)]
           <p class="dlf-hint">[@s.text name="project.deliverable.redesign.newShouldBeComplete" /]</p>
         [/#if]
         [#-- At reporting the validator flags an On-going status: say why next to the field --]
-        [#if !isDeliverableNew && editable && (reportingActive)]
+        [#if !isDeliverableNew && editable && (reportingPhase)]
           <p class="dlf-hint dlf-hint--warn" data-dlf-ongoing-hint[#if ((deliverable.deliverableInfo.status)!0) != 2] hidden[/#if]>[@s.text name="project.deliverable.redesign.status.ongoingAtReporting" /]</p>
         [/#if]
       </div>
@@ -215,7 +215,7 @@
     [/#if]
 
     [#-- Contribution to LP6 --]
-    [#if action.hasSpecificities('crp_lp6_active') && reportingActive && ((action.getProjectLp6ContributionValue(project.id, actualPhase.id))!false) ]
+    [#if action.hasSpecificities('crp_lp6_active') && reportingPhase && ((action.getProjectLp6ContributionValue(project.id, actualPhase.id))!false) ]
       <div class="dlf-field dlf-divided dlf-lp6">
         <label>[@s.text name="deliverable.LP6Contribution.contribution"/][@customForm.req required=true /]</label>
         [@customForm.radioFlat id="lp6Contribution-yes" name="deliverable.contribution" label="Yes" value="true"  checked=(action.getHasLp6ContributionDeliverable(deliverable.id,actualPhase.id))!false cssClassLabel="radio-label-yes" editable=editable /]

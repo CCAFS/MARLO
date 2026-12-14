@@ -103,17 +103,6 @@
 				<property name="message" value="Do not compare a phase name with a literal or a constant: use isPlanningPhase(), isProgressPhase() or isReportingPhase() (ENH-PHASE-TYPE-UNIFICATION-001, NF-006)."/>
 			</module>
 
-			<!-- Lets the deprecated phase aliases in BaseAction (and their alias test) opt out of the FN-005 rule above
-			     (id RemovedPhaseTypeMethod) only. Both RegexpSinglelineJava modules share the check class name, and in
-			     Checkstyle 8.18 a class-name match decides before messageFormat is read, so checkFormat targets the module
-			     id instead: the NF-006 rule (PhaseNameLiteral) can never be silenced by these markers. Only by these two exact
-			     markers, only on the commented line. T11b removes the aliases and this filter. -->
-			<module name="SuppressWithNearbyCommentFilter">
-				<property name="commentFormat" value="CHECKSTYLE\.OFF\: RegexpSinglelineJava - (deprecated alias until T11b|alias under test)"/>
-				<property name="checkFormat" value="^RemovedPhaseTypeMethod$"/>
-				<property name="influenceFormat" value="0"/>
-			</module>
-
 			<!-- Logging guardrail (OPS-004, trd.md 9.1): console printing and bare printStackTrace() are
 			forbidden; use the class slf4j LOG instead. Any use of System.out / System.err is reported, as is
 			printStackTrace() and printStackTrace(System.xxx). printStackTrace(writer) is a legitimate way to

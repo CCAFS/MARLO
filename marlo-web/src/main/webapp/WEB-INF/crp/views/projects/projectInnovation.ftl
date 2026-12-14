@@ -110,7 +110,7 @@
 
       [@s.form action=actionName cssClass="pure-form" enctype="multipart/form-data" ]
 
-        [#assign isProgressActive = action.isProgressActive() /]
+        [#assign isProgressPhase = action.isProgressPhase() /]
 
         [#-- A2-2613: the Alliance Alignment tab is gone unless innovation_alliance_alignment_active is on (off for
              AICCRA-FSRP IV only, see its migrations). On, the tab shows when an Alliance center is selected, as before. --]

@@ -420,25 +420,25 @@
             </div>
             <div class="col-md-2 col-sm-2 col-xs-3">
               <div class="text-area-container">
-              [#if redesign][@s.text name="project.deliverable.redesign.split.total" /][#else][@customForm.text name="involveParticipants.sharedClusters.participants" /][/#if][#if !redesign][@customForm.req required=(reportingActive && validateIsProgressWithStatus!true) /][/#if]
+              [#if redesign][@s.text name="project.deliverable.redesign.split.total" /][#else][@customForm.text name="involveParticipants.sharedClusters.participants" /][/#if][#if !redesign][@customForm.req required=(reportingPhase && validateIsProgressWithStatus!true) /][/#if]
               </div>
               <br>
             </div>
             <div class="col-md-2 col-sm-2 col-xs-3 femaleNumbers">
               <div class="text-area-container">
-              [#if redesign][@s.text name="project.deliverable.redesign.split.females" /][#else][@customForm.text name="involveParticipants.sharedClusters.females" /][/#if][#if !redesign][@customForm.req required=(reportingActive && validateIsProgressWithStatus!true) /][/#if]
+              [#if redesign][@s.text name="project.deliverable.redesign.split.females" /][#else][@customForm.text name="involveParticipants.sharedClusters.females" /][/#if][#if !redesign][@customForm.req required=(reportingPhase && validateIsProgressWithStatus!true) /][/#if]
               </div>
               <br>
             </div>
             <div class="col-md-2 col-sm-2 col-xs-3">
               <div class="text-area-container">
-              [#if redesign][@s.text name="project.deliverable.redesign.split.african" /][#else][@customForm.text name="involveParticipants.sharedClusters.africans" /][/#if][#if !redesign][@customForm.req required=(reportingActive && validateIsProgressWithStatus!true) /][/#if]
+              [#if redesign][@s.text name="project.deliverable.redesign.split.african" /][#else][@customForm.text name="involveParticipants.sharedClusters.africans" /][/#if][#if !redesign][@customForm.req required=(reportingPhase && validateIsProgressWithStatus!true) /][/#if]
               </div>
               <br>
             </div>
             <div class="col-md-2 col-sm-2 col-xs-3 femaleNumbers">
               <div class="text-area-container">
-              [#if redesign][@s.text name="project.deliverable.redesign.split.youth" /][#else][@customForm.text name="involveParticipants.sharedClusters.youth" /][/#if][#if !redesign][@customForm.req required=(reportingActive && validateIsProgressWithStatus!true) /][/#if]
+              [#if redesign][@s.text name="project.deliverable.redesign.split.youth" /][#else][@customForm.text name="involveParticipants.sharedClusters.youth" /][/#if][#if !redesign][@customForm.req required=(reportingPhase && validateIsProgressWithStatus!true) /][/#if]
               </div>
               <br>
             </div>
@@ -644,7 +644,7 @@
            answers as option chips and the "No" note as an alert. --]
       [#local redesign = (deliverableFormRedesign)!false /]
       <div class="form-group[#if redesign] dlf-chipRadios[/#if]">
-        <label for="">[@s.text name="project.deliverable.dissemination.confidential" /]? [@customForm.req required=(reportingActive && validateIsProgressWithStatus!true!true) /]</label> <br />
+        <label for="">[@s.text name="project.deliverable.dissemination.confidential" /]? [@customForm.req required=(reportingPhase && validateIsProgressWithStatus!true!true) /]</label> <br />
         [#assign isConfidential = (deliverable.dissemination.confidential?string)!""]
         [@customForm.radioFlat id="confidetial-yes" name="${name}.confidential" label="Yes" value="true"  checked=(isConfidential == "true")  cssClass="radioType-confidential" cssClassLabel="radio-label-yes" editable=editable /]
         [@customForm.radioFlat id="confidetial-no"  name="${name}.confidential" label="No"  value="false" checked=(isConfidential == "false") cssClass="radioType-confidential" cssClassLabel="radio-label-no"  editable=editable /]

@@ -29,7 +29,7 @@
 
 [#-- "project" / "cluster" / "team", per global unit --]
 [#assign sectionNoun = (action.getText("projects.menu.status.noun"))!"project" /]
-[#assign fairLegendActive = ((reportingActive || actualPhase.upkeep) && action.hasSpecificities("crp_has_disemination"))!false /]
+[#assign fairLegendActive = ((reportingPhase || actualPhase.upkeep) && action.hasSpecificities("crp_has_disemination"))!false /]
 [#assign feedbackActive = action.hasSpecificities('feedback_active') /]
 [#assign duplicatedActive = action.hasSpecificities('duplicated_deliverables_functionality_active') /]
 [#assign canAddDeliverable = canEdit && (action.hasPermissionDeliverable("addDeliverable", projectID, "deliverableList") || action.hasPermission("addDeliverable")) /]
@@ -66,12 +66,12 @@
 
 [#-- Grid tracks follow the columns this global unit shows --]
 [#assign gridColumns = "72px minmax(0,1fr) 88px 140px" /]
-[#if reportingActive][#assign gridColumns = gridColumns + " 104px" /][/#if]
+[#if reportingPhase][#assign gridColumns = gridColumns + " 104px" /][/#if]
 [#if feedbackActive][#assign gridColumns = gridColumns + " 76px" /][/#if]
 [#assign gridColumns = gridColumns + " 140px 40px" /]
 
 [#assign toReportCount = 0 /]
-[#if reportingActive]
+[#if reportingPhase]
   [#list currentDeliverables as deliverable]
     [#if (deliverable.deliverableInfo.isRequiredToBeReported())!false][#assign toReportCount = toReportCount + 1 /][/#if]
   [/#list]
@@ -102,7 +102,7 @@
             <div class="dlv-head__main">
               <h1 class="dlv-head__title">[@s.text name="project.deliverableList.title" /]</h1>
               <span class="dlv-head__summary">
-                [#if reportingActive]
+                [#if reportingPhase]
                   [@s.text name="project.deliverableList.redesign.summary"][@s.param]${currentDeliverables?size?c}[/@s.param][@s.param]${phaseLabel}[/@s.param][@s.param]${toReportCount?c}[/@s.param][@s.param]${previousDeliverables?size?c}[/@s.param][/@s.text]
                 [#else]
                   [@s.text name="project.deliverableList.redesign.summaryNoReport"][@s.param]${currentDeliverables?size?c}[/@s.param][@s.param]${phaseLabel}[/@s.param][@s.param]${previousDeliverables?size?c}[/@s.param][/@s.text]
@@ -122,7 +122,7 @@
           <div class="dlv-note" role="note">
             <span class="dlv-note__icon" aria-hidden="true">i</span>
             <div class="dlv-note__body">
-              <p class="dlv-note__text">[#if reportingActive][@s.text name="project.deliverableList.help2" /][#else][@s.text name="project.deliverableList.help1" /][/#if]</p>
+              <p class="dlv-note__text">[#if reportingPhase][@s.text name="project.deliverableList.help2" /][#else][@s.text name="project.deliverableList.help1" /][/#if]</p>
               <div class="dlv-legend" id="dlv-legend" hidden>
                 [#if fairLegendActive]
                   <p class="dlv-legend__fair">[@s.text name="project.deliverableList.fairExplanation" /]</p>
@@ -238,7 +238,7 @@
               </span>
             </div>
 
-            [#if reportingActive]
+            [#if reportingPhase]
               <div class="dlv-focus" data-dlv-only="current">
                 [@s.text name="project.deliverableList.focusDeliverablesMessage"][@s.param]${currentCycleYear}[/@s.param][@s.param]<span class="dlv-report">[@dlvIcon "flash" /][@s.text name="project.deliverableList.redesign.report" /]</span>[/@s.param][/@s.text]
               </div>
@@ -251,7 +251,7 @@
                   [@dlvHead "title" "project.deliverableList.redesign.col.deliverable" /]
                   [@dlvHead "year" "project.deliverableList.redesign.col.year" /]
                   [@dlvHead "" "project.deliverableList.redesign.col.shared" /]
-                  [#if reportingActive][@dlvHead "" "project.deliverableList.redesign.col.fair" /][/#if]
+                  [#if reportingPhase][@dlvHead "" "project.deliverableList.redesign.col.fair" /][/#if]
                   [#if feedbackActive][@dlvHead "" "project.deliverableList.redesign.col.feedback" /][/#if]
                   [@dlvHead "status" "project.deliverableList.redesign.col.status" /]
                   <span class="dlv-th" role="columnheader"><span class="sr-only">[@s.text name="project.deliverableList.redesign.col.actions" /]</span></span>
@@ -327,7 +327,7 @@
   [#local isCurrent = set == "current" /]
   [#local isNew = action.isDeliverableNew(deliverable.id) /]
   [#local hasDraft = (action.getAutoSaveFilePath(deliverable.class.simpleName, "deliverable", deliverable.id))!false /]
-  [#local toReport = (reportingActive && info.isRequiredToBeReported())!false /]
+  [#local toReport = (reportingPhase && info.isRequiredToBeReported())!false /]
   [#local isOwner = (deliverable.project.id == projectID)!false /]
   [#local dlvTitle = (info.title)!"" /]
   [#local url][@s.url namespace=namespace action="${(crpSession)!}/deliverable"][@s.param name='deliverableID']${id}[/@s.param][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url][/#local]
@@ -406,7 +406,7 @@
       <span class="dlv-td dlv-td--shared[#if !shared?has_content] is-empty[/#if]" role="cell" data-label="[@s.text name="project.deliverableList.redesign.col.shared" /]"[#if shared?has_content] title="${shared}"[/#if]>
         [#if shared?has_content]${shared}[#else][@s.text name="project.deliverableList.redesign.notShared" /][/#if]
       </span>
-      [#if reportingActive]
+      [#if reportingPhase]
         <span class="dlv-td dlv-td--fair" role="cell" data-label="[@s.text name="project.deliverableList.redesign.col.fair" /]">
           [#if (info.requeriedFair())!false]
             [#list ["F", "A", "I", "R"] as letter]

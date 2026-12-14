@@ -29,7 +29,7 @@
 [#-- "project" / "cluster" / "team", per global unit --]
 [#assign sectionNoun = (action.getText("projects.menu.status.noun"))!"project" /]
 [#-- Dissemination and Quality check only exist in reporting or upkeep, and only with dissemination on --]
-[#assign showDisseminationTabs = ((reportingActive || actualPhase.upkeep) && action.hasSpecificities("crp_has_disemination"))!false /]
+[#assign showDisseminationTabs = ((reportingPhase || actualPhase.upkeep) && action.hasSpecificities("crp_has_disemination"))!false /]
 [#-- AICCRA III layout: Participants/Trainees is a General information section, not a Dissemination question --]
 [#assign participantsInGeneralInfo = action.hasSpecificities("deliverable_participants_general_info_active") /]
 
@@ -261,7 +261,7 @@
           [#-- Instructions --]
           <div class="dlf-note" role="note">
             <span class="dlf-note__icon" aria-hidden="true">i</span>
-            <p class="dlf-note__text">[#if reportingActive][@s.text name="project.deliverable.help2" /][#else][@s.text name="project.deliverable.help1" /][/#if]</p>
+            <p class="dlf-note__text">[#if reportingPhase][@s.text name="project.deliverable.help2" /][#else][@s.text name="project.deliverable.help1" /][/#if]</p>
           </div>
 
           [#if action.hasSpecificities('duplicated_deliverables_functionality_active') && duplicated]

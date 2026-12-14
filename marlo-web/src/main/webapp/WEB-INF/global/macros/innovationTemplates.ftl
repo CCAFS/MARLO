@@ -118,7 +118,7 @@
 [/#macro]
 
 [#macro innovationGeneral element name index=-1 template=false ]
-  [#local isProgressActive = action.isProgressActive() ]
+  [#local isProgressPhase = action.isProgressPhase() ]
   [#-- "project" / "cluster" / "team": an imported library does not see the template's sectionNoun --]
   [#local sectionNoun = (action.getText("projects.menu.status.noun"))!"project" /]
   [#-- A2-2613: the tab drawn as the design's cards over the deliverable form redesign (.dlf). Every field keeps the
@@ -197,7 +197,7 @@
         [#-- Other Innovation Nature --]
         [#local isNatureFour = (element.projectInnovationInfo.repIndInnovationNature.id == 4)!false]
         <div class="inf-other natureFourBlock" style="display:${isNatureFour?string('block','none')}">
-          [@customForm.input name="innovation.projectInnovationInfo.otherInnovationNature"  type="text" i18nkey="projectInnovations.otherInnovationNature" helpIcon=false required=!isProgressActive editable=editable  /]
+          [@customForm.input name="innovation.projectInnovationInfo.otherInnovationNature"  type="text" i18nkey="projectInnovations.otherInnovationNature" helpIcon=false required=!isProgressPhase editable=editable  /]
         </div>
       </div>
 
@@ -237,7 +237,7 @@
         [#-- Other Innovation Type --]
         [#local isTypeSix = (element.projectInnovationInfo.repIndInnovationType.id == 6)!false]
         <div class="inf-other typeSixBlock" style="display:${isTypeSix?string('block','none')}">
-          [@customForm.input name="innovation.projectInnovationInfo.otherInnovationType"  type="text" i18nkey="projectInnovations.otherInnovation" helpIcon=false required=!isProgressActive editable=editable  /]
+          [@customForm.input name="innovation.projectInnovationInfo.otherInnovationType"  type="text" i18nkey="projectInnovations.otherInnovation" helpIcon=false required=!isProgressPhase editable=editable  /]
         </div>
       </div>
 
@@ -343,7 +343,7 @@
       || (checkedScopeId == action.reportingIndGeographicScopeSubNational) /]
     [#local hasSpecifiedOutputCountries = ((element.projectInnovationInfo??) && (element.projectInnovationInfo.hasSpecifiedOutputCountries??))?then(element.projectInnovationInfo.hasSpecifiedOutputCountries,"") /]
     <section class="dlf-card geographicScopeBlock" id="dlf-geographicScope">
-      <h2 class="dlf-card__title">[@s.text name="projectInnovations.geographicScope" /][@customForm.req required=(editable && reportingActive) /]</h2>
+      <h2 class="dlf-card__title">[@s.text name="projectInnovations.geographicScope" /][@customForm.req required=(editable && reportingPhase) /]</h2>
       <span class="inf-fieldLabel">[@s.text name="projectInnovations.geographicImpact" /]</span>
 
       <div class="geographicScopeInput">
@@ -369,7 +369,7 @@
              multi-national and "Country" for the single-country scopes; setGeographicScope2 (global.js) swaps it --]
         [#local countriesLabelKey = (checkedScopeId == action.reportingIndGeographicScopeMultiNational)?then('geographicScope.countriesLabel', 'geographicScope.countryLabel') /]
         <div class="dlf-field nationalBlock" style="display:${(needsCountries)?string('block','none')}" data-label-single="[@s.text name="geographicScope.countryLabel" /]" data-label-multiple="[@s.text name="geographicScope.countriesLabel" /]">
-          [@customForm.select name="innovation.countriesIds" label="" i18nkey=countriesLabelKey listName="countries" keyFieldName="isoAlpha2"  displayFieldName="name" value="innovation.countriesIds" multiple=true required=!isProgressActive className="countriesSelect" disabled=!editable /]
+          [@customForm.select name="innovation.countriesIds" label="" i18nkey=countriesLabelKey listName="countries" keyFieldName="isoAlpha2"  displayFieldName="name" value="innovation.countriesIds" multiple=true required=!isProgressPhase className="countriesSelect" disabled=!editable /]
         </div>
 
         [#-- Regional scope --]
@@ -388,7 +388,7 @@
           </div>
           <div class="block-hasSpecifiedOutputCountries" style="display:${(geographicCountrySpecific)?string('block','none')}">
             [@customForm.labelText name="projectInnovations.geographicScopeTopic" text="projectInnovations.geographicScopeTopic" /]
-            [@customForm.select name="innovation.countriesIds" label="" i18nkey="projectInnovations.countries" listName="countries" keyFieldName="isoAlpha2"  displayFieldName="name" value="innovation.countriesIds" multiple=true required=!isProgressActive className="countriesSelect" disabled=!editable /]
+            [@customForm.select name="innovation.countriesIds" label="" i18nkey="projectInnovations.countries" listName="countries" keyFieldName="isoAlpha2"  displayFieldName="name" value="innovation.countriesIds" multiple=true required=!isProgressPhase className="countriesSelect" disabled=!editable /]
           </div>
         </div>
       </div>
@@ -404,7 +404,7 @@
 
       [#-- Lead Centers / Implementing partners --]
       <div class="dlf-field inf-leads">
-        [@customForm.elementsListComponent name="innovation.centers" i18nkey="innovation.centers" elementType="institution" elementList=innovation.centers label="projectInnovations.contributingCenters"  listName="centers" keyFieldName="id" displayFieldName="composedName" required=!isProgressActive /]
+        [@customForm.elementsListComponent name="innovation.centers" i18nkey="innovation.centers" elementType="institution" elementList=innovation.centers label="projectInnovations.contributingCenters"  listName="centers" keyFieldName="id" displayFieldName="composedName" required=!isProgressPhase /]
       </div>
 
       [#-- Define organizationRoles list for checkbox options --]
@@ -435,7 +435,7 @@
 
       [#-- Link to Performance Indicators: innovationFormRedesign.js draws the code pills and the add label --]
       <div class="dlf-field inf-indicators">
-        [@customForm.elementsListComponent name="innovation.crpOutcomes" elementType="crpOutcome" elementList=(innovation.crpOutcomes)![] label="innovation.outcomes" helpIcon=false listName="crpOutcomes" keyFieldName="id" displayFieldName="composedName" required=!isProgressActive isMainTitle=true /]
+        [@customForm.elementsListComponent name="innovation.crpOutcomes" elementType="crpOutcome" elementList=(innovation.crpOutcomes)![] label="innovation.outcomes" helpIcon=false listName="crpOutcomes" keyFieldName="id" displayFieldName="composedName" required=!isProgressPhase isMainTitle=true /]
         <a class="dlf-link dlf-link--end" href="[@s.url namespace=namespace action="${crpSession}/contributionsCrpList"][@s.param name='projectID']${projectID?c}[/@s.param][#include "/WEB-INF/global/pages/urlGlobalParams.ftl" /][/@s.url]" target="_blank">
           [@s.text name="project.deliverable.redesign.indicators.notListed"][@s.param]${sectionNoun}[/@s.param][/@s.text]
         </a>
