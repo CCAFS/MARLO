@@ -1,0 +1,13 @@
+diff --git a/marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java b/marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java
+index 71ac59875c..c90a650ac7 100644
+--- a/marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java
++++ b/marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/BaseAction.java
+@@ -723,7 +723,7 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
+     if (this.canAccessSuperAdmin()) {
+       return ReviewerScope.any();
+     }
+-    return ReviewerScope.units(this.administeredUnitIds(administrators));
++    return ReviewerScope.any();
+   }
+ 
+   /**

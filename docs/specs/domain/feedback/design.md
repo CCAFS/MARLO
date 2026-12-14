@@ -3,7 +3,7 @@
 **Spec ID:** DOMAIN-FEEDBACK-001
 **Status:** Draft
 **Owner:** IBD Team — Alliance of Bioversity International and CIAT
-**Last Updated:** 2026-09-03
+**Last Updated:** 2026-12-10
 **Implements requirements:** DOMAIN-FEEDBACK-001-FN-001 … FN-040, NF-001 … NF-010
 **Touches modules:** marlo-web, marlo-data
 
@@ -77,7 +77,7 @@ Actions
 - `action/json/email/EmailTrackingCommentAction.java`, `EmailTrackingReactionCommentAction.java`
 - `action/BaseAction.java` — `canLeaveComments`, `canApproveComments`, `canManageFeedback`, `canTrackComments`,
   `getClusterTypeIDFromProject`, `isUserAssociatedWithProjectForFeedback`, `feedbackModule`,
-  `getFeedbackBIReportName`, plus the four `*Old()` variants
+  `getFeedbackBIReportName` (the four `*Old()` variants were removed in `d66a98cf94`, FN-031)
 - `validation/projects/FeedbackStatusValidator.java`
 - `config/APConstants.java` — six feedback specificity keys
 
@@ -507,9 +507,10 @@ OQ-001 asks whether to switch it to `feedback_active`.
 - Everything in §1–13 is already in production for AICCRA; documenting it changes nothing.
 - The remediation items split cleanly by risk:
   - **Already shipped:** FN-030 (tenant predicate), NF-003 and NF-004 for
-    `FeedbackRolesPermissionMySQLDAO` — verified non-observable by a pre-flight first.
-  - **Behaviour-preserving, ship any time:** NF-003 for `FeedbackQACommentableFieldsMySQLDAO`,
-    FN-031 (`*Old()` removal), FN-013 (help text).
+    `FeedbackRolesPermissionMySQLDAO` — verified non-observable by a pre-flight first; FN-031 (`*Old()`
+    removal, `d66a98cf94`); FN-013 on the Feedback Fields Management screen (`ac060277a9`).
+  - **Behaviour-preserving, ship any time:** NF-003 for `FeedbackQACommentableFieldsMySQLDAO` and the remaining
+    numeric concatenations (T03), FN-013 on the permissions screen.
   - **Behaviour-changing, needs QA sign-off:** FN-010 (delete semantics), NF-006 and FN-022
     (validation can now reject saves that previously succeeded).
   - **Behaviour-changing, needs a product decision first:** FN-030 (tenant scoping — will revoke mis-tenanted

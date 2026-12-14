@@ -1,0 +1,15 @@
+== step8 (47): alerts for unit AICCRA_III, submitted as admin47; evidence = email_logs rows (to / cc / bbc as recorded by SendMailS)
+   administrators of the unit read by findUnitAdministrators (same definition, via SQL): ['<unit-mailbox>', 'probe-t08-admin47@example.invalid']
+   POST /projects/AICCRA_III/partnerSave.do -> HTTP 302 ['/marlo-web/projects/AICCRA_III/partnerSave.do?projectID=102082&fundingSourceID=0&expectedID=0&messageSent=true']
+   POST /requestCountryOffice.do -> HTTP 200 {"sucess":{"result":"1"}}
+   email_logs id=18272 unit=47 source=/requestCountryOffice succes=1
+      subject='[AICCRA] Add office location () to T08 probe host h_acc'
+      to='<unit-mailbox>, probe-t08-admin47@example.invalid'
+      cc='<support-mailbox>' bbc='NULL'
+      links to review screen=['http://localhost:8080/marlo-web/admin/AICCRA_III/marloInstitutions.do'] | 'Review the request in the Institutions list' text=True
+   email_logs id=18273 unit=47 source=/projects/AICCRA_III/partnerSave succes=1
+      subject='[AICCRA] Partner verification - T08 probe alert partner 47'
+      to='<unit-mailbox>, probe-t08-admin47@example.invalid'
+      cc='<support-mailbox>' bbc='NULL'
+      links to review screen=['http://localhost:8080/marlo-web/admin/AICCRA_III/marloInstitutions.do'] | 'Review the request in the Institutions list' text=True
+   run.log fallback INFO lines so far: 0

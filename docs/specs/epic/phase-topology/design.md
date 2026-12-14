@@ -207,7 +207,8 @@ File: `V2_6_0_<YYYYMMDD>_<HHMM>__DropPhaseNextPointer.sql`. Deferred per DA-007.
 
 ## 5. Frontend Composition
 
-- `crpPhases.ftl` gains create, reorder and delete controls. The hardcoded `yearLimit = 2018` gate at line 58 and
+- `crpPhases.ftl` gains create, reorder and delete controls. The hardcoded `yearLimit = 2018` gate at line 58
+  (*2026-12-10: now ~223 after `72945036ef`*) and
   its POWB-2019 special case are removed and replaced by the validator.
 - `phaseReplicationMatrix.ftl` renders one source-phase x target-phase grid per profile, inside an
   `overflow-x: auto` container (UI-002).
@@ -247,7 +248,8 @@ if (isPublication) { return result; }               // not an edge concern
 
 Call sites to migrate in `marlo-web` (§2), all deriving destinations from `getNext()`:
 `DeliverableMetadataByWOS` (5 occurrences of the `REPORTING ? next.next : next` ternary at lines 532, 572, 607,
-650, 697), `OutcomesAction`, `ProjectListAction`, `DeliverableListAction`, `FundingSourceAction`,
+650, 697; *2026-12-10: there are 15, at 533–1299 — see `tasks.md` T09*), `OutcomesAction`, `ProjectListAction`,
+`DeliverableListAction`, `FundingSourceAction`,
 `FundingSourceListAction`, `ExpectedCRPProgress2019Action`, `OutcomesMilestonesAction`,
 `ProjectBudgetByPartnersReplicationAction`, `ProjectPartnersReplication`.
 
@@ -365,12 +367,14 @@ Four stages. The ordering is forced by MIG-002.
 
 ## 16. Open Risks
 
-1. **No compile-time safety net.** The repository has 3 test files. `PhaseMySQLDAO` queries `phases` by column
+1. **No compile-time safety net.** The repository has 3 test files (*2026-12-10: 161 `*Test*.java` files now; still
+   thin on phase code*). `PhaseMySQLDAO` queries `phases` by column
    name, not by mapped property: `findCycle()` uses `global_unit_id` and `findPreviousPhase()` uses `next_phase`,
    while `Phases.hbm.xml` maps them as `crp` and `next`. That pattern is repo-wide (674 `findAll("from ...")`
    sites) and works today, but it means dropping `next_phase` in Migration 4 breaks `findPreviousPhase()` at
    runtime with no compiler error. `findPreviousPhase` has 6 live callers, including
-   `BaseAction.isEvidenceNew():7849` where the call sits outside the surrounding try/catch. Mitigation: grep for
+   `BaseAction.isEvidenceNew():7849` (*2026-12-10: now ~7516/7519*) where the call sits outside the surrounding
+   try/catch. Mitigation: grep for
    the literal column strings as an explicit task, and keep Migration 4 in its own deploy.
 2. **The three product decisions (OQ-001..003) are load-bearing.** Seeding cannot start until they are made.
 3. **Retroactive edge changes.** FN-011 documents the gap but does not close it. Admins will expect edits to move

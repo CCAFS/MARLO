@@ -97,6 +97,7 @@ import org.cgiar.ccafs.marlo.security.Permission;
 import org.cgiar.ccafs.marlo.security.SessionCounter;
 import org.cgiar.ccafs.marlo.security.UserToken;
 import org.cgiar.ccafs.marlo.utils.APConfig;
+import org.cgiar.ccafs.marlo.utils.ExpectedStudyDrafts;
 import org.cgiar.ccafs.marlo.utils.HistoryDifference;
 
 import java.io.File;
@@ -143,6 +144,7 @@ import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.shiro.SecurityUtils;
 import org.apache.struts2.ServletActionContext;
 import org.apache.struts2.dispatcher.Parameter;
 import org.apache.struts2.interceptor.ServletRequestAware;
@@ -412,6 +414,9 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
   protected boolean dataSaved;
 
   private GlobalUnit currentGlobalUnit;
+
+  /** The memo of {@link #isPartnerRequestReviewer()}: per action instance, so never shared between requests. */
+  private transient Boolean partnerRequestReviewer;
   protected boolean delete;
 
   @Autowired
@@ -704,6 +709,68 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
 
   public boolean canAccessSuperAdmin() {
     return this.securityContext.hasAllPermissions(Permission.FULL_PRIVILEGES);
+  }
+
+  /**
+   * The Global Units whose partner requests the current user may decide (CHG-PARTUNIT-001 SEC-001): every unit for a
+   * superadmin, otherwise the units the user administers according to the database. Never read from the request or
+   * from {@code getCrpID()}. A failure of the query leaves the scope empty, so every decision is refused.
+   *
+   * @param administrators the manager that answers which units a user administers.
+   * @return the scope to hand to the partner request manager; never null.
+   */
+  protected ReviewerScope buildReviewerScope(RoleManager administrators) {
+    if (this.canAccessSuperAdmin()) {
+      return ReviewerScope.any();
+    }
+    return ReviewerScope.units(this.administeredUnitIds(administrators));
+  }
+
+  /**
+   * The ids of the Global Units the current user administers (CHG-PARTUNIT-001 SEC-001).
+   *
+   * @param administrators the manager that answers which units a user administers.
+   * @return the ids; empty when there is no user, or when the query failed (fail closed, logged). Never null.
+   */
+  protected Set<Long> administeredUnitIds(RoleManager administrators) {
+    User user = this.getCurrentUser();
+    Long userId = user == null ? null : user.getId();
+    if (userId == null || administrators == null) {
+      return Collections.emptySet();
+    }
+    try {
+      Set<Long> ids = administrators.findAdministeredUnitIds(userId);
+      return ids == null ? Collections.<Long>emptySet() : ids;
+    } catch (Exception e) {
+      LOG.error("Could not read the Global Units administered by user {}", userId, e);
+      return Collections.emptySet();
+    }
+  }
+
+  /**
+   * Whether the current user may review partner requests of the session Global Unit (CHG-PARTUNIT-001 UI-001): a
+   * superadmin, or an administrator of the session unit. The unit comes from the session, never from
+   * {@code getCrpID()}. The answer is kept for the life of this action instance only (the menu asks on every admin
+   * page); it is never static and never stored in the session.
+   *
+   * @return true when the user is a partner request reviewer here.
+   */
+  public boolean isPartnerRequestReviewer() {
+    if (this.partnerRequestReviewer == null) {
+      this.partnerRequestReviewer = this.canReviewPartnerRequestsHere();
+    }
+    return this.partnerRequestReviewer;
+  }
+
+  private boolean canReviewPartnerRequestsHere() {
+    if (this.canAccessSuperAdmin()) {
+      return true;
+    }
+    GlobalUnit sessionUnit = this.getCurrentGlobalUnit();
+    if (sessionUnit == null || sessionUnit.getId() == null) {
+      return false;
+    }
+    return this.administeredUnitIds(this.roleManager).contains(sessionUnit.getId());
   }
 
   /**
@@ -5223,8 +5290,10 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
           List<ProjectExpectedStudy> allProjectStudies = new ArrayList<ProjectExpectedStudy>();
 
           // Load Studies
+          // A2-2747: an OICR that "Add" created but nobody saved is not listed, so it does not count either
           List<ProjectExpectedStudy> studies = project.getProjectExpectedStudies().stream()
-            .filter(c -> c.isActive() && c.getProjectExpectedStudyInfo(this.getActualPhase()) != null)
+            .filter(c -> c.isActive() && c.getProjectExpectedStudyInfo(this.getActualPhase()) != null
+              && !ExpectedStudyDrafts.isUnsavedDraft(c, this.getActualPhase()))
             .collect(Collectors.toList());
           if (studies != null && studies.size() > 0) {
             allProjectStudies.addAll(studies);
@@ -5651,6 +5720,14 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
 
   public Map<String, Object> getSession() {
     return this.session;
+  }
+
+  public long getSessionTimeoutMs() {
+    try {
+      return SecurityUtils.getSubject().getSession().getTimeout();
+    } catch (Exception e) {
+      return 7200000L;
+    }
   }
 
   /**

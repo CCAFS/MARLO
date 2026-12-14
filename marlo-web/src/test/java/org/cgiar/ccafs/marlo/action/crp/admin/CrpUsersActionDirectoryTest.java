@@ -560,6 +560,16 @@ public class CrpUsersActionDirectoryTest {
     }
 
     @Override
+    public Set<Long> findAdministeredUnitIds(long userId) {
+      throw new UnsupportedOperationException("not used in this test");
+    }
+
+    @Override
+    public List<User> findUnitAdministrators(long unitId) {
+      throw new UnsupportedOperationException("not used in this test");
+    }
+
+    @Override
     public int cloneRolePermissionsByAcronym(long templateGlobalUnitId, long targetGlobalUnitId) {
       throw new UnsupportedOperationException("not used in this test");
     }

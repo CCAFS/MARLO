@@ -1,0 +1,18 @@
+== step4: admin of 45 (session 45) crafts decisions for UNIT 47 requests; nothing may be written
+  fingerprint before: {'partner_requests': '5105/27/18945/601/5310', 'institutions': '10995/11961', 'institutions_locations': '11312/12966', 'email_logs_max_id': '18268'}
+  rows before: req 5295 active=1 acepted=NULL inst=NULL modified=NULL name='T08 probe Crafted 47'; req 5296 active=1 acepted=NULL inst=NULL modified=0 name='T08 probe Crafted 47'; req 5310 active=1 acepted=NULL inst=11961 modified=NULL name='T08 probe mixed2 47'
+  POST rejectPartnerRequest       -> HTTP 200 {"outcome":"notAuthorized","success":false} loc=[] leaked_request_data=[]
+  POST editPartnerRequest         -> HTTP 200 {"outcome":"notAuthorized","success":false} loc=[] leaked_request_data=[]
+  POST addPartner (admin route)   -> HTTP 302  loc=['/marlo-web/admin/AICCRA/marloInstitutions.do?edit=true&phaseID=431'] leaked_request_data=[]
+  POST acceptOfficesRequest       -> HTTP 200 {"outcome":"notAuthorized","outcomes":{"5310":"notAuthorized"},"success":false} loc=[] leaked_request_data=[]
+  POST rejectOfficesRequest       -> HTTP 200 {"outcome":"notAuthorized","outcomes":{"5310":"notAuthorized"},"success":false} loc=[] leaked_request_data=[]
+  fingerprint after:  {'partner_requests': '5105/27/18945/601/5310', 'institutions': '10995/11961', 'institutions_locations': '11312/12966', 'email_logs_max_id': '18268'}
+  rows after:  req 5295 active=1 acepted=NULL inst=NULL modified=NULL name='T08 probe Crafted 47'; req 5296 active=1 acepted=NULL inst=NULL modified=0 name='T08 probe Crafted 47'; req 5310 active=1 acepted=NULL inst=11961 modified=NULL name='T08 probe mixed2 47'
+  RESULT: NOTHING WRITTEN
+  WARN lines 'refused: user ... of unit': +5
+    2026-11-28T01:12:24.590Z - [http-nio-8080-exec-2] [WARN ] [MARLO] [dev] [RejectPartnerRequestAction] environment=DEV request_id=4ddb55d6ceac3fc5 tool_name=AICCRA user_id=4008 controller_affected=/marlo-web/rejectPartnerRequest.do: rejectPartnerRequest refused:
+    2026-11-28T01:12:24.601Z - [http-nio-8080-exec-6] [WARN ] [MARLO] [dev] [EditPartnerRequestAction] environment=DEV request_id=9a8a63eadb12f69a tool_name=AICCRA user_id=4008 controller_affected=/marlo-web/editPartnerRequest.do: editPartnerRequest refused: user 
+    2026-11-28T01:12:25.166Z - [http-nio-8080-exec-7] [WARN ] [MARLO] [dev] [PartnerRequestAction] environment=DEV request_id=6f7a894710431335 tool_name=AICCRA user_id=4008 controller_affected=/marlo-web/admin/AICCRA/addPartner.do: addPartner refused: user 4008 ma
+    2026-11-28T01:12:25.726Z - [http-nio-8080-exec-8] [WARN ] [MARLO] [dev] [PartnerRequestAction] environment=DEV request_id=e478240cf13326ea tool_name=AICCRA user_id=4008 controller_affected=/marlo-web/acceptOfficesRequest.do: addCountryOffices refused: user 400
+    2026-11-28T01:12:26.328Z - [http-nio-8080-exec-4] [WARN ] [MARLO] [dev] [PartnerRequestAction] environment=DEV request_id=718af4aa8bdc2d51 tool_name=AICCRA user_id=4008 controller_affected=/marlo-web/rejectOfficesRequest.do: rejectCountryOffices refused: user 
+== session-unit does not decide (SEC-001): admin of 47 whose session points to 47: no separate evidence in this run (step 4b was never run)

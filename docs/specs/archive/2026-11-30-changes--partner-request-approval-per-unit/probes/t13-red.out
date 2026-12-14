@@ -1,0 +1,14 @@
+== T13 red -- admin shell WITHOUT `[#assign prqOwnMessages = true /]` (line removed from the FTL in the running Cargo webapp only;
+   the committed file is untouched). Session: probe-t08-admin45. Fixtures: request 5391 (normal), institution 12001 + request 5393
+   (active institution with a France headquarters, same name and country, name = T13 <img src=x onerror="window.__xss=1">).
+1a normal accept of 5391 -> request closed (acepted=1, institution 12002). Page text after load contains BOTH
+   "The Information was correctly saved." and "Please keep in mind that the fields highlighted below are missing or incorrect."
+   (the misleading global toast) plus the debug-mode action message list. Screenshot: t13-red-1a-after-accept-1280.png
+1b accept of 5393 -> duplicate refusal (request stays pending). On page load, without the prq shell opt-out:
+   window.__xss                                  = undefined
+   #generalMessages img[onerror]                 = 0
+   document.querySelectorAll('img[onerror]')     = 0
+   #generalMessages innerHTML (hidden <ul class="messages" style="display: none;">):
+     <li id="message" class="error">This request was not accepted: T13 &lt;img src=x onerror="window.__xss=1"&gt; (institution ID 12001) already exists in the same country. The request stays pending.</li>
+   => the name reaches the [@s.property escape="false" /] sink already HTML-escaped (&lt; &gt;); no element is created, no handler runs.
+   Screenshot: t13-red-1b-xss-refusal-1280.png

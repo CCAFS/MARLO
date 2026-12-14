@@ -1,0 +1,47 @@
+== T08 steps 2, 3, 7 -- driven in the browser (Playwright, 1280 px) as probe-t08-admin45 (CRP-Admin of unit 45, MARLO mode), MARLO running on partunit_probe
+-- every screen below stayed on /admin/AICCRA/marloInstitutions.do (redirect target of the decisions: ?edit=true&phaseID=431)
+
+-- partner_requests (id, is_active, acepted, institution_id, is_modified, name) after the decisions
+id	is_active	acepted	inst	is_modified	partner_name
+5285	0	NULL	NULL	NULL	T08 probe Accept 45
+5286	0	1	11962	0	T08 probe Accept 45
+5287	0	NULL	NULL	NULL	T08 probe Reject 45
+5288	0	0	NULL	0	T08 probe Reject 45
+5289	1	NULL	NULL	NULL	T08 probe Edit 45
+5290	1	NULL	NULL	1	T08 probe Edit 45 (edited)
+5291	1	NULL	NULL	NULL	t08  PROBE duplicate institute 
+5292	1	NULL	NULL	0	t08  PROBE duplicate institute 
+5293	1	NULL	NULL	NULL	t08 a <b>b</b>
+5294	1	NULL	NULL	0	t08 a <b>b</b>
+5303	0	1	11958	NULL	T08 probe office accept A
+5304	0	0	11958	NULL	T08 probe office accept B
+5305	0	0	11959	NULL	T08 probe office reject A
+5306	0	0	11959	NULL	T08 probe office reject B
+5307	1	NULL	11960	NULL	T08 probe mixed1 45
+5308	1	NULL	11960	NULL	T08 probe mixed1 47
+5309	1	NULL	11961	NULL	T08 probe mixed2 45
+5310	1	NULL	11961	NULL	T08 probe mixed2 47
+-- accept 5286: the institution created, with its headquarters
+id	name	is_active	country	is_headquater
+11962	T08 probe Accept 45	1	78	1
+-- accept offices 5303+5304 (both Kenya): one location row written, the second request closed as 'location already exists'
+id	loc_element_id	is_headquater
+12968	113	0
+-- reject offices 5305+5306: no location written
+locations_of_h_rej
+0
+-- mixed groups: the unit-47 rows (5308, 5310) were not on the admin-45 screen and are untouched (is_active=1, acepted NULL above)
+-- email_logs written by the decisions (requester To, administrator CC)
+id	to_email	cc_email	subject
+18274	probe-t08-req45@example.invalid	probe-t08-admin45@example.invalid	[AICCRA] Partner verification - Approved T08 probe Accept 45
+18275	probe-t08-req45@example.invalid	probe-t08-admin45@example.invalid	[AICCRA] Partner verification - Rejected T08 probe Reject 45
+18276	probe-t08-req45@example.invalid	probe-t08-admin45@example.invalid	[AICCRA] Country office(s) verification - Approved T08I - T08 probe host h_acc
+18277	probe-t08-req45@example.invalid	probe-t08-admin45@example.invalid	[AICCRA] Country office(s) verification - Rejected T08I - T08 probe host h_rej
+-- step 2 / 7: duplicate refusals (nothing written; requests stay pending; INFO lines, OPS-002)
+2026-11-28T01:25:31.597Z Partner request 5294 was not accepted: it duplicates institution 11957
+2026-11-28T01:25:40.184Z Partner request 5292 was not accepted: it duplicates institution 11956
+-- on-screen text of refusal (step 2, name contains markup, shown as text; HTML-escaped in the DOM; no <b> element created):
+This request was not accepted: t08 A <b>B</b> (institution ID 11957) already exists in the same country. The request stays pending.
+-- on-screen text of refusal (step 7, name differs by case and spacing only):
+This request was not accepted: T08 Probe Duplicate Institute (institution ID 11956) already exists in the same country. The request stays pending.
+-- no override control on the card or the page (text search for override/anyway: false)

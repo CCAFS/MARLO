@@ -1,0 +1,8 @@
+== step5: user holding only DM (permission 'crp:{0}:admin:canAcess', not CRP-Admin) in 45 -- probe-t08-dm45b
+  admin45  Admin-area page /admin/AICCRA/crpUsers.do -> HTTP 200, menu entry 'Request Institutions' present: True
+  dm45     Admin-area page /admin/AICCRA/crpUsers.do -> HTTP 200, menu entry 'Request Institutions' present: False
+  GET /admin/AICCRA/marloInstitutions.do             -> HTTP 200 | request cards 0 | accept forms 0 | 'T08 probe' in body: False | notice: 'Forbidden! It seems you do not have permissions to access the requested site. Please contact th'
+  GET /admin/AICCRA/addPartner.do?requestID=abc      -> HTTP 200 | request cards 0 | accept forms 0 | 'T08 probe' in body: False | notice: 'You are not allowed to review these requests. --> Contact MARLOSupport@cgiar.org Legal Privacy '
+  POST /admin/AICCRA/addPartner.do requestID=<a 45 request> -> HTTP 302 loc=['/marlo-web/admin/AICCRA/marloInstitutions.do?edit=true&phaseID=431'] | None
+  request still pending (acepted NULL): NULL
+  fingerprint unchanged: True

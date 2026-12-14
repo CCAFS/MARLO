@@ -1522,8 +1522,10 @@
     [#local showTitle = false]
   [/#if]
 
+  [#-- #local, not #assign: an #assign changed `editable` for every later macro of this file, so a read-only form drew
+       its references (and other fields read after this block) as editable inputs --]
   [#if editable == false]
-    [#assign editable = canLeaveComments??]
+    [#local editable = canLeaveComments??]
   [/#if]
 
   <div id="qaCommentReply-${name}[${index}]" class="qaCommentReplyBlock" index="${index}"  style="position:relative">

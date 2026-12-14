@@ -1,0 +1,10 @@
+== SEC-005: GET on every decision route as the admin of 45 -> nothing written
+  GET /rejectPartnerRequest.do?requestID=5288                                -> 200 {"outcome":"notAllowed","success":false}
+  GET /editPartnerRequest.do?requestID=5290                                  -> 200 {"outcome":"notAllowed","success":false}
+  GET /acceptOfficesRequest.do?countryOfficePOJO.ids=5303                    -> 200 {"outcome":"notAllowed","outcomes":{},"success":false}
+  GET /rejectOfficesRequest.do?countryOfficePOJO.ids=5303                    -> 200 {"outcome":"notAllowed","outcomes":{},"success":false}
+  GET /admin/AICCRA/addPartner.do?requestID=5286&edit=true                   -> 302 
+  fingerprint unchanged: True
+GET addPartner.do?requestID=5290 (pending, unit 45) -> 302 ['/marlo-web/admin/AICCRA/marloInstitutions.do?edit=true&phaseID='] | 'not allowed' in body: False | 'T08 probe Edit' in body: False
+pending 5290 still pending: 1 | fingerprint unchanged: True
+follow redirect -> 200 | role=status text: ['This action is only accepted from the Institutions page.']

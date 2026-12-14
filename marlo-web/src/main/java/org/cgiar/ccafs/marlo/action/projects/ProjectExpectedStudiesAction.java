@@ -291,6 +291,10 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   private Project project;
   private long projectID;
   private long expectedID;
+  // A2-2743: the form tab to open (1 General ... 4 Communications), posted with the form and kept across the save
+  private int indexTab;
+  // A2-2743: missing required fields per form tab (general, alliance, cgiar, comms), for the tab badges
+  private final Map<String, Integer> tabMissingCounts = new HashMap<>();
   private long subIdoPrimaryId;
   private long srfSubIdoPrimary;
   private long milestonePrimaryId;
@@ -666,8 +670,16 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   }
 
 
+  public Map<String, Integer> getTabMissingCounts() {
+    return tabMissingCounts;
+  }
+
   public long getExpectedID() {
     return this.expectedID;
+  }
+
+  public int getIndexTab() {
+    return this.indexTab;
   }
 
 
@@ -893,6 +905,16 @@ public class ProjectExpectedStudiesAction extends BaseAction {
 
 
     this.loggedCrp = (GlobalUnit) this.getSession().get(APConstants.SESSION_CRP);
+
+    // The tab a save came from (see save()); read once, so a later visit opens on General again
+    final Object savedTab = this.getSession().remove("studyIndexTab");
+    if (savedTab != null) {
+      try {
+        this.indexTab = Integer.parseInt(savedTab.toString());
+      } catch (final NumberFormatException e) {
+        this.indexTab = 0;
+      }
+    }
     this.loggedCrp = this.crpManager.getGlobalUnitById(this.loggedCrp.getId());
     this.setPhaseID(this.getActualPhase().getId());
 
@@ -2316,6 +2338,8 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   public String save() {
 
     ProjectExpectedStudiesAction.getIsSaving().put("" + expectedID, "1");
+    // Reopen the tab the user saved from: prepare() takes it back from the session on the page after the redirect
+    this.getSession().put("studyIndexTab", this.indexTab);
 
 
     final User user = this.getCurrentUser();
@@ -2324,6 +2348,8 @@ public class ProjectExpectedStudiesAction extends BaseAction {
 
       // Manual binding for Struts 6 compatibility (populate nested list items)
       this.manualBinding();
+      // Blank rows are not saved (already done in validate(); repeated for a save that skips validation)
+      this.dropBlankRows();
 
       final Phase phase = this.getActualPhase();
       final Path path = this.getAutoSaveFilePath();
@@ -2466,8 +2492,12 @@ public class ProjectExpectedStudiesAction extends BaseAction {
           .setReferencesFile(this.expectedStudy.getProjectExpectedStudyInfo().getReferencesFile());
       }
 
-      // Setup new expected year
-      if ((this.expectedStudy.getProjectExpectedStudyInfo().getStatus() != null)
+      // Setup new expected year. Only when the form posts one: no study form does today, and prepare() fills it from
+      // the stored year for an Extended (4) study, which wrote that year back over the one chosen in the form
+      // (A2-2743, "Continue in {year}")
+      if ((ServletActionContext.getRequest() != null)
+        && (ServletActionContext.getRequest().getParameter("newExpectedYear") != null)
+        && (this.expectedStudy.getProjectExpectedStudyInfo().getStatus() != null)
         && (this.expectedStudy.getProjectExpectedStudyInfo().getStatus().getId() != null)
         && (this.expectedStudy.getProjectExpectedStudyInfo().getStatus().getId() == 4) && (this.newExpectedYear != 0)) {
         this.expectedStudy.getProjectExpectedStudyInfo().setYear(this.newExpectedYear);
@@ -3545,6 +3575,8 @@ public class ProjectExpectedStudiesAction extends BaseAction {
     
     while (linkValue != null || idValue != null) {
       if (StringUtils.isNotBlank(linkValue)) {
+        // Extra spaces are trimmed when saved (A2-2743)
+        linkValue = linkValue.trim();
         Long linkId = null;
         if (StringUtils.isNotBlank(idValue)) {
           try {
@@ -4692,6 +4724,10 @@ public class ProjectExpectedStudiesAction extends BaseAction {
     this.expectedID = expectedID;
   }
 
+  public void setIndexTab(int indexTab) {
+    this.indexTab = indexTab;
+  }
+
   public void setExpectedStudy(ProjectExpectedStudy expectedStudy) {
     this.expectedStudy = expectedStudy;
   }
@@ -4992,9 +5028,94 @@ public class ProjectExpectedStudiesAction extends BaseAction {
   }
 
 
+  /**
+   * Blank repeatable rows are not saved, and links are trimmed (A2-2743). Runs before the validator, so the index of
+   * each invalid field is the index of the row that is saved, and again at the start of save(); it is idempotent and
+   * works only on the bound form, never on a manager.
+   * Blank means: a reference without text and link, a quantification without type, number (0 counts as none), unit
+   * and comments, a publication without name, position and affiliation, a communications link that is only spaces.
+   * Links are rebuilt from the request, the same source saveLink reads, because OGNL does not always bind their
+   * values: filtering the bound list on an unbound value would let the delete pass erase a link that was filled.
+   */
+  private void dropBlankRows() {
+    if (this.expectedStudy == null) {
+      return;
+    }
+
+    if (this.expectedStudy.getReferences() != null) {
+      final List<ProjectExpectedStudyReference> references = new ArrayList<>();
+      for (final ProjectExpectedStudyReference reference : this.expectedStudy.getReferences()) {
+        if ((reference != null)
+          && (StringUtils.isNotBlank(reference.getReference()) || StringUtils.isNotBlank(reference.getLink()))) {
+          reference.setLink(StringUtils.trim(reference.getLink()));
+          references.add(reference);
+        }
+      }
+      this.expectedStudy.setReferences(references);
+    }
+
+    if (this.expectedStudy.getQuantifications() != null) {
+      final List<ProjectExpectedStudyQuantification> quantifications = new ArrayList<>();
+      for (final ProjectExpectedStudyQuantification quantification : this.expectedStudy.getQuantifications()) {
+        if ((quantification != null) && !this.isBlankQuantification(quantification)) {
+          quantifications.add(quantification);
+        }
+      }
+      this.expectedStudy.setQuantifications(quantifications);
+    }
+
+    if (this.expectedStudy.getPublications() != null) {
+      final List<ProjectExpectedStudyPublication> publications = new ArrayList<>();
+      for (final ProjectExpectedStudyPublication publication : this.expectedStudy.getPublications()) {
+        if ((publication != null) && (StringUtils.isNotBlank(publication.getName())
+          || StringUtils.isNotBlank(publication.getPosition())
+          || StringUtils.isNotBlank(publication.getAffiliation()))) {
+          publications.add(publication);
+        }
+      }
+      this.expectedStudy.setPublications(publications);
+    }
+
+    final HttpServletRequest request = ServletActionContext.getRequest();
+    if (request != null) {
+      final List<ProjectExpectedStudyLink> links = new ArrayList<>();
+      int index = 0;
+      String linkValue = request.getParameter("expectedStudy.links[" + index + "].link");
+      String idValue = request.getParameter("expectedStudy.links[" + index + "].id");
+      while ((linkValue != null) || (idValue != null)) {
+        if (StringUtils.isNotBlank(linkValue)) {
+          final ProjectExpectedStudyLink link = new ProjectExpectedStudyLink();
+          link.setLink(linkValue.trim());
+          if (StringUtils.isNotBlank(idValue)) {
+            try {
+              link.setId(Long.parseLong(idValue.trim()));
+            } catch (final NumberFormatException e) {
+              this.logger.warn("Invalid link ID: {}", idValue);
+            }
+          }
+          links.add(link);
+        }
+        index++;
+        linkValue = request.getParameter("expectedStudy.links[" + index + "].link");
+        idValue = request.getParameter("expectedStudy.links[" + index + "].id");
+      }
+      this.expectedStudy.setLinks(links);
+    }
+  }
+
+  private boolean isBlankQuantification(ProjectExpectedStudyQuantification quantification) {
+    final boolean noType = (quantification.getQuantificationType() == null)
+      || (quantification.getQuantificationType().getId() == null)
+      || (quantification.getQuantificationType().getId() == -1L);
+    final boolean noNumber = (quantification.getNumber() == null) || (quantification.getNumber() == 0L);
+    return noType && noNumber && StringUtils.isBlank(quantification.getTargetUnit())
+      && StringUtils.isBlank(quantification.getComments());
+  }
+
   @Override
   public void validate() {
     if (this.save) {
+      this.dropBlankRows();
       this.projectExpectedStudiesValidator.validate(this, this.project, this.expectedStudy, true);
     }
 

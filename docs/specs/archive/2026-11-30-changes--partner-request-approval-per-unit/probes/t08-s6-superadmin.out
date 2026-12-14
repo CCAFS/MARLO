@@ -1,0 +1,19 @@
+== T08 step 6 -- superadmin (login from ~/.marlo-local-credentials, never printed) on /superadmin/marloInstitutions.do, 1280 px
+-- the superadmin shell parses and renders (first render of this shell; the macro fix 3944ce7b1c applied): h1 'Institution requests', 9 partner cards, 2 office groups (T08), tallies All 11 / Partners 9 / Offices 2
+-- partner cards by data-prq-unit: AICCRA x4 (5290,5292,5294,5312), AICCRA_III x4 (5296,5298,5300,5314), no unit x1 (5302, shown only here: SEC-004)
+-- control 'Filter requests by unit' (id prqUnitSelect), options: All units / AICCRA / AICCRA_III
+-- mixed office group h_mix1: chips 'Unit: AICCRA' and 'Unit: AICCRA_III'; checkboxes 5307 (unit 45) and 5308 (unit 47)
+-- filter AICCRA_III (hash #unit=AICCRA_III): visible cards 5296,5298,5300,5314; both mixed groups remain; tallies All 6 / Partners 4 / Offices 2
+-- decision 1: Accept 5298 (unit 47) from the superadmin screen:
+id	unit	is_active	acepted	institution
+5297	47	0	N	N
+5298	47	0	1	11963
+id	to_email	cc_email	subject
+18278	probe-t08-req45@example.invalid	<unit-mailbox>	[AICCRA] Partner verification - Approved T08 probe SA decides 47
+-- decision 2: Accept selected on the mixed group h_mix1 with only 5308 (unit 47) ticked: the unit-47 row applied, the unit-45 row left pending:
+id	unit	is_active	acepted
+5307	45	1	N
+5308	47	0	1
+id	loc_element_id
+12970	113
+-- after each decision the page returned to /superadmin/marloInstitutions.do?edit=true&phaseID=431 ('The request was processed.')

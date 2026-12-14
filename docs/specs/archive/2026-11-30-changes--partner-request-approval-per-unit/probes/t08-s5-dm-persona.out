@@ -1,0 +1,53 @@
+# step 5 persona, measured by read-only SELECT on partunit_probe (SELECT DATABASE() asserted first), 2026-11-27
+# persona under test: probe-t08-dm45b (users.id 4012). probe-t08-dm45 (4009) is a sibling with the same role, is_active=0, not used by step 5.
+# crp:{0}:admin:canAcess is the DM permission that lets a user through accessibleAdmin (P-10); it is NOT the unit-administration permission (design 7.1).
++----------------+
+| db             |
++----------------+
+| partunit_probe |
++----------------+
++------+---------------------------------+-----------+
+| id   | email                           | is_active |
++------+---------------------------------+-----------+
+| 4009 | probe-t08-dm45@example.invalid  |         0 |
+| 4012 | probe-t08-dm45b@example.invalid |         1 |
++------+---------------------------------+-----------+
++---------------------------------+-------------+----------------+-----------+
+| email                           | crp_user_id | global_unit_id | is_active |
++---------------------------------+-------------+----------------+-----------+
+| probe-t08-dm45@example.invalid  |        5488 |             45 |         1 |
+| probe-t08-dm45b@example.invalid |        5491 |             45 |         1 |
++---------------------------------+-------------+----------------+-----------+
++---------------------------------+---------+---------+----------------+
+| email                           | role_id | acronym | global_unit_id |
++---------------------------------+---------+---------+----------------+
+| probe-t08-dm45@example.invalid  |     429 | DM      |             45 |
+| probe-t08-dm45b@example.invalid |     429 | DM      |             45 |
++---------------------------------+---------+---------+----------------+
++---------------------------------+---------+--------------------------------+
+| email                           | acronym | permission                     |
++---------------------------------+---------+--------------------------------+
+| probe-t08-dm45@example.invalid  | DM      | crp:{0}:admin:canAcess         |
+| probe-t08-dm45@example.invalid  | DM      | crp:{0}:impactPathway:canAcess |
+| probe-t08-dm45@example.invalid  | DM      | crp:{0}:publication:add        |
+| probe-t08-dm45@example.invalid  | DM      | crp:{0}:synthesisProgram:{1}:* |
+| probe-t08-dm45b@example.invalid | DM      | crp:{0}:admin:canAcess         |
+| probe-t08-dm45b@example.invalid | DM      | crp:{0}:impactPathway:canAcess |
+| probe-t08-dm45b@example.invalid | DM      | crp:{0}:publication:add        |
+| probe-t08-dm45b@example.invalid | DM      | crp:{0}:synthesisProgram:{1}:* |
++---------------------------------+---------+--------------------------------+
++---------------------------------+-------------+
+| email                           | admin_perms |
++---------------------------------+-------------+
+| probe-t08-dm45@example.invalid  |           1 |
+| probe-t08-dm45b@example.invalid |           1 |
++---------------------------------+-------------+
++-----+-----------+----------------+
+| id  | acronym   | global_unit_id |
++-----+-----------+----------------+
+| 417 | CRP-Admin |             45 |
+| 422 | PC        |             45 |
+| 429 | DM        |             45 |
++-----+-----------+----------------+
+# reading: dm45b has 1 active crp_users membership (unit 45), 1 role (DM, id 429), 4 permissions, and the only crp:{0}:admin:* row is canAcess.
+# It holds no CRP-Admin role (id 417) and no crp:{0}:admin:* permission other than canAcess: DM-only, as step 5 requires.

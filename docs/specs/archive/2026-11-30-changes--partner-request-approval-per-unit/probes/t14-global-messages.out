@@ -1,0 +1,58 @@
+T14 -- live check that pages other than the review shell keep the global messages (after 6383cad465 / T13)
+Date: 2026-11-30. Branch revive-local-partner-request-approval, HEAD f39e95d34d (no product code changed).
+Server: scripts/run-marlo-java17.sh, marlo-dev.properties pointed at partunit_probe ("Schema `partunit_probe` is up to date");
+restored afterwards, cmp identical to the backup; server stopped (no cargo:run).
+Browser: Playwright, 1280 px, logged in as the local superadmin (credentials file, localhost only). Each measure taken
+>= 4 s after the post-save page load, i.e. after global.js ran showNotificationMessages().
+"Hidden list" = <ul class="messages" style="display: none;"> inside the FIRST section#generalMessages (the T13-guarded one).
+"Toast" = the second section#generalMessages (ul.messages without displayNone, .alertText, .globalContainerAlert colour).
+
+Check 1 -- normal successful save, Project (Cluster) Description, project 102076, phase 431 (AR 2026)
+  URL     : /projects/AICCRA/description.do?projectID=102076&phaseID=431 -> Save -> redirect ...?edit=true&phaseID=431&projectID=102076
+  Action  : Save after filling the two required fields the data lacked (challengesSolutions = "T14 probe text: ...",
+            clusterType = 1 Country); persisted (projects_info 23242 challenges_solutions now starts "T14 probe text").
+  Hidden list : present (1), 1 li: id="message" class="success" -> "message:The Information was correctly saved."
+  Toast   : visible, class alertColorBackgroundSucces, icon icon-done.png, text "The Information was correctly saved."
+  Before save (GET): hidden list present, 0 li, toast hidden (displayNone).
+  Screenshot: t14-1-description-save-success-1280.png
+  RESULT  : PASS
+
+Check 2 -- save that triggers the validation "missing fields" path, same section
+  URL     : same, Save (first two saves of the run)
+  Action  : Save with required fields empty. No field had to be emptied by hand: challengesSolutions was already empty in
+            partunit_probe (save 1); after filling it, clusterType "Select an option..." was flagged (save 2).
+  Hidden list : present (1), 1 li class="success" each time:
+            save 1 -> "input-project.projectInfo.challengesSolutions: Required Field"
+            save 2 -> "input-project.projectInfo.clusterType.id: Required Field"
+  Toast   : visible, class alertColorBackgroundWarning, icon icon-alert.png, text
+            "The Information was correctly saved. / Please keep in mind that the fields highlighted below are missing or incorrect."
+  Screenshot: t14-2-description-missing-fields-1280.png (save 1)
+  RESULT  : PASS (the warning toast is the expected behaviour on an ordinary page)
+
+Check 3 -- a different kind of page: superadmin PTF Parameters
+  URL     : /superadmin/marloParameters.do -> Save -> redirect /superadmin/marloParameters.do?edit=true&phaseID=
+  Action  : Save with no edits (CrpParametersAction adds "message:" + saving.saved).
+            custom_parameters fingerprint before = after: 1662 rows, md5 d093774e1c12edb73ba5e772c334d0bd (nothing changed).
+  Hidden list : present (1), 1 li id="message" class="success" -> "message:The Information was correctly saved."
+  Toast   : visible, class alertColorBackgroundSucces, icon icon-done.png, text "The Information was correctly saved."
+  FreeMarker error text on page: none.
+  Extra (GET only, admin namespace sibling of the control): /admin/AICCRA/management.do -> hidden list present (1), 0 li, no FreeMarker error.
+  Screenshot: t14-3-superadmin-parameters-save-1280.png
+  RESULT  : PASS
+
+Check 4 -- control: /admin/AICCRA/marloInstitutions.do (the only shell with prqOwnMessages = true)
+  URL     : /admin/AICCRA/marloInstitutions.do (GET)
+  Hidden list : absent -- DOM: 0 ul.messages in the first section#generalMessages, 0 ul.messages[style*="display: none"] in the document
+  Toast   : not shown (second section keeps ul.messages.displayNone); no FreeMarker error.
+  Screenshot: t14-4-control-marloinstitutions-1280.png
+  RESULT  : PASS
+
+Server-rendered HTML (fetch of the page source in the same session, count of '<ul class="messages" style="display: none;">'
+and of '<ul class="messages displayNone">'):
+  /admin/AICCRA/marloInstitutions.do                            hidden list 0, alert shell 1
+  /admin/AICCRA/management.do                                   hidden list 1, alert shell 1
+  /superadmin/marloParameters.do                                hidden list 1, alert shell 1
+  /projects/AICCRA/description.do?projectID=102076&phaseID=431  hidden list 1, alert shell 1
+
+Rows left in partunit_probe (throwaway): projects_info 23242 (phase 431) challenges_solutions = "T14 probe text: ...",
+cluster type set to 1 (Country). custom_parameters unchanged.

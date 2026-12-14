@@ -8,7 +8,7 @@ Validation path for critical save sections:
 
 | Section | Route / Action | Struts Mapping + Stack | Action validate() | Validator call | Save-block behavior |
 |---|---|---|---|---|---|
-| Projects Description | `{crp}/description` -> `ProjectDescriptionAction` | `struts-projects.xml`, `editProjectsStack` | yes (`if (save)`) | `ProjectDescriptionValidator` -> `validator.validate(this, project, true)` | invalid fields/errors block save |
+| Projects Description | `{crp}/description` -> `ProjectDescriptionAction` | `struts-projects.xml`, `editProjectsStack` | yes (`if (save)`) | `ProjectDescriptionValidator` -> `validator.validate(this, project, true)` | Struts errors block save; invalid fields save with warnings (`missing_fields`, enforced at Submit — CHG-STATUSJUST-001 DD-3) |
 | Project Partners | `{crp}/partners` -> `ProjectPartnerAction` | `struts-projects.xml`, `editProjectsStack` | yes (`if (save)`) | `ProjectPartnersValidator` -> `projectPartnersValidator.validate(this, project, true)` | returns `hasErrors`; save flow guarded |
 | Deliverable | `{crp}/deliverable` -> `DeliverableAction` | `struts-projects.xml`, `editProjectListStack` + `editDeliverable` + `defaultStack` | yes (`if (save)`) | `DeliverableValidator` -> `deliverableValidator.validate(this, deliverable, true)` | invalid field map and action errors block save |
 | Funding Source | `{crp}/fundingSource` -> `FundingSourceAction` | `struts-fundingSources.xml`, `editFSStack` | yes (`if (save)`) | `FundingSourceValidator` -> `validator.validate(this, fundingSource, true)` | invalid data blocks save |
@@ -22,7 +22,7 @@ Validation path for critical save sections:
 ## Notes
 1. Interceptor stack is the first gate (auth/session/edit rights).
 2. `save` flag controls whether section validation is executed.
-3. A non-empty invalid field set or action errors should be treated as save blockers.
+3. Only Struts errors (`addFieldError` / `addActionError`, `hasErrors()`) block a save. The invalid field map does not: it is stored in `section_statuses.missing_fields` and enforced at Submit. A guard that blocks a save on a missing field is a pattern change, not a fix (CHG-STATUSJUST-001, F-5).
 4. Sections without explicit validator call (Portfolio Management) should be reviewed before complex changes.
 5. **No `@Transactional` call inside `validate()` on the save path, not even a read.** On POST, `prepare()` has already
    mutated managed entities (cleared collections, nulled checkbox fields, transient instances swapped in) and the

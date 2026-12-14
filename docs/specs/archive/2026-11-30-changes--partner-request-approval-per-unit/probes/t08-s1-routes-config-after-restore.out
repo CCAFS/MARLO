@@ -1,0 +1,16 @@
+== step1: four JSON routes + the two admin routes answer (anonymous: requireUser 401; configuration loaded)
+  anonymous POST /rejectPartnerRequest.do -> 401
+  anonymous POST /editPartnerRequest.do -> 401
+  anonymous POST /acceptOfficesRequest.do -> 401
+  anonymous POST /rejectOfficesRequest.do -> 401
+== authenticated as the CRP-Admin of 45 (the partnerRequestReviewer interceptor runs, @Inject RoleManager used):
+  GET  /rejectPartnerRequest.do -> 200 {"outcome":"notAllowed","success":false}
+  GET  /editPartnerRequest.do -> 200 {"outcome":"notAllowed","success":false}
+  GET  /acceptOfficesRequest.do -> 200 {"outcome":"notAllowed","outcomes":{},"success":false}
+  GET  /rejectOfficesRequest.do -> 200 {"outcome":"notAllowed","outcomes":{},"success":false}
+  GET /admin/AICCRA/marloInstitutions.do -> 200
+  GET /admin/AICCRA/addPartner.do -> 302 
+  run.log lines naming PartnerRequestReviewerInterceptor: 2
+    	at org.cgiar.ccafs.marlo.interceptor.admin.PartnerRequestReviewerInterceptor.intercept(PartnerRequestReviewerInterceptor.java:74)
+    	at org.cgiar.ccafs.marlo.interceptor.admin.PartnerRequestReviewerInterceptor.intercept(PartnerRequestReviewerInterceptor.java:74)
+  run.log 'Unable to load configuration': 0

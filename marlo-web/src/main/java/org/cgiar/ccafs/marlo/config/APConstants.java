@@ -154,6 +154,9 @@ public final class APConstants {
   // CHG-OTP-LOGIN-001-T21: per-Global-Unit email domains excluded from that sign-in (comma-separated, empty = none).
   // Value MUST equal parameters.key
   public static final String OTP_EXCLUDED_EMAIL_DOMAINS = "system_otp_excluded_email_domains";
+  // CHG-PARTROUTE-001-T01: per-Global-Unit switch sending partner requests to CLARISA instead of MARLO (boolean,
+  // default false). Value MUST equal parameters.key
+  public static final String PARTNER_REQUESTS_TO_CLARISA = "partner_requests_to_clarisa";
   // CHG-PWD-SWITCH-001-FN-001: per-Global-Unit switch for password sign-in (boolean, default true). Value MUST equal
   // parameters.key
   public static final String PASSWORD_LOGIN_ACTIVE = "system_password_login_active";
@@ -177,11 +180,15 @@ public final class APConstants {
     "innovation_co_developing_institutions_active";
   public static final String INNOVATION_CROSS_CUTTING_ALIGNMENT_ACTIVE = "innovation_cross_cutting_alignment_active";
   public static final String INNOVATION_VALUE_CHAINS_ACTIVE = "innovation_value_chains_active";
+  // A2-2743: the Alliance Alignment and Cross-cutting alignment (One CGIAR Alignment) tabs of the OICR form
+  public static final String OICR_ALLIANCE_ALIGNMENT_ACTIVE = "oicr_alliance_alignment_active";
+  public static final String OICR_CROSS_CUTTING_ALIGNMENT_ACTIVE = "oicr_cross_cutting_alignment_active";
   public static final String TIP_SECTION_ACTIVE = "tip_section_active";
   public static final String TIP_SECURITY_ACTIVE = "tip_security_active";
   public static final String NOTIFY_DELIVERABLE_STATUS_CHANGE = "notify_deliverable_status_change";
   public static final String GENERATE_PENTAHO_OICRS_REPORT_ACTIVE = "generate_pentaho_OICRs_report_active";
   public static final String GENERATE_PENTAHO_INNOVATIONS_REPORT_ACTIVE = "generate_pentaho_innovations_report_active";
+  public static final String LOCAL_PDF_REPORT_ENGINE_ACTIVE = "local_pdf_report_engine_active";
   public static final String IMPACT_PATHWAY_CROSS_CUTTING_MARKETS_ACTIVE =
     "impact_pathway_cross_cutting_markets_active";
   public static final String SHOW_CONTRIBUTION_PERFORMANCE_INDICATOR_DEPRECATED_TAB_ACTIVE =

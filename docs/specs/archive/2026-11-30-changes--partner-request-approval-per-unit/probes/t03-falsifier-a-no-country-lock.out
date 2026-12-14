@@ -1,0 +1,82 @@
+# FALSIFIER (a): the country lock call removed from PartnerRequestManagerImpl (compiled into an overlay in front of marlo-data/target/classes; the shipped tree is unchanged)
+# diff shipped -> mutated:
+# 247c247
+# <     this.locElementDAO.lockForUpdate(countryId);
+# ---
+# >     // MUTATION (a): the country lock is removed
+database: partunit_probe  (the manager's own sequence, two sessions, MySQL 8.0.43, isolation reported below)
+
+== scenario same-country ==
+   ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+   EVENT 11:06:20.015 S1 transaction begin request=5254
+   EVENT 11:06:20.015 S1 findForUpdate start arg=5254
+   EVENT 11:06:20.017 S2 transaction begin request=5256
+   EVENT 11:06:20.017 S2 findForUpdate start arg=5256
+   EVENT 11:06:20.034 S2 findForUpdate done
+   EVENT 11:06:20.034 S1 findForUpdate done
+   EVENT 11:06:20.034 S2 findActiveHeadquarteredIn start arg=113
+   EVENT 11:06:20.034 S1 findActiveHeadquarteredIn start arg=113
+   EVENT 11:06:20.111 S1 findActiveHeadquarteredIn done rows=515
+   EVENT 11:06:20.111 S2 findActiveHeadquarteredIn done rows=515
+   EVENT 11:06:20.111 S2 barrier passed: both sessions have read before either writes
+   EVENT 11:06:20.111 S1 barrier passed: both sessions have read before either writes
+   EVENT 11:06:20.133 S2 accept returned status=DONE institution=11943
+   EVENT 11:06:20.137 S1 failed org.hibernate.exception.LockAcquisitionException
+   EVENT 11:06:20.155 S2 commit done
+   OUTCOME S1 request=5254 error=LockAcquisitionException
+   OUTCOME S2 request=5256 status=DONE institution=11943
+   SQL S1 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+   SQL S2 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+isolation reported by the application's session: ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+   INNODB *** (1) TRANSACTION:
+   INNODB TRANSACTION 2718464, ACTIVE 0 sec inserting
+   INNODB insert into institutions_locations (institution_id, loc_element_id, is_headquater, city) values (...)
+   INNODB *** (1) HOLDS THE LOCK(S):
+   INNODB RECORD LOCKS space id 94633 page no 83 n bits 592 index loc_element_id of table `partunit_probe`.`institutions_locations` trx id 2718464 lock mode S locks gap before rec
+   INNODB *** (1) WAITING FOR THIS LOCK TO BE GRANTED:
+   INNODB RECORD LOCKS space id 94633 page no 83 n bits 592 index loc_element_id of table `partunit_probe`.`institutions_locations` trx id 2718464 lock_mode X locks gap before rec insert intention waiting
+   INNODB *** (2) TRANSACTION:
+   INNODB TRANSACTION 2718463, ACTIVE 0 sec inserting
+   INNODB insert into institutions_locations (institution_id, loc_element_id, is_headquater, city) values (...)
+   INNODB *** (2) HOLDS THE LOCK(S):
+   INNODB RECORD LOCKS space id 94633 page no 83 n bits 592 index loc_element_id of table `partunit_probe`.`institutions_locations` trx id 2718463 lock mode S locks gap before rec
+   INNODB *** (2) WAITING FOR THIS LOCK TO BE GRANTED:
+   INNODB RECORD LOCKS space id 94633 page no 83 n bits 592 index loc_element_id of table `partunit_probe`.`institutions_locations` trx id 2718463 lock_mode X locks gap before rec insert intention waiting
+   INNODB *** WE ROLL BACK TRANSACTION (1)
+MATCH    exactly one institution created for the name (found 1: [11943])
+MISMATCH outcomes are one DONE and one DUPLICATE (found [('S1', 'error', 'LockAcquisitionException'), ('S2', 'status', 'DONE')])
+MISMATCH the DUPLICATE outcome names the institution the other session created
+MATCH    one headquarters row written (found 1)
+MISMATCH both sessions committed (found 1)
+
+== scenario other-country ==
+   ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+   EVENT 11:06:23.218 S1 transaction begin request=5258
+   EVENT 11:06:23.218 S1 findForUpdate start arg=5258
+   EVENT 11:06:23.219 S2 transaction begin request=5260
+   EVENT 11:06:23.219 S2 findForUpdate start arg=5260
+   EVENT 11:06:23.237 S1 findForUpdate done
+   EVENT 11:06:23.237 S2 findForUpdate done
+   EVENT 11:06:23.237 S1 findActiveHeadquarteredIn start arg=113
+   EVENT 11:06:23.238 S2 findActiveHeadquarteredIn start arg=83
+   EVENT 11:06:23.289 S2 findActiveHeadquarteredIn done rows=127
+   EVENT 11:06:23.305 S1 findActiveHeadquarteredIn done rows=516
+   EVENT 11:06:23.305 S1 barrier passed: both sessions have read before either writes
+   EVENT 11:06:23.305 S2 barrier passed: both sessions have read before either writes
+   EVENT 11:06:23.323 S1 accept returned status=DONE institution=11945
+   EVENT 11:06:23.323 S2 accept returned status=DONE institution=11944
+   EVENT 11:06:23.339 S2 commit done
+   EVENT 11:06:23.339 S1 commit done
+   OUTCOME S2 request=5260 status=DONE institution=11944
+   OUTCOME S1 request=5258 status=DONE institution=11945
+   SQL S1 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+   SQL S2 select institutio1_.id as id1_170_, institutio1_.institution_type_id as institut2_170_, institutio1_.name as name3_170_, institutio1_.acronym as acronym4_170_, institutio1_.website_link as website_5_170_, institutio1_.is_active as is_activ6_170_, institutio1_.created_by as created_7_170_, institutio1_.program_id as program_8_170_, institutio1_.added as added9_170_ from institutions_locations institutio0_ inner join institutions institutio1_ on institutio0_.institution_id=institutio1_.id where institutio0_.loc_element_id=? and institutio0_.is_headquater=1 and institutio1_.is_active=1 for share
+isolation reported by the application's session: ISOLATION REPEATABLE-READ dialect=MySQL8Dialect
+MATCH    two institutions created, one per country (found 2: [11944, 11945])
+MATCH    both outcomes DONE (found ['DONE', 'DONE'])
+MATCH    neither session waited for the other: both reached the barrier after their guard read
+
+fixture rows created: 8
+left behind: partner_requests=0 institutions=0
+mismatches: 3
+exit=1

@@ -1,0 +1,16 @@
+{
+ "p45_accept_original": 5380,
+ "p45_accept_copy": 5381,
+ "host_accept": 11998,
+ "host_reject": 11999,
+ "o_accept": [
+  5382,
+  5383,
+  5384
+ ],
+ "o_reject": [
+  5385,
+  5386,
+  5387
+ ]
+}

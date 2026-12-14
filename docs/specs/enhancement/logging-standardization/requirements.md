@@ -6,8 +6,8 @@
 **Reviewers:** PMU lead, QA lead, Tech lead
 **Last Updated:** 2026-10-08
 **Related PRD sections:** docs/prd.md §8 (assumptions, dependencies, constraints), §9 (open questions)
-**Related System Design sections:** Not applicable — no user-facing surface changes.
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md §9 (error handling & observability), §9.1 (logging), §9.3 (REST error handling), §9.4 (observability), §10.1 (static analysis)
+**Related UX/UI Design sections:** Not applicable — no user-facing surface changes.
+**Related TRD sections:** docs/trd/trd.md §9 (error handling & observability), §9.1 (logging), §9.3 (REST error handling), §9.4 (observability), §10.1 (static analysis)
 **Companion ai-context docs:** reports/ai-context/logging-standard.md (new, delivered by this spec), reports/ai-context/deployment-checklist.md
 
 ---
@@ -61,7 +61,7 @@ Three consequences follow directly, and each is a distinct operational failure:
 3. **No log line can be attributed to a request or a user.** With no MDC, two concurrent users produce
    interleaved lines that cannot be separated, and an error line cannot be tied to whoever hit it.
 
-`docs/detailed-design/detailed-design.md` §9.1 already prescribes the intended standard — SLF4J + Logback, a
+`docs/trd/trd.md` §9.1 already prescribes the intended standard — SLF4J + Logback, a
 per-class logger, the level semantics, and "No `System.out` / `printStackTrace` in production code". Nothing
 enforces it: `configuration/marlo-checkstyle.xml` has eleven rules, none about logging, all at
 `severity=warning`. This spec implements §9.1 and adds the missing enforcement.
@@ -180,7 +180,7 @@ decision by another team. It is listed here to stay traceable, not because it is
   team reads that file over SSH and `reports/ai-context/deployment-checklist.md:80,83` instructs them to.
   The same information — controller, method, user, route, stack — is carried by the JSON event instead.
   Whether the line is normative for non-Nest tools is §8.7.
-- **`docs/detailed-design/detailed-design.md` §9.** Not needed: §9.1 already prescribes SLF4J + Logback, a
+- **`docs/trd/trd.md` §9.** Not needed: §9.1 already prescribes SLF4J + Logback, a
   per-class logger, the level semantics and the `System.out`/`printStackTrace` prohibition. This spec
   implements that section rather than contradicting it, so no constitutional change is triggered. §9.4's
   "dedicated APM is an open gap" also remains true after this work.
@@ -210,7 +210,8 @@ decision by another team. It is listed here to stay traceable, not because it is
 - Given the application running under the `dev` profile with `log.json=true`,
 - When a user logs in and opens a project section,
 - Then every line of the JSON log MUST parse as a JSON object (`jq -e .` succeeds on each),
-- And each line MUST carry non-empty `level`, `timestamp`, `environment`, `tool_name` and `controller_affected`,
+- And each line MUST carry non-empty `level`, `timestamp`, `environment` and `controller_affected`, and a
+  non-empty `tool_name` once the Global Unit of the request is known (amended 2026-10-27, §9),
 - And the existing text log MUST be unchanged in format from the same run before this change, except for the
   `key=value` context fields NF-001 permits after the logger name.
 
@@ -292,8 +293,9 @@ decision by another team. It is listed here to stay traceable, not because it is
 - [x] **Migrations:** Not applicable — no schema change (see §3 Data).
 - [x] **i18n:** Not applicable — no user-facing string. Log messages are English-only per `AGENTS.md` and are
       not user-visible; the support notification is internal.
-- [x] **License header:** The one new Java file (`LoggingContextFilter.java`) carries the GPL header from
-      `AGENTS.md`.
+- [x] **License header:** The new Java files of `logging/` (`LogContext`, `LogEnvironmentDefiner`,
+      `ErrorNotificationThrottle`, `ExceptionEmail`, `MarloMdcJsonProvider`) carry the GPL header from
+      `AGENTS.md`. The `LoggingContextFilter.java` first planned was never created (§9, 2026-10-06).
 - [x] **Code style:** Checkstyle passes with no new violations; 2-space indent, 120-char lines. Verified with
       `~/.claude/skills/marlo-verify/scripts/checkstyle.sh --baseline`, since `mvn checkstyle:check` cannot run
       in this checkout (§4).
@@ -319,7 +321,7 @@ Questions that do not block this spec but shape its successor. Each belongs to t
    the pre-processor would flag all of them as incomplete. MARLO's position: `level` is the mandatory severity
    field and `status_code` is nullable.
 3. **What does `service_affected` hold for a monolith?** MARLO has no microservices, so the field has no
-   natural value. It is currently emitted empty.
+   natural value. It is never written (ADR-9, `MarloMdcJsonProvider`); until 2026-10-27 it was emitted empty.
 4. **Which status codes actually alert?** Still a TODO in the source document. MARLO's position: from 500.
    177 of the `HttpStatus` usages in MARLO's REST layer are `NOT_FOUND`, mostly legitimate "no record with
    that id" responses, so an alert threshold of 400 would bury the real failures.
@@ -470,7 +472,20 @@ Questions that do not block this spec but shape its successor. Each belongs to t
   emitting strings and casting in a downstream pre-processor, which is out of scope and does not exist, and
   would leave `jq` — the consumer ADR-1 accepts as the baseline — needing a cast on the field that decides
   alerting.
-- 2026-09-07 — **`docs/detailed-design/detailed-design.md` §9 left unchanged.** — Rationale: §9.1 already
+- 2026-09-07 — **`docs/trd/trd.md` §9 left unchanged.** — Rationale: §9.1 already
   prescribes exactly what this spec implements. Editing it would make the work a constitutional event under
   `CLAUDE.md`, requiring an epic spec and external review, for no change in content. The conventions land in
   `reports/ai-context/logging-standard.md` instead (OPS-005).
+- 2026-10-27 — **`tool_name` is required once the Global Unit is known, not on every line.** — Rationale: the
+  T16 QA pass found 244 of 283 lines without `tool_name`: the lines a request writes before
+  `RequireUserInterceptor` runs, `login.do`, anonymous requests and legacy routes. Design §11 already populates
+  the field "once the global unit is known"; the FN-001/FN-003 acceptance criterion required it on every line,
+  which no request can meet before it knows its Global Unit. The criterion now follows the design. Approved by
+  the user. Alternative considered: deriving the Global Unit from the URL at the start of every request
+  (rejected: new code in the logging context for a field the design already scopes).
+- 2026-10-27 — **T17 added: the REST v2 controllers propagate their errors.** — Rationale: the T16 QA pass
+  found that `ProjectPage.findProjectById` catches its own validation and not-found exceptions, logs an ERROR
+  without a status and returns `null`, so the client gets an empty 200; 14 `catch` blocks in 10 files of the
+  REST v2 layer log and do not propagate. The FN-006/FN-009 criterion forbids a `catch` that logs an error and
+  returns without the caller being able to tell "empty" from "failed". Approved by the user, in two batches:
+  the controllers first, then the item classes, where a `catch` may be a legitimate fallback.

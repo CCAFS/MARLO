@@ -31,6 +31,9 @@ Your sole responsibility is to coordinate execution of an approved spec by orche
    * Run the loop exactly as `/akili-execute` Step 2 defines it: 3-attempt ceiling, `FATAL_FAIL` fail-fast, verbatim structured feedback + Attempt History on retries, **effort bumped one level per retry** (a fix that failed is usually under-thinking, not missing instructions), HALT + Automatic Rollback after 3.
    * Finalize per Step 3 — **evidence before checkbox**: append `execution.md` first, then flip `tasks.md`, then commit with the AKILI standard (`[SPEC:<spec-path>] <message>`). The writes are not atomic; evidence-without-checkbox is recoverable, checkbox-without-evidence is an unfalsifiable completion.
    * Pivot Protocol, Constitution Impact blocks, and the HALT format are Step 3.5/4 and *Error Handling* in the command — apply them as written.
+   * **Platform and data closure.** A task whose behaviour depends on the runtime platform or on production data closes only after its evidence ran on that platform (e.g. a Linux container matching the deploy image) and on at least one real-data input; macOS or fixture-only runs are recorded as partial evidence.
+   * **Re-run the style gate yourself.** After any follow-up edit on a task, re-run Checkstyle 8.18 (via `marlo-verify`) over every Java file changed since the spec's base commit before closing; the Implementer's reported gate is not accepted as evidence.
+   * **Track every budgeted measure.** The `execution.md` Budget Tracking table tallies every measure the design budget names (tasks, LOC, review rounds), not review rounds alone. When estimating, budget 2–3 review rounds for each `full`-review security or cross-spec task.
 
 ---
 

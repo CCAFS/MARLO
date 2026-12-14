@@ -875,8 +875,16 @@ var searchInstitutionsOptionsData = function (optionsData) {
 
   var customLanguage = {
     noResults: function () {
+      // The request page is opened in the Global Unit of the session: a fixed unit in the link would switch the
+      // session to that unit and file the request there. Both values go into an onclick attribute, so only an
+      // acronym and a numeric id are accepted; without a valid unit the link is left out.
+      var crp = (typeof currentCrpSession === 'string') ? currentCrpSession : '';
+      if (!/^[A-Za-z0-9_-]+$/.test(crp) || crp === '-1') {
+        return "The partner was not found.";
+      }
       var projectID = $('input[type="hidden"][name="projectID"]').val();
-      return "The partner was not found, <a class='popupInstitutions' onclick='window.open(\"" + baseUrl + "/clusters/AICCRA/partnerSave.do?projectID=" + projectID + "\", \"popup\", \"width=600,height=600\")'>request to be added to this list.</a>";
+      var query = /^\d+$/.test(projectID || '') ? "?projectID=" + projectID : "";
+      return "The partner was not found, <a class='popupInstitutions' onclick='window.open(\"" + baseUrl + "/projects/" + crp + "/partnerSave.do" + query + "\", \"popup\", \"width=600,height=600\")'>request to be added to this list.</a>";
     }
   };
 

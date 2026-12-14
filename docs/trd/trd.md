@@ -344,6 +344,7 @@ The constant value MUST equal the `parameters.key`. Both `APConstants.java` file
 - **Styling:** custom CSS over Bootstrap. Sources under `marlo-web/src/main/webapp/global/css/`.
 - **JS libraries:** managed via Bower (`bower_components/`) plus targeted modules in `marlo-web/src/main/webapp/global/js/` and `crp/js/`.
 - **Build:** Grunt (`Gruntfile.js`) for asset orchestration.
+- **Redesign layer:** `marlo-redesign.css` loads after `global.css` (`header.ftl:44,51`). A redesigned screen scopes its CSS to a namespace and consumes the `--marlo-*` tokens. See `docs/ux-ui/design.md` §7 / §8.6 and `reports/ai-context/redesign-screen-pattern.md`.
 
 ### 6.2 Composition (per `reports/ai-context/frontend-composition-map.md`)
 
@@ -361,7 +362,7 @@ The constant value MUST equal the `parameters.key`. Both `APConstants.java` file
 
 ### 6.4 Reusable UI primitives
 
-See `docs/ux-ui/design.md` §8. Constitutional rule: extend existing macros before introducing new components.
+See `docs/ux-ui/design.md` §8. Constitutional rule, by purpose (§8.4): a `customForm` macro is mandatory for a field that carries the QA feedback hook or a server-side field error (8-01); every control keeps the hooks the page scripts find it by (8-02).
 
 ---
 
@@ -378,6 +379,8 @@ See `docs/ux-ui/design.md` §8. Constitutional rule: extend existing macros befo
 | Amazon OpenSearch | Outbound | AWS SDK | Vector indices for Reports Generator. |
 | Pusher | Outbound | WebSocket-like | Real-time UI notifications. |
 | Pentaho Reporting | Embedded | Library | PDF / report generation. |
+| Reports microservice (transitional) | Outbound | HTTP | Summary PDFs (OICR, Innovation, Cluster) while `local_pdf_report_engine_active` is off; retired by `changes/retire-reports-microservice`. |
+| Local PDF engine (Handlebars.java + PhantomJS 2.1.1) | Embedded | Library + local process | Summary PDFs inside MARLO while `local_pdf_report_engine_active` is on; no external request (ADR-15). |
 | iText | Embedded | Library | PDF assembly. |
 | Apache POI | Embedded | Library | Excel import/export. |
 | Trumbowyg, Chosen, Pickadate, DataTables, Cytoscape | Embedded (frontend) | Bower-managed | Form widgets, tables, graphs. |
@@ -396,6 +399,8 @@ Integration contracts MUST be explicit. Module specs touching an integration MUS
 
 - **Primary:** Apache Shiro 1.13.0 with a CGIAR Active Directory realm (`adauth-5.6.jar` packaged under `marlo-web/src/main/resources/libs`).
 - **Fallback:** Internal users with MD5-hashed passwords (legacy; new accounts SHOULD use AD when possible).
+- **Center email one-time code:** a second non-CGIAR sign-in path beside Cognito. Pre-registered members only: eligibility requires an **active** membership (`crp_users.is_active = 1`). Challenge handle in the Shiro session; `OtpAuthenticationToken` accepted by `APCustomRealm` with no I/O; the session sequence matches Cognito's. Per-unit specificities `system_otp_login_active` (the switch) and `system_otp_excluded_email_domains` (the exclusion), both read uncached; they replace the removed `crp_otp_allowed_email_domains`. There is no CGIAR rule: a CGIAR account may choose the code unless its domain is excluded. The code endpoints accept POST only. Secret `OTP_HMAC_SECRET` (CHG-OTP-LOGIN-001).
+- **Sign-in method per Global Unit:** `system_password_login_active` (default on, read uncached) can turn password sign-in off on the login page. While it is off and the code key is valid, the emailed one-time code is the default method for every account without Sign in with CGIAR, whatever the OTP switch and exclusion say, and the password endpoints refuse a password before any credential check. An account that uses Sign in with CGIAR is not admitted by that override; it gets the code only when the switch is on and its domain is not excluded. Without a valid code key the password stays as last resort. One rule (`SignInMethodRule`) serves the login step, the password and code endpoints, and the welcome email (CHG-PWD-SWITCH-001).
 - **Session:** server-side, container-managed; protected by Shiro session manager.
 - **Production network:** GlobalProtect VPN required.
 - **Test network:** FortiClient VPN required.
@@ -405,6 +410,7 @@ Integration contracts MUST be explicit. Module specs touching an integration MUS
 1. **Authentication (`users` table)** — identity.
 2. **Project access (`crp_users` table)** — which Programs/Platforms a user can access.
 3. **Role assignment (`user_role` table)** — which permissions the user holds via roles.
+4. **Per-request unit check (partner and office requests)** — who may decide is read from the database per request: active user, active `crp_users`, `crp_admin_active` on, and `CRP-Admin` or a `crp:{0}:admin:*` permission in the request's own unit (`RoleMySQLDAO.findAdministeredUnitIds`). The `partnerRequestReviewer` interceptor gates the JSON routes; the manager re-checks after the row lock (CHG-PARTUNIT-001).
 
 Roles (per Technical Overview §15.1):
 
@@ -494,6 +500,7 @@ Do not claim HikariCP ≥ 5.x or Groovy ≥ 2.4.21 until those upgrades are impl
 
 - Internal `.do` actions inherit Tomcat-level concurrency limits.
 - REST endpoints are not currently rate-limited at the application layer — an open gap if external partner usage grows.
+- OTP sign-in endpoints are limited in the database (`otp_rate_limits`, `otp_cooldowns`), shared by every instance: request 5 per email and 20 per IP per 15 minutes, 30 s cooldown; verify 10 per email and 50 per IP per 15 minutes; 3 attempts per code; 5-minute expiry.
 
 ---
 
@@ -813,6 +820,7 @@ because their rationale is load-bearing and was previously undocumented.
 | ADR-1…ADR-12 | See `§12` | Accepted | — |
 | ADR-13 | Layered modular monolith retained over hexagonal refactor | Accepted | MO-1, MO-2 |
 | ADR-14 | Transactional core stays LITE; analytics and AI escalate to ROBUST as read-side satellites | Accepted | PF-1, PF-4, SE-3 |
+| ADR-15 | Summary PDFs rendered inside MARLO by a portable local engine, behind a specificity | Accepted | — |
 
 #### ADR-13: Layered modular monolith retained over hexagonal refactor
 
@@ -858,6 +866,16 @@ because their rationale is load-bearing and was previously undocumented.
   satellite write path invalidates this ADR and requires a new one.
 - **Related:** ADR-7 (Fabric/Power BI), ADR-8 (Bedrock/OpenSearch), scenarios PF-1, PF-4, SE-3,
   SC-1; `docs/infrastructure.md` §1–§5.
+
+
+#### ADR-15: Summary PDFs rendered inside MARLO by a portable local engine, behind a specificity
+
+- **Status:** accepted (applied from kaizen 2026-12-04; sources CHG-LPRE ADR-CHG-LPRE-6 and the portable-engine amendment DD-1…DD-7)
+- **Issue:** Summary PDFs (OICR, Innovation, Cluster) depended on an external reports microservice.
+- **Decision:** behind the specificity `local_pdf_report_engine_active`, render them inside MARLO: Handlebars.java (17 helpers, HTML byte-identical to Handlebars.js) → sanitizer → bundled template images → PhantomJS 2.1.1 shipped in the WAR, run as a local process with html-pdf's page script, Debian fontconfig rules and DejaVu fonts; no external request. The WAR ships PhantomJS for Linux x86_64, macOS (Intel and Apple Silicon) and Windows x86/x86_64, chosen by OS and architecture together; `pdf.phantomjs.path` is an optional override only. On Linux x86_64 without font libraries (glibc ≥ 2.36) MARLO extracts seven verified Debian 12 libraries and gives `LD_LIBRARY_PATH` to the PhantomJS child only; on macOS and Windows the DejaVu fonts are placed in the page after the sanitizer. Any other platform fails fast with the generic 500.
+- **Alternatives:** keep the reports microservice; another engine (chosen against an automated parity oracle on real data).
+- **Implications:** the microservice remains the path while the flag is off, until `changes/retire-reports-microservice` (§7).
+- **Related:** `docs/specs/archive/2026-11-24-changes--local-pdf-report-engine/`, `docs/specs/archive/2026-11-25-changes--portable-pdf-engine/`.
 
 ---
 

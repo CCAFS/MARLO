@@ -1,6 +1,10 @@
 [#ftl]
 [#-- Messages are going to show using notify plugin (see global.js) --]
 <section id="generalMessages" class="container">  
+  [#-- A page that renders its own escaped inline outcomes opts out of the hidden list below by assigning
+       prqOwnMessages = true before including main-menu.ftl (the partner-request review screen, CHG-PARTUNIT-001-T13):
+       global.js would otherwise toast a misleading "saved" notice and print the action errors unescaped. --]
+  [#if !(prqOwnMessages!false)]
   <ul class="messages" style="display: none;">
     [#-- These two feed showNotificationMessages() in global.js, which reads
          $('#generalMessages').find("#message"). They live inside a hidden <ul>, so they render
@@ -9,6 +13,7 @@
     [@s.iterator value="actionMessages"]<li id="message" class="success">[@s.property escape="false" /]</li>[/@s.iterator]
     [@s.iterator value="actionErrors"]<li id="message" class="error">[@s.property escape="false" /]</li>[/@s.iterator]
   </ul>
+  [/#if]
 </section>  
 
 <section id="generalMessages">  

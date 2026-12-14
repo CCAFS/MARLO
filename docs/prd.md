@@ -256,7 +256,7 @@ These are the live, unresolved questions the constitution cannot answer alone. T
 5. **Tenant onboarding playbook** — Onboarding a new Program/Platform is "controlled" today. A repeatable, scripted procedure (and the migration of seed data) would unlock the "MARLO as a Service" promise. Should live as an `epic` spec.
 6. **AI services governance** — Citations and grounding are required, but a formal evaluation harness for hallucination rate and SLA on AI services is not yet in place.
 7. **Legacy modules retirement** — `powb2019`, `annualReport2018`, and Pentaho/iText components are flagged for semi-annual review. Retire-or-keep decisions need explicit per-module specs.
-8. **Per-program visual identity** — Specificities and `custom/*.properties` give per-program text and feature toggles, but the depth of *visual* customization (logo, palette, components) per Global Unit is not yet fully documented. See `docs/ux-ui/design.md` §12.
+8. **Per-program visual identity** — Specificities and `custom/*.properties` give per-program text and feature toggles, but the depth of *visual* customization (logo, palette, components) per Global Unit is not yet fully documented. See `docs/ux-ui/design.md` §13 #3.
 
 ---
 

@@ -1,0 +1,13 @@
+diff --git a/marlo-web/src/main/webapp/WEB-INF/global/macros/institutionRequestMacro.ftl b/marlo-web/src/main/webapp/WEB-INF/global/macros/institutionRequestMacro.ftl
+index 69d8b36be7..d42330d646 100644
+--- a/marlo-web/src/main/webapp/WEB-INF/global/macros/institutionRequestMacro.ftl
++++ b/marlo-web/src/main/webapp/WEB-INF/global/macros/institutionRequestMacro.ftl
+@@ -46,7 +46,7 @@
+ 
+ [#-- Unit chip of a card; nothing for a request without a unit --]
+ [#macro unitChip unit=""]
+-  [#if unit?has_content]<span class="prq-badge prq-badge--unit"><span class="sr-only">[@s.text name="marloRequestInstitution.ui.unit" />: </span>${unit}</span>[/#if]
++  [#if unit?has_content]<span class="prq-badge prq-badge--unit"><span class="sr-only">[@s.text name="marloRequestInstitution.ui.unit" /]: </span>${unit}</span>[/#if]
+ [/#macro]
+ 
+ [#-- Who asked, from where and when: shared by the partner and the office cards --]

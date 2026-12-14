@@ -1,0 +1,13 @@
+== step4: admin of 45 (session 45) crafts decisions for UNIT 47 requests; nothing may be written
+  fingerprint before: {'partner_requests': '5111/22/18935/602/5316', 'institutions': '10997/11963', 'institutions_locations': '11316/12970', 'email_logs_max_id': '18281'}
+  rows before: req 5295 active=1 acepted=NULL inst=NULL modified=NULL name='T08 probe Crafted 47'; req 5296 active=1 acepted=NULL inst=NULL modified=0 name='T08 probe Crafted 47'; req 5310 active=1 acepted=NULL inst=11961 modified=NULL name='T08 probe mixed2 47'
+  POST rejectPartnerRequest       -> HTTP 200 {"outcome":"done","success":true} loc=[] leaked_request_data=[]
+  POST editPartnerRequest         -> HTTP 200 {"outcome":"alreadyHandled","success":false} loc=[] leaked_request_data=[]
+  POST addPartner (admin route)   -> HTTP 302  loc=['/marlo-web/admin/AICCRA/marloInstitutions.do?edit=true&phaseID=431'] leaked_request_data=[]
+  POST acceptOfficesRequest       -> HTTP 200 {"outcome":"done","outcomes":{"5310":"done"},"success":true} loc=[] leaked_request_data=[]
+  POST rejectOfficesRequest       -> HTTP 200 {"outcome":"alreadyHandled","outcomes":{"5310":"alreadyHandled"},"success":false} loc=[] leaked_request_data=[]
+  fingerprint after:  {'partner_requests': '5111/19/18922/602/5316', 'institutions': '10997/11963', 'institutions_locations': '11317/12971', 'email_logs_max_id': '18281'}
+  rows after:  req 5295 active=0 acepted=NULL inst=NULL modified=NULL name='T08 probe Crafted 47'; req 5296 active=0 acepted=0 inst=NULL modified=0 name='T08 probe Crafted 47'; req 5310 active=0 acepted=1 inst=11961 modified=NULL name='T08 probe mixed2 47'
+  RESULT: CHANGED
+  WARN lines 'refused: user ... of unit': +0
+== session-unit does not decide (SEC-001): admin of 47 whose session points to 47: no separate evidence in this run (step 4b was never run)
