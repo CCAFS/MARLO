@@ -24,7 +24,7 @@
 
 | Measure | Budget | Actual (running) |
 |---|---|---|
-| Tasks | 6 | 5 |
+| Tasks | 6 | 6 |
 | LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 133 added (99 = parse test, 18 = migrations, 11 = docs) · 1,729 deleted |
 | Review rounds | 7 → 8 (amended 2026-12-14, user-approved) | 8 |
 
@@ -179,7 +179,7 @@ Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. 
 
 | Field | Value |
 |---|---|
-| Final status | evidence recorded; **awaiting user sign-off** (P-5 and HITL pause) |
+| Final status | PASS (attempt 1), user sign-off 2026-12-14 |
 | Date | 2026-12-14 |
 | Requirements covered | FN-001..005 scenarios, NF-001..003, OPS-001 (release-note draft); settles P-15; falsifies P-9 |
 | Skills / effort | `marlo-verify` · Leader inline (nobody else building) |
@@ -236,8 +236,8 @@ Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. 
   - `pom.xml` and `hibernate.cfg.xml` reverted; the restored TIP files, the worktree `marlo-dev.properties`, the `.keystore` copy and the build output deleted.
   - `tiprm_smoke` dropped, so `show databases like 'tiprm%'` is empty. Playwright closed; temp files and the session cookie jar deleted.
 
-**OPS-001 release-note draft**
-> Before deploying this release to each environment, dump the `tip_parameters` table (`mysqldump <schema> tip_parameters`) and store the dump with the environment's database backups, not in the repository: it holds TIP access configuration. The release drops the table in migration `V2_6_0_20261214_1534__DropTipParametersTable.sql`, and migration `V2_6_0_20261214_1533__RemoveTipSpecificities.sql` deletes the `tip_section_active`, `tip_security_active` and `tip_notification_email_active` specificities. Neither is recoverable from git.
+**Release-note draft** (OPS-001 withdrawn 2026-12-14 by owner decision, no dump)
+> This release removes the TIP module. Migration `V2_6_0_20261214_1533__RemoveTipSpecificities.sql` deletes the `tip_section_active`, `tip_security_active` and `tip_notification_email_active` specificities, and `V2_6_0_20261214_1534__DropTipParametersTable.sql` drops the `tip_parameters` table and its data. No data is kept, by decision: TIP is not used in any environment.
 
 **Open before sign-off / merge**
 - P-5: production TIP flags in AICCRA, REAP, PABRA and FSRP (user).
@@ -256,3 +256,26 @@ Running totals: tasks 5/6 (T06 awaiting sign-off) · LOC added 133, deleted 1,72
 - spawns: reviewer 14 + 3 calls, 60,628 + 71,088 tokens, ended complete
 
 Running totals: tasks 5/6 (T06 awaiting sign-off) · review rounds 8/8.
+
+**P-5 (user, 2026-12-14)**
+- Kenji ran the read-only query on the AICCRA production database. Result: `AICCRA` and `AICCRA_III` × `tip_section_active`, `tip_security_active`, `tip_notification_email_active`, all `false`. The removal is not user-visible in AICCRA production.
+- Forks (REAP, PABRA, FSRP) are separate databases and are not covered by this result. Settled by owner decision: "TIP will not be used in any environment" (Kenji, 2026-12-14). **P-5 closed.**
+
+**OPS-001 / Q1 (user, 2026-12-14)**
+- Kenji: "no hay necesidad de mantener los datos de la tabla tip parameters". OPS-001 withdrawn and Q1 closed. Requirements, design (§14 security note, deploy order, rollback, D-2, risk table, open items), tasks (operational steps, rollback, exit criteria) and the release-note draft above updated. The rollback now re-creates the table empty.
+- Also fixed `tasks.md` rollback "or it fails at boot", which the P-9 sweep missed.
+
+**T06 sign-off (user, 2026-12-14):** Kenji approved. T06 is done.
+
+## Execution Summary
+
+| Item | Result |
+|---|---|
+| Tasks | 6/6 PASS, each on attempt 1 |
+| Commits | `c2054e92e1` T01 · `ef787724a0` T02 · `f66240fa09` T03 · `0657f06737` T04 · `a9f2414122` T05 · `f1cb8ee673` T06 evidence · `86a6a8c8a3` P-9 amendment · closing commit |
+| Budget | tasks 6/6; LOC 133 added / 1,729 deleted (amended budget ~150 / ~1,800); review rounds 8/8 (amended from 7, user-approved) |
+| Premises | P-5 closed (AICCRA query, forks by owner decision); P-9 refuted, spec corrected; P-15 settled |
+| Decisions after specify | OPS-001 withdrawn (no dump); Decision Log entry for the constitutional edit of `trd.md` and `ux-ui/design.md` |
+| Pre-existing findings (not fixed, out of scope) | Reports Management: a large OICR template exceeds Struts' multipart string limit and the save silently returns INPUT; `save()` inserts a new row on every save |
+| Open before merge into `staging` | Constitutional review: IBD team lead plus one of the PMU, QA or Tech leads, on `trd.md` and `ux-ui/design.md` |
+| Next | `/akili-validate changes/remove-tip-module` |

@@ -65,7 +65,7 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 
 ### Operations
 
-- CHG-TIPRM-001-OPS-001 — Before the table-drop migration runs in a real environment, the `tip_parameters` row MUST be dumped and stored outside the repository. The release note for the deploy MUST say so. (Owner and storage: open question Q1.)
+- ~~CHG-TIPRM-001-OPS-001 — Before the table-drop migration runs in a real environment, the `tip_parameters` row MUST be dumped and stored outside the repository. The release note for the deploy MUST say so.~~ **Withdrawn 2026-12-14 by owner decision (Kenji): the `tip_parameters` data does not need to be kept.** The release note still states that the table and the three specificities are removed.
 
 ### Documentation
 
@@ -76,7 +76,7 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 - Rewriting historical migrations or `V2_6_0_20260925_1543__RewriteSpecificityDescriptions.sql`.
 - `ClientIpResolver`, `IP*` impact-pathway classes and other `tip`-substring false positives.
 - The gitignored `marlo-*/bin/` IDE copies.
-- Taking the production dumps themselves (an operations step, OPS-001 only requires it happens).
+- ~~Taking the production dumps themselves~~ No dumps are taken (OPS-001 withdrawn 2026-12-14).
 
 ## 5. Personas Affected
 
@@ -161,12 +161,14 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 
 ## 9. Open Questions
 
-- Q1 — Who dumps the `tip_parameters` row in each real environment (AICCRA prod, forks) and where is it stored? (OPS-001)
+- ~~Q1 — Who dumps the `tip_parameters` row in each real environment (AICCRA prod, forks) and where is it stored? (OPS-001)~~ Closed 2026-12-14: no dump (OPS-001 withdrawn).
 - Q2 — Is TIP enabled in production for any fork (REAP, PABRA, FSRP)? To be confirmed before merge.
 
 ## 10. Decision Log
 
 - 2026-12-14 — Remove TIP entirely, including the code — Rationale: unused pilot; git history preserves the code (user decision, after briefly considering "disconnect only").
-- 2026-12-14 — Drop `tip_parameters` — Rationale: user decision; mitigated by a pre-deploy dump (OPS-001) because data is not recoverable from git.
+- 2026-12-14 — Drop `tip_parameters` — Rationale: user decision; mitigated by a pre-deploy dump (OPS-001) because data is not recoverable from git. (Mitigation withdrawn later the same day, see below.)
 - 2026-12-14 — Remove `AESConvert` — Rationale: only TIP uses it ("quita todo lo de tip").
+- 2026-12-14 — TIP will not be used in any environment, forks included — Rationale: owner decision (Kenji). Closes P-5 for REAP, PABRA and FSRP without a per-fork query; AICCRA production was also checked by query (all three flags `false`).
+- 2026-12-14 — Withdraw OPS-001 (no pre-deploy dump of `tip_parameters`) — Rationale: owner decision (Kenji), "no hay necesidad de mantener los datos"; TIP will not be used in any environment. Consequence: the table's row (TIP endpoints, token, keys, team email) is lost on deploy, and a rollback re-creates the table empty.
 - 2026-12-14 — Edit the constitutional documents `docs/trd/trd.md` and `docs/ux-ui/design.md` (T05): drop the `action/tip` package, `struts-tip.xml`, and the `tip/tipEmbedded.ftl` and `superadmin/tipManagement.ftl` screens — Rationale: DOC-001; the baseline must not describe code that no longer exists. The edit removes inventory only and adds no new rule. It is not raised as a separate epic because it records a removal this spec already approved. **Condition:** the IBD team lead plus one of the PMU, QA or Tech leads review these two files before the branch merges into `staging` (CLAUDE.md "Constitutional change process").

@@ -149,7 +149,7 @@
 
 ### CHG-TIPRM-001-T06 — Full verification and local smoke (HITL)
 
-- **Status:** pending · **Size:** S · **Depends on:** T01–T05
+- **Status:** [x] done (PASS attempt 1, signed off by Kenji 2026-12-14) · **Size:** S · **Depends on:** T01–T05
 - **Requirements:** FN-001..005 scenarios, NF-001..003, OPS-001 (release note text); settles P-5 and P-15
 - **Design:** §14; P-5, P-15
 - **Verification (Leader, nobody else building):**
@@ -187,20 +187,20 @@ T01..T04 ──► T05 ──► T06
 
 ## 6. Operational Steps
 
-- **Before deploy (each environment):** dump `tip_parameters` (`mysqldump <db> tip_parameters`), store outside the repository (owner: requirements Q1).
+- ~~**Before deploy (each environment):** dump `tip_parameters`~~ No dump: OPS-001 withdrawn 2026-12-14 by owner decision.
 - **Deploy:** code and both migrations in the same release (design §14).
 - **After deploy:** verify `SHOW TABLES LIKE 'tip_parameters'` is empty and no `tip\_%` key remains.
 
 ## 7. Rollback Plan
 
 - **Code:** `git revert` the removal commits.
-- **Data:** restore the table first (new forward migration re-creating it from the 2024 migrations, then the dump), then re-insert the three specificities with a new forward migration — before redeploying reverted code, or it fails at boot.
+- **Data:** restore the table first (new forward migration re-creating it, empty, from the 2024 migrations; no dump exists), then re-insert the three specificities with a new forward migration — before redeploying reverted code. Otherwise the app still boots (design P-9), but the TIP Management entry reappears and the TIP endpoints fail.
 
 ## 8. Definition of Done
 
 - All six tasks done with evidence in `execution.md`.
 - `G` grep → 0 outside migrations; clean compile; zero Checkstyle delta; suite green.
-- P-5 settled or explicitly accepted by Kenji; OPS-001 note drafted.
+- P-5 settled or explicitly accepted by Kenji; release note drafted (OPS-001 withdrawn, no dump).
 - Docs amended; Status updated when merged into `staging`.
 
 ## Coverage map (scenario / clause → task)
@@ -221,5 +221,5 @@ T01..T04 ──► T05 ──► T06
 | NF-001 compile + Checkstyle | every code task, T06 |
 | NF-002 suite | T03, T06 |
 | NF-003 revertible, commits recorded | T05 (note), archive |
-| OPS-001 dump + release note | T06 (note), Operational Steps |
+| ~~OPS-001 dump~~ (withdrawn 2026-12-14) + release note | T06 (note) |
 | DOC-001 | T05 |

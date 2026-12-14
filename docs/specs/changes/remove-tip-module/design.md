@@ -143,23 +143,23 @@ Not applicable.
 ## 13. Security Considerations
 
 Net reduction: four routes, a stored token, private key and encryption key, and an outbound integration
-disappear. The pre-drop dump (OPS-001) contains those secrets — it is stored outside the repository and
-never committed (Hard rule 12).
+disappear. No pre-drop dump is kept (OPS-001 withdrawn 2026-12-14), so those secrets leave the database with the
+table.
 
 ## 14. Backwards Compatibility & Rollout
 
 - **Release coupling.** Code removal and Migration 2 ship in the same release. An older build started against a database without `tip_parameters` still boots, because Hibernate does not validate the schema (P-9, refuted in T06). Only the Project Partners TIP email sits behind a specificity (`TIP_NOTIFICATION_EMAIL_ACTIVE`, skipped once Migration 1 runs). `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` call `TipParameters` `findAll()` with no specificity guard. They would fail: the token and URL actions catch the exception and return ERROR, TIP Management shows an empty form, and saving it throws. Once `tip_section_active` is deleted, `menu-superadmin.ftl:39` *shows* the TIP Management entry to super admins, because a missing value defaults to visible. The reverse (new code, table still present) is harmless. Shipping both in one release remains the plan. Corrected 2026-12-14 after the T06 falsifier.
-- **Order on deploy.** Dump `tip_parameters` (OPS-001) → deploy build → Flyway applies Migration 1 then 2.
+- **Order on deploy.** Deploy build → Flyway applies Migration 1 then 2. No pre-drop dump (OPS-001 withdrawn 2026-12-14).
 - **Rollback.**
   - Code: `git revert` of the removal commit(s) restores everything in §2.
   - Specificities: a new forward migration re-inserting the three `parameters` rows and their `custom_parameters` (all `false`).
-  - Table: a new forward migration re-creating `tip_parameters` from `V2_6_0_20240305_1400` plus the four `ALTER` migrations; the row from the dump.
-  - Reverting code without restoring the table does **not** fail at boot (P-9). Instead the TIP Management entry reappears for super admins (missing `tip_section_active` defaults to visible), and `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` error on the missing table. Restore the specificities and the table, from the OPS-001 dump, together with the code (Corrected 2026-12-14 after the T06 falsifier).
+  - Table: a new forward migration re-creating `tip_parameters` from `V2_6_0_20240305_1400` plus the four `ALTER` migrations, empty: no dump is kept (OPS-001 withdrawn). The TIP configuration would have to be re-entered.
+  - Reverting code without restoring the table does **not** fail at boot (P-9). Instead the TIP Management entry reappears for super admins (missing `tip_section_active` defaults to visible), and `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` error on the missing table. Restore the specificities and the table (empty) together with the code (Corrected 2026-12-14 after the T06 falsifier).
 
 ## 15. Decision Records
 
 - **D-1 — Delete, not disable.** Disabling (routes + flags only) was proposed and withdrawn by the user on 2026-12-14; git history keeps the code.
-- **D-2 — Drop the table, with a dump.** User decision. Mitigation: OPS-001.
+- **D-2 — Drop the table.** User decision. ~~Mitigation: OPS-001 dump.~~ Dump withdrawn 2026-12-14 by owner decision; the data is not kept.
 - **D-3 — Two migrations.** DML and DDL apart (MIG-004).
 - **D-4 — Delete the System Admin menu entry explicitly.** Its visibility defaults to `true` when the key is absent, so removing the flag alone would expose a dead link (P-3).
 - **D-5 — Rename the `ExceptionEmailTest` sample, keep the test.** The test checks masking of names containing `token`, not TIP; a neutral name keeps the same coverage (P-12).
@@ -172,7 +172,7 @@ Reverted behaviors and the question "what does removing this break?":
 | Reverted behavior | What could break | Answer |
 |---|---|---|
 | TIP email on PL/PC assignment | Someone relying on TIP being told about new non-CGIAR leaders | Flag is `false` everywhere checked (P-4); in prod forks UNVERIFIED (P-5, owner: Kenji, before merge) |
-| System Admin "TIP Management" | Admins editing the TIP token | Screen hidden while the flag is `false`; data dumped before drop |
+| System Admin "TIP Management" | Admins editing the TIP token | Screen hidden while the flag is `false`; data not kept (OPS-001 withdrawn) |
 | `AESConvert` | Another caller | None: only `TipDinamicUrlGenerationAction` (P-6) |
 | `ExceptionEmailTest` sample name | Masking coverage | Same coverage with a renamed `token`-bearing name (P-12) |
 | `reportsManagement.ftl` stage | Menu highlight | The page is not in the menu (entry commented out at `menu-superadmin.ftl:40`), so nothing highlights either way |
@@ -200,7 +200,7 @@ Blast-radius triggers: `consumer` fires (removed exported symbols, i18n keys, me
 | P-2 | Consumers of `TipParameters`/`TipParametersManager` are only the four TIP actions and `ProjectPartnerAction` | consumer | `grep -rlnE "TipParameters" marlo-*/src` → the 5 data-layer files, `hibernate.cfg.xml`, the 4 actions, `ProjectPartnerAction.java` | a02861fa54 | Another class breaks at compile → task T2 grows (Low) | — |
 | P-3 | The System Admin TIP entry is visible when `tip_section_active` is absent | live-path | `menu-superadmin.ftl:39` (`specificityValue(..)?has_content ? hasSpecificities(..) : true`); `BaseAction.java:9087-9093` returns null for a missing key | a02861fa54 | D-4 unnecessary (Low) | — |
 | P-4 | All three `tip_*` specificities are `false` for 45/47 (and 48–50 where present) in all local copies | data-env | `SELECT p.id,p.key,cp.global_unit_id,cp.value … WHERE p.key LIKE 'tip\_%'` over every schema containing `tip_parameters` (16 schemas), MySQL local, 2026-12-14 | a02861fa54 | TIP live for AICCRA → user-visible removal (High) | — |
-| P-5 | TIP is off in production for every fork (REAP, PABRA, FSRP) and AICCRA prod | data-env | `UNVERIFIED — confirm at source before relying on it` | — | Removal is user-visible there; release note and owner sign-off needed (High) | Kenji — query each prod `custom_parameters`, before merge (T6) |
+| P-5 | TIP is off in production for every fork (REAP, PABRA, FSRP) and AICCRA prod | data-env | **AICCRA prod verified 2026-12-14:** Kenji ran `SELECT gu.acronym, p.key, cp.value FROM custom_parameters cp JOIN parameters p … JOIN global_units gu … WHERE p.key IN (the three keys)` → AICCRA and AICCRA_III, all three `false`. Forks (REAP, PABRA, FSRP): settled by owner decision, "TIP will not be used in any environment" (Kenji, 2026-12-14) | 86a6a8c8a3 | Removal is user-visible there; release note and owner sign-off needed (High) | Settled: AICCRA by query, forks by owner decision |
 | P-6 | `AESConvert` has no caller besides `TipDinamicUrlGenerationAction` | consumer | `grep -rln "AESConvert" --include='*.java' marlo-*/src` → `AESConvert.java`, `TipDinamicUrlGenerationAction.java` | a02861fa54 | Deleting it breaks compile → keep it (Low) | — |
 | P-7 | `parameters` is referenced only by `custom_parameters.parameter_id` | data-env | `information_schema.key_column_usage … referenced_table_name in ('parameters','tip_parameters','custom_parameters')` on `aiccradb` → one row | a02861fa54 | Migration 1 fails on FK → add child deletes (Low) | — |
 | P-8 | No FK references `tip_parameters` | data-env | same query as P-7 → no row for `tip_parameters` | a02861fa54 | Migration 2 fails → drop child FK first (Low) | — |
@@ -218,4 +218,4 @@ Blast-radius triggers: `consumer` fires (removed exported symbols, i18n keys, me
 ## 17. Open Risks
 
 - P-5 (High, UNVERIFIED) — owner Kenji, before merge.
-- OPS-001 dump owner/storage (requirements Q1).
+- ~~OPS-001 dump owner/storage (requirements Q1).~~ Closed 2026-12-14: OPS-001 withdrawn.
