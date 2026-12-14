@@ -131,7 +131,7 @@
 
 ### CHG-TIPRM-001-T05 — Amend the specs and baseline docs
 
-- **Status:** pending · **Size:** S · **Depends on:** T01–T04
+- **Status:** [x] done (PASS attempt 1, 2026-12-14) · **Size:** S · **Depends on:** T01–T04
 - **Requirements:** DOC-001; NF-003 (recovery commit recorded)
 - **Design:** §10; D-6
 - **Files touched (deliverables of this spec, including the shared files):** `docs/specs/domain/admin/design.md`, `docs/specs/domain/admin/roles-permissions-catalog.md`, `docs/specs/domain/parameters/agent-context.md`, `docs/specs/domain/bi/agent-context.md`, `docs/specs/domain/ai-services/agent-context.md`, `docs/trd/trd.md`, `docs/ux-ui/design.md`

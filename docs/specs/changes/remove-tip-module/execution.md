@@ -24,9 +24,9 @@
 
 | Measure | Budget | Actual (running) |
 |---|---|---|
-| Tasks | 6 | 4 |
-| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 122 added (99 = parse test, 18 = migrations) · 1,710 deleted |
-| Review rounds | 7 | 4 |
+| Tasks | 6 | 5 |
+| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 132 added (99 = parse test, 18 = migrations, 10 = docs) · 1,729 deleted |
+| Review rounds | 7 | 5 |
 
 ## Task Execution History
 
@@ -136,3 +136,41 @@ Running totals: tasks 3/6 · LOC added 104, deleted 1,710 · review rounds 3/7. 
 
 Decisions: none.
 Running totals: tasks 4/6 · LOC added 122, deleted 1,710 · review rounds 4/7. Within the amended budget.
+
+### CHG-TIPRM-001-T05 — Amend the specs and baseline docs
+
+| Field | Value |
+|---|---|
+| Final status | PASS (attempt 1) |
+| Date | 2026-12-14 |
+| Requirements covered | DOC-001, NF-003 (recovery note; hash filled at archive) |
+| Skills / effort | `cognitive-doc-design` · medium (no deviation) |
+
+**Attempt 1**
+- Files changed (+10 / −19), all named by T05:
+  - `docs/specs/domain/admin/design.md`: flag list trimmed, removal sentence added.
+  - `docs/specs/domain/admin/roles-permissions-catalog.md`: TIP row deleted.
+  - `docs/specs/domain/parameters/agent-context.md`: boundary bullet split, removal statement and recovery note `git revert <commit>` added.
+  - `docs/specs/domain/bi/agent-context.md`: scope line restated, vestigial `TIPEmbeddedAction` high-risk bullet deleted.
+  - `docs/specs/domain/ai-services/agent-context.md`: boundary bullet restated.
+  - `docs/trd/trd.md`: `action/tip` line deleted, `struts-tip.xml` dropped from the mapping list.
+  - `docs/ux-ui/design.md`: IA item 9 and heading 4.9 restated; `tipEmbedded.ftl` and `tipManagement.ftl` rows deleted.
+- Implementer verification:
+  - Sweep on the seven files: 17 → 7. Every remaining hit is a removal statement, except `ux-ui/design.md:76,85`, which are deliverable "dissemination" false positives. The task's baseline of 15 missed those two.
+  - Backward sweep: no active doc in the seven files asserts TIP is present.
+  - `adauth-retirement-analysis.md` unchanged (D-6).
+- Falsifier: reasoned, not executed. Keeping the `tip/tipEmbedded.ftl` row would leave a non-removal hit in the sweep.
+- Evidence re-run (Leader inline) → **VERIFIED**:
+  - Sweep: HEAD 17 / now 7, same classification.
+  - `git diff --stat`: 7 files, +10 / −19.
+  - `git diff --quiet` on `migrate-ad-authentication-to-cognito`: clean.
+- Reviewer (`akili-reviewer`, opus, checklist): **PASS**.
+  - No other obligation was lost: the BI fact stays covered at `bi/agent-context.md` lines 21–22 and 32–33, and `trd.md` keeps the other mapping files.
+  - The `ux-ui/design.md` edit stays within design §10.
+- Gate raised by the Reviewer (non-gating for T05): `trd.md` and `ux-ui/design.md` edits are constitutional (`ux-ui/design.md:122`; CLAUDE.md "Constitutional change process"). The shared-file exemption settles the branch, not the review. Put to the user before merge.
+- Out of scope, reported, not edited: `docs/specs/enhancement/logging-standardization/agent-context.md:191` still lists `TIPManagementAction`.
+- runtime events: none
+- spawns: implementer 11 calls, 87,678 tokens, ended complete; reviewer 10 calls, 54,529 tokens, ended complete
+
+Decisions: none taken by the Leader; constitutional-review gate escalated to the user.
+Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. Within the amended budget.

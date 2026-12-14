@@ -40,7 +40,7 @@ MARLO's information architecture mirrors the lifecycle of a research program.
 6. **Quality Assurance (QA)** — feedback queue, validation states, dashboards.
 7. **Annual Report (AR)** — narrative + indicator synthesis per cluster + program-wide.
 8. **Synthesis / Summaries** — cross-cutting aggregations (CRP indicators, MELIA, governance, communications).
-9. **Publications / Studies / TIP** — specialized output flows (publications, expected studies, technology innovation profile).
+9. **Publications / Studies** — specialized output flows (publications, expected studies). The TIP flow was removed 2026-12-14, spec `changes/remove-tip-module`.
 10. **Business Intelligence (BI)** — dashboard hub (`/bi/{crp}/bi`).
 11. **AI** — entry points to text mining, report generator, chatbot.
 12. **Admin** — Program-level configuration: portfolios, partners, roles, locations, parameters, specificities, notifications, email tracking, bulk replication, system messages.
@@ -253,7 +253,7 @@ Module specs may add screens, but renaming or removing a screen here is a consti
 | `synthesis/outcomeSynthesisPandR.ftl` | Operate | `button[name="save"]` |  |
 | `synthesis/synthesisByMog.ftl` | Operate | `button[name="save"]` |  |
 
-### 4.9 Studies / Publications / TIP
+### 4.9 Studies / Publications
 
 | Screen | Page mode | Primary CTA | Notes |
 |---|---|---|---|
@@ -261,7 +261,6 @@ Module specs may add screens, but renaming or removing a screen here is a consti
 | `publications/publicationsList.ftl` | Operate | `.addButton` | Add publication link. Rendered only with canEdit. `publicationsList.ftl:37`. |
 | `studies/studiesList.ftl` | Operate | `.addButton` | Add study links (two). Rendered only with canEdit. Selector not unique: 2 matches, both Add links (`studiesList.ftl:34-35`). |
 | `studies/study.ftl` | Operate | `button[name="save"]` |  |
-| `tip/tipEmbedded.ftl` | Read | — | Embedded external page only. |
 
 ### 4.10 BI
 
@@ -316,7 +315,6 @@ Module specs may add screens, but renaming or removing a screen here is a consti
 | `superadmin/marloSiteIntegration.ftl` | Operate | `button[name="save"]` |  |
 | `superadmin/marloSLOs.ftl` | Operate | `button[name="save"]` |  |
 | `superadmin/reportsManagement.ftl` | Operate | `button[name="save"]` |  |
-| `superadmin/tipManagement.ftl` | Operate | `button[name="save"]` |  |
 
 ### 4.14 Shared pages
 
