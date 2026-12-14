@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "projects", "deliverables", "innovations", "fundingSources", "impactPathway", "feedback", "home", "login",
+    "emails", "reports", "system"
+  ],
+  "effects": ["screen", "validation", "email", "login", "report"],
+  "specificities": {
+    "innovation_section_active": {"area": "innovations", "effects": ["screen"]}
+  }
+}

@@ -46,7 +46,7 @@
 
 ### CHG-SPECPREV-001-T01 — Metadata loader, value class and consistency test
 
-- **Status:** pending · **Size:** M · **Depends on:** —
+- **Status:** [x] done (2026-12-14, PASS — see execution.md) · **Size:** M · **Depends on:** —
 - **Requirements:** FN-003 (unknown area → *Other*), FN-007, FN-008 (lookup by stored key), OPS-001 (all four defects), UI-001 (area / effect labels)
 - **Design:** §2, §3, §11, DD-1, DD-2; P-7, P-8
 - **Scope:**
