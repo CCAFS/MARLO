@@ -130,6 +130,12 @@ Needed whenever you sort or label phases:
   `global_unit_id`, and `findByGlobalUnit` will not list them.
 - `activityManager.ftl` renders a hidden template item cloned by `activity.js`; keep the add
   button inside `.program-block` or the clone breaks, and keep new blocks out of the template.
+- **Deleting an activity leaves its deliverable links active.** `ActivityManagerImpl.deleteActivity` /
+  `deletActivityPhase` deactivate the activity rows only, never `deliverable_activities` (TODO in
+  `ProjectActivitiesAction.deleteActivities`). The Deliverable page filters those links out, but
+  `ActivityMySQLDAO.getActivitiesByDeliverableAndPhaseQuantity`, behind `DeliverableValidator`'s "has activity"
+  check, does not: a deliverable whose activities were all deleted passes that check. Source:
+  `archive/2026-12-14-bugfix--activities-save-performance`.
 
 ## Reporting on Activities
 

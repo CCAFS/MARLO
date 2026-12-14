@@ -1504,7 +1504,8 @@
     </div>
     [#local isFeedbackNewCommentFieldActive = action.hasSpecificities('feedback_new_comment_field_active')!false /]
     <div class="containerLeftComment">
-      [@customForm.textArea name="New comment" required=false className="limitWords-100" editable=editable showTitle=showTitle placeholder="Leave new comment" disabled=(!isFeedbackNewCommentFieldActive) /]
+      [#-- A reviewer who can leave comments writes one even when the form itself is read-only --]
+      [@customForm.textArea name="New comment" required=false className="limitWords-100" editable=(editable || canLeaveComments) showTitle=showTitle placeholder="Leave new comment" disabled=(!isFeedbackNewCommentFieldActive) /]
       <div class="sendCommentContainer" name="${name}"><img src="${baseUrlCdn}/global/images/send.png" class="sendComment" title="Send"></div>
       <div class="sendCommentContainerLoad" name="${name}"><img src="${baseUrlCdn}/global/images/cargando.gif" class="sendComment" title="Sending"></div>
       <div class="containerCommentNotAvailable" style="display: ${(isFeedbackNewCommentFieldActive)?then('none','flex')}; align-items: center;">
@@ -1522,8 +1523,10 @@
     [#local showTitle = false]
   [/#if]
 
+  [#-- #local, not #assign: an #assign changed `editable` for every later macro of this file, so a read-only form drew
+       its references (and other fields read after this block) as editable inputs --]
   [#if editable == false]
-    [#assign editable = canLeaveComments??]
+    [#local editable = canLeaveComments??]
   [/#if]
 
   <div id="qaCommentReply-${name}[${index}]" class="qaCommentReplyBlock" index="${index}"  style="position:relative">

@@ -2,7 +2,7 @@
 
 Read this before changing anything in the MARLO Feedback (QA comments) module. This is a compact, as-built
 operational guide. Inspect the target source files after reading it; open `requirements.md` / `design.md` /
-`task.md` in this folder only for broad, architectural, or formally tracked work.
+`tasks.md` in this folder only for broad, architectural, or formally tracked work.
 
 ## What The Module Is
 
@@ -149,7 +149,7 @@ Sections currently instrumented: `projectDeliverable.ftl`, `projectInnovation.ft
 | `fieldsBySectionAndParent.do` | `CommentableFieldsBySectionNameAndParents` | Commentable fields for a section. Gated by `hasSpecificities(FEEDBACK_ACTIVE)`. |
 | `feedbackComments.do` / `feedbackComments2.do` | `FeedbackQACommentsAction` / `…MultipleAction` | Load comment threads. |
 | `feedbackReplies.do` | `FeedbackQARepliesAction` | Load replies. |
-| `getCommentStatus.do` | `FeedbackQANumberCommentsAction` | Comment counts / bubble state. |
+| `getCommentStatus.do` | `FeedbackQANumberCommentsAction` | Comment counts / bubble state. `fieldDescription` is sent through `encodeURIComponent` since 2026-09-29 (71795b3440, A2-2439): list-bracket names were rejected by Tomcat with a 400. |
 | `saveFeedbackComments.do` | `SaveFeedbackCommentsAction` | Create/update a comment; also builds the deep link. |
 | `saveFeedbackReply.do` | `SaveFeedbackReplyAction` | Create a reply. |
 | `saveCommentStatus.do` / `saveReplyStatus.do` | `SaveCommentStatusAction` / `SaveReplyStatusAction` | Set status. |
@@ -202,7 +202,9 @@ Constants live in **both** `APConstants.java` files. `BaseAction.feedbackModule(
    numeric global unit id, and `findBySectionName` concatenates a caller-supplied `String`. The second one has
    **no callers** — `CommentableFieldsBySectionNameAndParents` filters in memory instead — so it is dead code,
    not a reachable injection. Do not extend the pattern; prefer deleting the dead method over converting it.
-   (`FeedbackRolesPermissionMySQLDAO` was converted to bound parameters on 2026-08-25.)
+   (`FeedbackRolesPermissionMySQLDAO`'s grant-matching queries were converted to bound parameters on
+   2026-08-25, b576db30da; its `getFeedbackRolesPermissionByGlobalUnitID` and three `FeedbackQACommentMySQLDAO`
+   reads still concatenate numeric ids — see T03.)
 2. `validate()` in both admin actions is `if (save) { }` — empty. `required=true` in the FTL is cosmetic;
    there is no server-side validation and no `Validator` class for either screen. Concretely: the Section Name
    dropdown stops typos but a field saved with no section still persists `section_name = ''` and is silently
@@ -270,4 +272,4 @@ Constants live in **both** `APConstants.java` files. `BaseAction.feedbackModule(
 - Manager save/delete: `reports/ai-context/persistence-replication-managerimpl.md`
 - Accordion/expandable list bugs (both admin screens use that pattern):
   `EXPANDABLE_BLOCKS_AGENT_INSTRUCTIONS.md`
-- Broad or architectural Feedback work: `requirements.md`, `design.md`, `task.md` in this folder.
+- Broad or architectural Feedback work: `requirements.md`, `design.md`, `tasks.md` in this folder.

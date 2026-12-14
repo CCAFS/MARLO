@@ -16,6 +16,7 @@ package org.cgiar.ccafs.marlo.data.manager;
 
 import org.cgiar.ccafs.marlo.data.model.Phase;
 import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyInfo;
+import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyTag;
 
 import java.util.List;
 
@@ -82,4 +83,16 @@ public interface ProjectExpectedStudyInfoManager {
    *         or -1 is some error occurred.
    */
   public ProjectExpectedStudyInfo saveProjectExpectedStudyInfo(ProjectExpectedStudyInfo projectExpectedStudyInfo);
+
+  /**
+   * Sets the current report year and the tag of a study, in the given info's phase and in the later phases that
+   * saveProjectExpectedStudyInfo replicates to, and nothing else (A2-2743, "Continue in {year}" on the list).
+   *
+   * @param projectExpectedStudyInfo the study's info in the phase being edited.
+   * @param year the current report year to set.
+   * @param tag the tag to set, or null for none.
+   * @return the saved info.
+   */
+  public ProjectExpectedStudyInfo saveYearAndTag(ProjectExpectedStudyInfo projectExpectedStudyInfo, Integer year,
+    ProjectExpectedStudyTag tag);
 }

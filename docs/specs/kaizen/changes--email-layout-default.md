@@ -71,7 +71,7 @@ Recurrence of an existing root cause → P4 (`digest-update`).
 | Target | `docs/specs/general-setup/requirements.md` (Acceptance Criteria guidance) |
 | Edit | When an AC asserts that a text contains or lacks a word or element, and the spec also fixes that text verbatim (a copy appendix, a restored legacy value), grep the verbatim text for each asserted word before approval and quote the hit in the AC. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; requirements template "Authoring rules" block) |
 
 ### P2
 
@@ -81,7 +81,7 @@ Recurrence of an existing root cause → P4 (`digest-update`).
 | Target | methodology |
 | Edit | `/akili-specify` (and the judgment-day checklist): cross-check every keyword an AC asserts against any verbatim text the same spec fixes (copy appendix, restored values); a mismatch is a spec contradiction that otherwise surfaces only at execute (KZ-changes--email-layout-default-1). |
 | Severity | Medium |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -91,7 +91,7 @@ Recurrence of an existing root cause → P4 (`digest-update`).
 | Target | `reports/ai-context/role-assignment-email-catalog.md` (paragraph "As of A2-2484…", ~L36–40) |
 | Edit | Replace "that still call the original `email.*` keys unchanged." with "that still call the original `email.*` keys unchanged — except project submit and unsubmit, which read `email.role.*` inside the shell since CHG-EMAIL-LAYOUT-001 (DD-4)." |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P4
 
@@ -101,4 +101,4 @@ Recurrence of an existing root cause → P4 (`digest-update`).
 | Target | KZ-changes--password-login-switch-2 |
 | Edit | Recurrence: add `changes/email-layout-default` as a source. The LOC estimate undercounted test volume again (~909 against ~380, tests estimated at ~180). The LOC tripwire did fire this time (raised after T02 and T04), so the tally half of the lesson held, while the estimate half recurred. Severity Low → Medium. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04, merged into the digest row KZ-changes--password-login-switch-2) |

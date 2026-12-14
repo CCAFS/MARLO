@@ -97,6 +97,7 @@ import org.cgiar.ccafs.marlo.security.Permission;
 import org.cgiar.ccafs.marlo.security.SessionCounter;
 import org.cgiar.ccafs.marlo.security.UserToken;
 import org.cgiar.ccafs.marlo.utils.APConfig;
+import org.cgiar.ccafs.marlo.utils.ExpectedStudyDrafts;
 import org.cgiar.ccafs.marlo.utils.HistoryDifference;
 
 import java.io.File;
@@ -143,6 +144,7 @@ import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
+import org.apache.shiro.SecurityUtils;
 import org.apache.struts2.ServletActionContext;
 import org.apache.struts2.dispatcher.Parameter;
 import org.apache.struts2.interceptor.ServletRequestAware;
@@ -5296,8 +5298,10 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
           List<ProjectExpectedStudy> allProjectStudies = new ArrayList<ProjectExpectedStudy>();
 
           // Load Studies
+          // A2-2747: an OICR that "Add" created but nobody saved is not listed, so it does not count either
           List<ProjectExpectedStudy> studies = project.getProjectExpectedStudies().stream()
-            .filter(c -> c.isActive() && c.getProjectExpectedStudyInfo(this.getActualPhase()) != null)
+            .filter(c -> c.isActive() && c.getProjectExpectedStudyInfo(this.getActualPhase()) != null
+              && !ExpectedStudyDrafts.isUnsavedDraft(c, this.getActualPhase()))
             .collect(Collectors.toList());
           if (studies != null && studies.size() > 0) {
             allProjectStudies.addAll(studies);
@@ -5724,6 +5728,14 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
 
   public Map<String, Object> getSession() {
     return this.session;
+  }
+
+  public long getSessionTimeoutMs() {
+    try {
+      return SecurityUtils.getSubject().getSession().getTimeout();
+    } catch (Exception e) {
+      return 7200000L;
+    }
   }
 
   /**

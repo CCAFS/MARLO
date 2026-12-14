@@ -52,7 +52,7 @@ Three properties drive everything the catalog says:
 ### docs
 - New: `docs/specs/domain/admin/requirements.md`
 - New: `docs/specs/domain/admin/design.md`
-- New: `docs/specs/domain/admin/task.md`
+- New: `docs/specs/domain/admin/tasks.md`
 - New: `docs/specs/domain/admin/agent-context.md`
 - New: `docs/specs/domain/admin/roles-permissions-catalog.md`
 
@@ -88,7 +88,7 @@ Not applicable for changes. The catalog cites, as evidence of what users see:
 
 - `marlo-web/src/main/webapp/WEB-INF/crp/views/admin/menu-admin.ftl` — the Admin submenu inventory.
 - `marlo-web/src/main/webapp/WEB-INF/crp/views/admin/crpUsers.ftl` — role tabs rendered with
-  `role.aiccraAcronymDimanic`.
+  `role.aiccraAcronymDimanic`. *(2026-12-10: now `action.getRoleLabel(role)`, since `ae2f150772`.)*
 - `marlo-web/src/main/webapp/WEB-INF/global/pages/main-menu.ftl` — which modules are reachable, including the
   entries hardcoded to `visible: false` (Publications, POWB, Annual Report, QA).
 

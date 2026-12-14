@@ -74,7 +74,7 @@
 | Target | `docs/specs/general-setup/requirements.md` |
 | Edit | Under Non-Functional guidance add: "When the change replaces an existing system's output (renderer, exporter, integration), state the parity requirement as an automated comparison against that system on real production data, and require the spike to measure it before the design picks an engine." |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04; requirements template "Authoring rules" block) |
 
 ### P2
 
@@ -84,7 +84,7 @@
 | Target | methodology |
 | Edit | `/akili-propose` spike guidance: for replacement specs, the spike must produce an automated parity oracle (original vs candidate) and run it on real data, not only fixtures, before the engine/approach is chosen. Source: KZ-changes--local-pdf-report-engine-1. |
 | Severity | High |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P3
 
@@ -94,7 +94,7 @@
 | Target | `.agents/leader.md` |
 | Edit | Append: "A task whose behaviour depends on the runtime platform or on production data closes only after its evidence ran on that platform (e.g. a Linux container matching the deploy image) and on at least one real-data input; macOS or fixture-only runs are recorded as partial evidence." |
 | Severity | High |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P4
 
@@ -104,7 +104,7 @@
 | Target | methodology |
 | Edit | `.agents/leader.md` (packaged persona): add the target-platform / representative-data closure rule of P3. Source: KZ-changes--local-pdf-report-engine-2. |
 | Severity | High |
-| Status | pending |
+| Status | upstreamed (2026-12-04, docs/specs/kaizen/upstream-2026-12-04.md) |
 
 ### P5
 
@@ -114,7 +114,7 @@
 | Target | `.agents/leader.md` |
 | Edit | Append: "After any follow-up edit on a task, the Leader re-runs the style gate (Checkstyle 8.18 via `marlo-verify`) over every Java file changed since the spec's base commit before closing; the Implementer's reported gate is not accepted as evidence." |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04) |
 
 ### P6
 
@@ -124,7 +124,7 @@
 | Target | root `CLAUDE.md` and `AGENTS.md` — "Honest state of testing" note |
 | Edit | Replace "36 test files … 35 of them carrying `@Test` methods, 271 in total" with the counts measured at apply time (on 2026-11-24 this branch had 152 test files, 144 with `@Test`, and the `-am` suite ran 1,458 tests). Re-measure on `staging` before writing. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-04, reconciled: re-measured on staging, 169 files / 160 with @Test / 1,699 @Test) |
 
 ### P7
 
@@ -134,7 +134,7 @@
 | Target | `docs/trd/trd.md` |
 | Edit | Decision (supersedes: none — new): "Summary PDFs (OICR, Innovation, Cluster) can be rendered inside MARLO behind the specificity `local_pdf_report_engine_active`: Handlebars.java (17 helpers, HTML byte-identical to Handlebars.js) → sanitizer → bundled template images → PhantomJS 2.1.1 shipped in the WAR, run as a local process with html-pdf's page script, Debian fontconfig rules and DejaVu fonts; no external request. The reports microservice remains the path while the flag is off, until `changes/retire-reports-microservice`." Also add the transitional reports microservice and the local engine to TRD §7 Integration Points. Source: archive/2026-11-24-changes--local-pdf-report-engine design §18, ADR-CHG-LPRE-6. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-04; allocated ADR-15 in trd.md §13.5, plus two §7 Integration Points rows) |
 
 ### P8
 
@@ -144,4 +144,4 @@
 | Target | `.agents/*.md` personas |
 | Edit | `akili doctor --agents` (akili-specs v2.45.0) reported all four personas `UNMARKED` (MARLO-customised, no section markers). Decide on `staging` whether to add the markers (`--fix`) or record the customisation as intentional. |
 | Severity | Low |
-| Status | pending |
+| Status | deferred (2026-12-04: same decision as bugfix--submit-unsubmit-email-defects P7 — keep the personas UNMARKED until a persona-merge epic decides markers vs. intentional customisation) |

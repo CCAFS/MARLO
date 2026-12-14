@@ -236,14 +236,19 @@
 
     /* ---- Zoom state ---- */
 
-    var weeks = 8;
+    /* A phone has about 310px of track: at 8 weeks that is 5-6px a day and
+       every activity name is cut to a few letters (A2-2767). Two weeks gives
+       about 22px a day. Only the default changes; a zoom the user picked is
+       stored and still wins below. */
+    var phoneQuery = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+    var weeks = phoneQuery && phoneQuery.matches ? 2 : 8;
     try {
       var stored = parseInt(window.localStorage.getItem(STORAGE_KEY), 10);
       if (ZOOMS.indexOf(stored) !== -1) {
         weeks = stored;
       }
     } catch (e) {
-      // Private mode or blocked storage: keep the 8-week default.
+      // Private mode or blocked storage: keep the default above.
     }
 
     var zoomButtons = card.querySelectorAll('[data-weeks]');
@@ -457,6 +462,27 @@
         tag.textContent = card.getAttribute('data-label-today') || '';
         tag.style.left = todayOffset + 'px';
         axis.appendChild(tag);
+        hideTicksUnder(tag);
+      }
+    }
+
+    /* The badge is centred on today and a tick label starts just right of its
+       gridline, so whenever today falls near a month or week start the two
+       labels overprint (A2-2767). The badge carries the more useful date, so
+       any tick it touches steps aside. Measured after layout, never estimated:
+       label widths depend on the font and the translated message, and which
+       tick collides depends on the date and the zoom. */
+    function hideTicksUnder(tag) {
+      var tagBox = tag.getBoundingClientRect();
+      if (!tagBox.width) {
+        return;
+      }
+      var ticks = axis.querySelectorAll('.scheduleCard__tick');
+      for (var t = 0; t < ticks.length; t++) {
+        var box = ticks[t].getBoundingClientRect();
+        if (box.right + 4 > tagBox.left && box.left - 4 < tagBox.right) {
+          ticks[t].className += ' scheduleCard__tick--hidden';
+        }
       }
     }
 
@@ -491,7 +517,14 @@
           text.textContent = item.name;
           pill.appendChild(text);
           pill.appendChild(srOnly(accessibleName(item)));
-          pill.setAttribute('title', item.name + ' · ' + item.dates + ' · ' + statusLabels[item.status]);
+          /* On a phone a tap opens the popover instead (A2-2827). The title is
+             left off there: jQuery UI turns the tap into a hover and would show
+             its tooltip on top of the popover. Repaints follow every resize, so
+             crossing the breakpoint brings the title back. */
+          if (!(phoneQuery && phoneQuery.matches)) {
+            pill.setAttribute('title', item.name + ' · ' + item.dates + ' · ' + statusLabels[item.status]);
+          }
+          pill.chipItems = [item];
           track.appendChild(pill);
         }
       }
@@ -580,11 +613,20 @@
     popoverHost.appendChild(popover);
     popover.setAttribute('aria-label', popoverTitle.textContent);
 
+    /* The overflow chip that opened the popover, or the activity bar a phone
+       user tapped (A2-2827). Only a chip is a button, so only a chip carries
+       aria-expanded. */
     var openChip = null;
+
+    function isChip(node) {
+      return node.className.indexOf('scheduleCard__chip') !== -1;
+    }
 
     function closePopover() {
       if (openChip) {
-        openChip.setAttribute('aria-expanded', 'false');
+        if (isChip(openChip)) {
+          openChip.setAttribute('aria-expanded', 'false');
+        }
         openChip = null;
       }
       popover.hidden = true;
@@ -592,6 +634,8 @@
 
     function openPopover(chip) {
       clear(popoverList);
+      /* The heading names the overflow list; a single tapped bar needs none. */
+      popoverTitle.hidden = !isChip(chip);
       var items = chip.chipItems || [];
       for (var n = 0; n < items.length; n++) {
         var row = el('li');
@@ -615,8 +659,19 @@
       popover.style.left = Math.max(0, Math.min(left, maxLeft)) + 'px';
       popover.style.top = (chipBox.bottom - hostBox.top + 6) + 'px';
 
-      chip.setAttribute('aria-expanded', 'true');
+      if (isChip(chip)) {
+        chip.setAttribute('aria-expanded', 'true');
+      }
       openChip = chip;
+    }
+
+    function togglePopover(trigger) {
+      if (openChip === trigger) {
+        closePopover();
+      } else {
+        closePopover();
+        openPopover(trigger);
+      }
     }
 
     overflowTrack.addEventListener('click', function (event) {
@@ -624,13 +679,22 @@
       if (!chip) {
         return;
       }
-      if (openChip === chip) {
-        closePopover();
-      } else {
-        closePopover();
-        openPopover(chip);
-      }
+      togglePopover(chip);
     });
+
+    /* Phones only: the bar's name is cut and there is no hover, so a tap shows
+       the full name, dates and status. On a desktop the tooltip already does. */
+    for (var tapLane = 0; tapLane < laneTracks.length; tapLane++) {
+      laneTracks[tapLane].addEventListener('click', function (event) {
+        if (!(phoneQuery && phoneQuery.matches)) {
+          return;
+        }
+        var bar = event.target.closest('.scheduleCard__pill');
+        if (bar) {
+          togglePopover(bar);
+        }
+      });
+    }
 
     document.addEventListener('click', function (event) {
       if (openChip && !popover.contains(event.target) && !openChip.contains(event.target)) {

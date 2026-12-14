@@ -84,7 +84,7 @@ first (§15, ADR-2).
 - Modified: `resources/logback.xml` — new `FILE-JSON` appender, wired into the conditional `<root>` block.
 - Modified: `resources/config/marlo-dev.properties`, `resources/config/marlo-test.properties` — fix
   `log.folder`, add `log.json`.
-- Modified: the Phase-5 cleanup files listed in `task.md` (`rest/controller/v2/controllist/**`,
+- Modified: the Phase-5 cleanup files listed in `tasks.md` (`rest/controller/v2/controllist/**`,
   `rest/services/deliverables`, `web/filter`, `action/report/MicroserviceReportAction.java`).
 
 ### marlo-data
@@ -147,7 +147,7 @@ and delete chains and their replication behaviour are unchanged.
 Constraint that does apply: the cleanup MUST NOT alter control flow. Where a `catch` block currently logs and
 returns `null`, the logging is corrected in place and the `null` is left alone unless a caller is verified to
 handle the alternative. Changing that return value is a behavioural fix and belongs to its own task
-(see `task.md`, T09 note).
+(see `tasks.md`, T09 note).
 
 ## 7. Validation & Save Pipeline
 
@@ -328,7 +328,7 @@ A2-2435 Part 1 already removed its false ERROR on the login path, so the two con
   already recorded as out of scope in A2-2435, and the cleanup must not obscure it.
 - **Thread-local leakage.** NF-003. Tomcat pools worker threads, so an MDC left populated attributes one
   user's identity to the next request served by that thread. `MDC.clear()` in the `finally` of the outermost
-  filter is the control, and the paired verification is in `task.md`.
+  filter is the control, and the paired verification is in `tasks.md`.
 - **No new attack surface.** No endpoint, no parameter, no deserialization of external input. The JSON file
   inherits the filesystem permissions of the existing log directory.
 - **Log injection.** Message content reaching the JSON encoder is escaped by the encoder rather than
@@ -494,7 +494,7 @@ A2-2435 Part 1 already removed its false ERROR on the login path, so the two con
   reproduce under single-user testing.
   *Mitigation:* `LogContext` clears the context in `requestInitialized` and `requestDestroyed`, which wrap
   every request; the paired two-user verification in
-  `task.md` is a required step, not an optional one.
+  `tasks.md` is a required step, not an optional one.
 - **Risk: removing `LoggingAspect` drops logging someone relies on.** It has advised nothing since 2018, so
   there is nothing to lose, but the claim must be demonstrated rather than asserted.
   *Mitigation:* T02 lands the replacement coverage in the same series; verify a forced REST exception produces

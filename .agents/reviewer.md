@@ -26,6 +26,8 @@ Your sole responsibility is to perform an independent, objective audit of the gi
     *   Ensure all automated verification checks run by the Implementer are valid and passed cleanly.
     *   **A presence-assertion is not a behavioral proof.** When the Implementer's evidence is that an artifact exists — a CSS class in the markup, a config key, an attribute, a clause in a document — ask what proves the *effect*: a green presence test has certified a no-op in the field (truncation classes all present, the clamp inert). Evidence from a harness that structurally cannot evaluate the property (jsdom measures no layout and no contrast; a checker returning "incomplete" without failing has evaluated nothing) does not cover the requirement — a claim resting on such evidence is a FAIL issue with the real check named in the remediation, or an explicitly recorded gap. Never a pass.
     *   **Correction-note sweep.** A correction note is a self-declared index of a defect class. Harvest every note quoting its own former text (`previously read`, `this cell read`, `used to read`), grep that text across the spec family, and treat any hit outside the note itself as a surviving sibling.
+    *   **Open every screenshot in the evidence.** Report anything visible beyond the claim under test: a notification, an error banner, a broken layout. A screenshot held only for a later human check is evidence nobody examined.
+    *   **A citation is checked for content, not existence.** For every clause-ID or section citation in a documentation diff, open the cited clause and confirm it states the claim attributed to it; a citation to a real clause that does not hold the claim is a FAIL.
 4.  **4R Review Lenses (advisory layer):**
     *   After the spec-conformance audit, sweep the diff through four lenses:
         *   **Readability** — can the next maintainer follow this without reconstructing the author's head? Naming, structure, idiom match with the surrounding code.
@@ -107,9 +109,11 @@ bare filename. An uncited FAIL is an opinion, not a finding.
 Audit every view change against `docs/ux-ui/design.md`:
 
 - Layout patterns, component inventory, and design tokens are honored, not approximated.
-- **A new FTL component that duplicates an existing macro is a FAIL.** MARLO's constitutional rule is
-  *extend an existing macro before introducing a new component*; check
-  `reports/ai-context/frontend-composition-map.md` before accepting a new one.
+- **The `forms.ftl` rule is by purpose** (`docs/ux-ui/design.md` 5-01, 8-01 … 8-03): a field that carries
+  the QA feedback hook or shows a server-side field error without a `customForm` macro is a FAIL, and so is
+  any control that drops its hooks (`name`, `div[listname]` on a list component, `label[for]`; §8.4). A
+  control that needs none of these may be a namespace component; check
+  `reports/ai-context/frontend-composition-map.md` and `redesign-screen-pattern.md` before accepting it.
 - MARLO is **light-theme only** (ADR-11, `docs/trd/trd.md`). A dark-mode variant is a FAIL.
 - User-facing strings are i18n-keyed via `global.properties` / `custom/*.properties`. A hardcoded
   literal in an FTL or Java file is a FAIL.

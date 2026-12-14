@@ -1,6 +1,6 @@
 # AKILI-SPECS in MARLO — the lifecycle guide
 
-MARLO's spec-driven work runs on **AKILI-SPECS**, a methodology distributed as an npm package: eleven `/akili-*` commands, four agent personas, and a fixed set of artifacts each phase writes into `docs/specs/`. This document is the map of that lifecycle — what each command does, what it produces, and where a human approves.
+MARLO's spec-driven work runs on **AKILI-SPECS**, a methodology distributed as an npm package: fifteen `/akili-*` commands, four agent personas, and a fixed set of artifacts each phase writes into `docs/specs/`. This document is the map of that lifecycle — what each command does, what it produces, and where a human approves.
 
 **This document describes the process. It does not restate the rules.** MARLO's binding rules live in [`CLAUDE.md`](../CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); this guide links to them rather than copying them, because a third copy would drift.
 
@@ -8,7 +8,7 @@ MARLO's spec-driven work runs on **AKILI-SPECS**, a methodology distributed as a
 |---|---|
 | Methodology | AKILI-SPECS by Juan Carlos Cadavid — [jcadavid.com](https://jcadavid.com/es/methodology/) |
 | License | MIT (the methodology). MARLO itself is GPL — see [`LICENSE`](../LICENSE) |
-| Package | `akili-specs`, installed version **2.27.0** |
+| Package | `akili-specs`, installed version **2.48.0** |
 | Confirmed host | Claude Code only. OpenCode and Antigravity are recorded in the model registry but unverified here |
 | Versioned in this repo | `.agents/*.md` (personas) and `.claude/agents/akili-*.md` (model wrappers) — **only these**. Commands and skills come from the package |
 
@@ -18,7 +18,7 @@ MARLO's spec-driven work runs on **AKILI-SPECS**, a methodology distributed as a
 
 ```bash
 npm install -g akili-specs   # needs sudo on this machine (/usr/local/lib)
-akili install --tool claude  # copies 11 commands + 24 skills into ~/.claude
+akili install --tool claude  # copies 15 commands + 39 skills into ~/.claude
 akili doctor --tool claude   # verify
 ```
 
@@ -35,7 +35,7 @@ You do not always start at the beginning — see [Where to start](#where-to-star
 
 ---
 
-## The eleven commands
+## The fifteen commands
 
 | Command | What it does | What it writes | Tier |
 |---|---|---|---|
@@ -49,6 +49,10 @@ You do not always start at the beginning — see [Where to start](#where-to-star
 | `/akili-audit` | Drift between the code and the documented baselines | `docs/specs/audits/drift-<YYYY-MM-DD>.md` | T4 + T3 |
 | `/akili-resume` | Rebuilds a session from files after a break; multi-spec dashboard | nothing (read-only) | T5 |
 | `/akili-quick` | Fast-track for a genuinely trivial change; auto-escalates when it is not | `docs/specs/quick/quick-log.md` | T2 |
+| `/akili-finops` | Inventories IaC sources and estimates monthly AWS cost at list price; read-only | `docs/finops/` inventory and estimate files | T2 |
+| `/akili-marketing` | Drafts social marketing for LinkedIn, Instagram and Facebook as reviewable Markdown | `docs/marketing/` brand voice, campaigns, calendar, posts | T2 |
+| `/akili-review` | Reviews a PR, commit range, or staged changes against specs with verified findings | summary comment (only via `--comment` or CI) | T3 |
+| `/akili-security` | Full repository security audit; confirmed findings route to Bug proposals | audit output, Bug proposals | T3 + T5 |
 | `/akili-seo` | Technical SEO and generative-engine visibility audit | audit output | T3 + T5 |
 
 Tiers map to models in the `## Model Routing` registry in [`CLAUDE.md`](../CLAUDE.md#model-routing). **Change models there and nowhere else.**
@@ -164,7 +168,7 @@ Recorded so a future session does not mistake absence for breakage.
 
 | Gap | Consequence |
 |---|---|
-| `/usr/local/lib/node_modules` is root-owned | `akili update` fails at its npm step with `EACCES`. Run `sudo npm install -g akili-specs@latest`, then `akili install --force --tool claude` to refresh the files in `~/.claude` |
+| `/usr/local/lib/node_modules` is root-owned | Resolved: `akili update` runs without `EACCES` as of 2.47.0. If permissions break again, the manual fallback is `sudo npm install -g akili-specs@latest`, then `akili install --force --tool claude`. Current installed version: 2.48.0 |
 | No `.agents/agents/` nested wrappers | Google Antigravity cannot discover the personas. Claude Code is unaffected |
 | `/akili-audit` has never run | `docs/specs/audits/` holds only its README. There is no drift baseline yet |
 | `/akili-quick` has never run | `docs/specs/quick/` does not exist; it is created on first use |

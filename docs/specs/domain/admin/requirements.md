@@ -7,8 +7,8 @@
 **Last Updated:** 2026-09-01
 **Jira:** A2-2022 (US3 — Document all user roles/profiles and permissions), epic A2-2017 (AICCRA III — Improvements for admin module)
 **Related PRD sections:** docs/prd.md §3 (Target Personas), §6.4 (Program / CRP Admin), §6.5 (Super Admin)
-**Related System Design sections:** docs/system-design/design.md (navigation and screen inventory)
-**Related Detailed Design sections:** docs/detailed-design/detailed-design.md §8 (Security & Authorization Model)
+**Related UX/UI Design sections:** docs/ux-ui/design.md (navigation and screen inventory)
+**Related TRD sections:** docs/trd/trd.md §8 (Security & Authorization Model)
 **Companion ai-context docs:** reports/ai-context/interceptor-validator-playbook.md
 **Deliverable:** `docs/specs/domain/admin/roles-permissions-catalog.md`
 
@@ -29,7 +29,7 @@ what a role can do. The practical consequences, all cited in the PRD problem are
 
 - Onboarding an admin requires reading SQL and Java to answer "what can a Theme Leader edit?".
 - Access requests are granted by copying another user's roles, because the effect of each role is unknown.
-- `docs/detailed-design/detailed-design.md` §8.2 lists a generic seven-role model that does not match the twenty
+- `docs/trd/trd.md` §8.2 lists a generic seven-role model that does not match the twenty
   roles actually configured for AICCRA, and names the join table `user_role` instead of `user_roles`.
 - Misconfigurations stay invisible: this exercise found a role with users and no permissions, duplicate grants,
   and grants that cannot match at runtime (see the catalog §11).
@@ -79,7 +79,7 @@ what a role can do. The practical consequences, all cited in the PRD problem are
 - Changing, adding or retiring any role or permission.
 - Center-type global units (`global_unit_type_id = 4`) and non-AICCRA CRPs/platforms, beyond the shared model.
 - The Struts interceptor stack per se — covered by `reports/ai-context/interceptor-validator-playbook.md`.
-- Updating `docs/detailed-design/detailed-design.md` §8.2, which is a constitutional change and needs its own
+- Updating `docs/trd/trd.md` §8.2, which is a constitutional change and needs its own
   epic-level proposal.
 - Maintaining a copy outside the repository and Jira. The story named Notion as the store; the team redirected
   the deliverable to a comment on A2-2022 instead. The repo copy is the versioned source of truth and the Jira
@@ -183,7 +183,7 @@ unless noted.
   identified two wrong claims in the first draft (`CL` described as a subset of `PL`; the `FPL` vs `FPM` delta
   understated as two grants instead of thirteen), which a re-read would not have caught. The suite is published
   as SQL in the catalog §13.5 so it can be re-run in any environment.
-- 2026-09-01 — `docs/detailed-design/detailed-design.md` §8.2 is left untouched despite being inaccurate —
+- 2026-09-01 — `docs/trd/trd.md` §8.2 is left untouched despite being inaccurate —
   editing it is a constitutional event requiring an epic proposal and review; the divergence is recorded in §2.
 - 2026-09-03 — The audit was extended to compare the database against the **code**, not only against itself —
   every check up to that point (§13.5 included) compares `role_permissions` with `permissions`, `roles` and the
@@ -194,6 +194,8 @@ unless noted.
   ticket as `proposed-backlog.md` B-03. No role loses access today, so this is inert configuration rather than an
   incident; what it does invalidate is any reading of the configuration, including the §4 matrices as first
   published.
+  *(2026-12-10: `Permission.java` now holds 151 constants, after `8eb54b733d` removed the two COVID-19 `impacts`
+  constants; the 30 unreferenced are unchanged.)*
 - 2026-09-03 — Two findings were confirmed by reading code rather than by the script — the script's model of
   "what the code tests" is deliberately over-generous (every referenced template crossed with every
   `hasPermission` field literal), which makes its output a floor rather than an exact list. Safeguards
