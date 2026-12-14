@@ -42,7 +42,7 @@ credential-table wiring, or its three specificity flags.
 | `TIP_SECURITY_ACTIVE` is read only by `TipDinamicUrlGenerationAction:79`; `TIP_SECTION_ACTIVE` has no Java reader | `grep` over `marlo-web/src/main/java` |
 | `AESConvert` (marlo-utils) is used only by `TipDinamicUrlGenerationAction` | `grep -rl AESConvert` → those two files |
 | `parameters` is referenced only by `custom_parameters.parameter_id`; no `auditlog` rows for `TipParameters` | `information_schema.key_column_usage` + `auditlog` count on `aiccradb`, 2026-12-14 |
-| Hibernate runs `hbm2ddl.auto=validate`, which checks mapped entities only | `hibernate.cfg.xml:20` |
+| ~~Hibernate runs `hbm2ddl.auto=validate`~~ False: the property is commented out, so the schema is not validated at boot (Corrected 2026-12-14 after the T06 falsifier, design P-9) | `hibernate.cfg.xml:16-20` |
 
 ## 4. Proposed Outcome
 
@@ -136,7 +136,7 @@ with a PL assignment succeeds).
 | Q1 | Decided 2026-12-14: drop `tip_parameters`. Who takes the pre-deploy dump of the row in each environment (AICCRA prod, forks), and where it is stored (outside the repo)? |
 | Q2 | Is TIP enabled in production for any fork (REAP, PABRA, FSRP)? If yes, this is a user-visible change there — confirm before merging |
 | Q3 | `AESConvert` is now included as TIP-only code ("quita todo lo de tip"). Confirm, or keep it as a generic utility |
-| R1 | Order on deploy: the code that no longer maps `TipParameters` must ship with or before the drop; an old build running against a dropped table fails Hibernate `validate` at startup. Both land in the same release, so this holds |
+| R1 | Order on deploy: the code that no longer maps `TipParameters` must ship with or before the drop; an old build running against a dropped table boots (no schema validation, design P-9) and errors only on the TIP endpoints that query `TipParameters` without a specificity guard (`tipManagement.do`, whose menu entry becomes visible once `tip_section_active` is gone, `tipTokenService.do`, `tipGenerateUrlAction.do`). Rolling back the code therefore also needs the table restored from the OPS-001 dump. Both land in the same release, so this holds (Corrected 2026-12-14 after the T06 falsifier) |
 | R2 | `ProjectPartnerAction` constructor signature changes; no test constructs it (`grep "new ProjectPartnerAction" marlo-web/src/test` → none) |
 | R3 | Shared files (`trd.md`, `ux-ui/design.md`) must be named in `tasks.md`, else they become pending items |
 | R4 | `.properties` edits remove whole lines only; no new strings, so the apostrophe rule is not triggered |

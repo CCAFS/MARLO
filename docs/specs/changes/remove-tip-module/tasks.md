@@ -76,7 +76,7 @@
   - constants grep → **0** (baseline 8); `grep -rln "TipParameters\|AESConvert" marlo-*/src` → **0**
   - diff of `ProjectPartnerAction` shows the role email call (`sendMail.send` at the former `:998-1001`) untouched
   - hygiene pass from `marlo-verify` (CRLF preserved on `ProjectPartnerAction.java` if it is CRLF)
-- **Falsifier:** keep the `hibernate.cfg.xml` mapping line while deleting the `.hbm.xml` → startup/`validate` fails (caught in T06); keep one `TIP_*` reference in `ProjectPartnerAction` → compile red.
+- **Falsifier:** keep the `hibernate.cfg.xml` mapping line while deleting the `.hbm.xml` → startup is expected to fail on the missing mapping resource (not exercised; not on `validate`, which is commented out: design P-9); keep one `TIP_*` reference in `ProjectPartnerAction` → compile red.
 - **Red run:** constants grep observed **8** at `a02861fa54`; `grep -rln "TipParameters\|AESConvert" marlo-*/src` observed **12** files at `a02861fa54` (9 expected after T01 deletes the three referencing actions).
 - **Disqualifier:** a compile that reports far fewer than ~2400 (marlo-data) / ~1040 (marlo-web) files compiled reused stale classes — not evidence; a whole-file line-ending flip in `ProjectPartnerAction` buries the diff — not reviewable, redo.
 - **Consumers:** P-2 (`TipParameters*` — the 4 actions removed in T01 and `ProjectPartnerAction`), P-6 (`AESConvert` — `TipDinamicUrlGenerationAction`, removed in T01). Test sweep → none.
@@ -154,7 +154,7 @@
 - **Design:** §14; P-5, P-15
 - **Verification (Leader, nobody else building):**
   - full gates once more: clean compile of the three modules, Checkstyle delta on all changed Java, unit suite `-am`, parse test, `G` grep → 0 outside migrations
-  - start the local stack per `docs/infrastructure.md` §6 against a throwaway copy with the two migrations applied; confirm Flyway applied them and the app boots (Hibernate `validate`)
+  - start the local stack per `docs/infrastructure.md` §6 against a throwaway copy with the two migrations applied; confirm Flyway applied them and the app boots (mappings load; no schema validation, design P-9)
   - request `/tip/<crp>/tip.do`, `/tipGenerateUrlAction.do`, `/tipTokenService.do`, `/tipManagement.do` as super admin → record the observed response (settles P-15); none renders TIP content
   - main menu and System Admin menu: no TIP entry; other entries present
   - open and save Reports Management
@@ -181,7 +181,7 @@ T01..T04 ──► T05 ──► T06
 ## 5. Testing Plan
 
 - **Unit:** new `SuperadminMenuTemplatesParseTest` (T01); `ExceptionEmailTest` with renamed sample (T03); full suite `-am` (T03, T06).
-- **Integration:** migrations on a throwaway copy, twice, plus on an empty-of-TIP database (T04); app boot with `validate` (T06).
+- **Integration:** migrations on a throwaway copy, twice, plus on an empty-of-TIP database (T04); app boot (T06; proves mappings load, not schema agreement, design P-9).
 - **Regression (manual):** Project Partners PL assignment, Reports Management, both menus (T06).
 - **Non-functional:** compile and Checkstyle gates per task.
 

@@ -26,7 +26,7 @@
 |---|---|---|
 | Tasks | 6 | 5 |
 | LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 133 added (99 = parse test, 18 = migrations, 11 = docs) · 1,729 deleted |
-| Review rounds | 7 | 6 |
+| Review rounds | 7 → 8 (amended 2026-12-14, user-approved) | 8 |
 
 ## Task Execution History
 
@@ -229,7 +229,7 @@ Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. 
   - Cause: `hibernate.hbm2ddl.auto=validate` is **commented out** in `hibernate.cfg.xml:16-20` (INT vs BIGINT keys). Hibernate does not validate the schema at boot, so the boot check cannot detect a missing table.
   - Consequences:
     - (1) T02 and T06 boot evidence proves the mappings load, not schema agreement. Consistency rests on the clean compile plus `G` grep 0 plus T04 counts.
-    - (2) design §14 "release coupling" overstates the risk: an older build against a dropped table boots, and fails only if it queries `TipParameters`. After migration 1 the TIP specificities are gone, so the old guards (`hasSpecificities`) skip those paths.
+    - (2) design §14 "release coupling" overstates the risk: an older build against a dropped table boots, and fails only if it queries `TipParameters`. Only the Project Partners TIP email is guarded by a specificity. `tipManagement.do` (whose menu entry becomes visible once `tip_section_active` is missing), `tipTokenService.do` and `tipGenerateUrlAction.do` query the table unguarded. So a code rollback needs the table restored from the OPS-001 dump. Corrected after the P-9 amendment review.
     - (3) P-9 in design.md and the `validate` claim in requirements.md :141 and proposal.md :45 are false. An amendment is proposed to the user.
 - Cleanup:
   - Both instances stopped (only own PIDs); the other checkout's `cargo:run` untouched.
@@ -246,3 +246,13 @@ Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. 
 - P-9 amendment of design / requirements / proposal (proposed).
 
 Running totals: tasks 5/6 (T06 awaiting sign-off) · LOC added 133, deleted 1,729 · review rounds 6/7.
+
+**P-9 amendment (user-approved, after T06)**
+- Files: `design.md` (§14 release coupling and Rollback; Premise Ledger P-9 refuted, P-15 settled), `requirements.md` (verification row), `proposal.md` (fact row, R1), `tasks.md` (T02 falsifier, T06 verification, integration line), and this file (T06 consequence (2)).
+- Reviewer (`akili-reviewer`, opus, checklist), round 7: **FAIL**. The reasoning "old guards skip the TIP paths" did not match the source. Only the Project Partners email is guarded (`ProjectPartnerAction.java:1006`). `TIPManagementAction:52/106`, `TipGetTokenServiceAction:54` and `TipDinamicUrlGenerationAction:69` query unguarded, and `menu-superadmin.ftl:39` shows the entry when `tip_section_active` is missing.
+- Rework: §14 coupling and Rollback (the "fails at boot" bullet was also false), R1 and consequence (2) rewritten. Rollback now restores the specificities and the table, from the OPS-001 dump, together with the code.
+- Budget tripwire: round 8 > 7. Escalated; the user accepted.
+- Reviewer round 8: **PASS**, all four places now match the base code. Non-gating wording point applied: the token and URL actions return ERROR, TIP Management shows an empty form, and saving it throws.
+- spawns: reviewer 14 + 3 calls, 60,628 + 71,088 tokens, ended complete
+
+Running totals: tasks 5/6 (T06 awaiting sign-off) · review rounds 8/8.

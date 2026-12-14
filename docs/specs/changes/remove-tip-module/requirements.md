@@ -138,7 +138,7 @@ routes and a stored token/private key are attack surface and maintenance cost wi
 | Dangling Java reference to a removed class/constant | Clean full recompile (CLAUDE.md compile gate) |
 | Struts XML pointing to a removed class, or a broken include | App startup (Struts parses config at boot) + direct request to each removed route in the local smoke |
 | FTL referencing a removed entry / broken list syntax after removing a menu item | FreeMarker parse-only test over `main-menu.ftl`, `menu-superadmin.ftl`, `reportsManagement.ftl` + render in local smoke |
-| Hibernate mapping left without class (or class without mapping) | Clean compile + app startup (`hbm2ddl=validate`) |
+| Hibernate mapping left without class (or class without mapping) | Clean compile + app startup (a mapping whose `.hbm.xml` or class is missing is expected to fail at boot; not exercised). Startup does **not** validate the schema: `hbm2ddl.auto=validate` is commented out in `hibernate.cfg.xml` (P-9, refuted in T06) |
 | Migration deletes too much, fails on clean DB, or half-applies | Run twice on a throwaway DB copy + run on a DB where objects are absent; row counts of non-TIP `parameters` before/after |
 | Leftover TIP text (i18n, docs) | Success-criteria grep |
 | Behavior regression in Project Partners save | Local smoke: PL assignment save. No automated test covers this action — accepted, checked at the HITL pause |

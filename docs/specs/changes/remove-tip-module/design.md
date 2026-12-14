@@ -148,13 +148,13 @@ never committed (Hard rule 12).
 
 ## 14. Backwards Compatibility & Rollout
 
-- **Release coupling.** Code removal and Migration 2 ship in the same release. An older build started against a database without `tip_parameters` fails Hibernate `validate` at boot (P-9); the reverse (new code, table still present) is harmless.
+- **Release coupling.** Code removal and Migration 2 ship in the same release. An older build started against a database without `tip_parameters` still boots, because Hibernate does not validate the schema (P-9, refuted in T06). Only the Project Partners TIP email sits behind a specificity (`TIP_NOTIFICATION_EMAIL_ACTIVE`, skipped once Migration 1 runs). `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` call `TipParameters` `findAll()` with no specificity guard. They would fail: the token and URL actions catch the exception and return ERROR, TIP Management shows an empty form, and saving it throws. Once `tip_section_active` is deleted, `menu-superadmin.ftl:39` *shows* the TIP Management entry to super admins, because a missing value defaults to visible. The reverse (new code, table still present) is harmless. Shipping both in one release remains the plan. Corrected 2026-12-14 after the T06 falsifier.
 - **Order on deploy.** Dump `tip_parameters` (OPS-001) → deploy build → Flyway applies Migration 1 then 2.
 - **Rollback.**
   - Code: `git revert` of the removal commit(s) restores everything in §2.
   - Specificities: a new forward migration re-inserting the three `parameters` rows and their `custom_parameters` (all `false`).
   - Table: a new forward migration re-creating `tip_parameters` from `V2_6_0_20240305_1400` plus the four `ALTER` migrations; the row from the dump.
-  - Reverting code without restoring the table makes the app fail at boot — restore the table first.
+  - Reverting code without restoring the table does **not** fail at boot (P-9). Instead the TIP Management entry reappears for super admins (missing `tip_section_active` defaults to visible), and `tipManagement.do`, `tipTokenService.do` and `tipGenerateUrlAction.do` error on the missing table. Restore the specificities and the table, from the OPS-001 dump, together with the code (Corrected 2026-12-14 after the T06 falsifier).
 
 ## 15. Decision Records
 
@@ -204,13 +204,13 @@ Blast-radius triggers: `consumer` fires (removed exported symbols, i18n keys, me
 | P-6 | `AESConvert` has no caller besides `TipDinamicUrlGenerationAction` | consumer | `grep -rln "AESConvert" --include='*.java' marlo-*/src` → `AESConvert.java`, `TipDinamicUrlGenerationAction.java` | a02861fa54 | Deleting it breaks compile → keep it (Low) | — |
 | P-7 | `parameters` is referenced only by `custom_parameters.parameter_id` | data-env | `information_schema.key_column_usage … referenced_table_name in ('parameters','tip_parameters','custom_parameters')` on `aiccradb` → one row | a02861fa54 | Migration 1 fails on FK → add child deletes (Low) | — |
 | P-8 | No FK references `tip_parameters` | data-env | same query as P-7 → no row for `tip_parameters` | a02861fa54 | Migration 2 fails → drop child FK first (Low) | — |
-| P-9 | Hibernate runs `hbm2ddl.auto=validate`, which validates mapped entities only | other | `hibernate.cfg.xml:20` | a02861fa54 | Unmapped table or coupled release matter differently (Low) | — |
+| P-9 | ~~Hibernate runs `hbm2ddl.auto=validate`~~ **False.** Hibernate does not validate the schema at boot: the `validate` property is inside an XML comment (INT vs BIGINT keys) | other | `hibernate.cfg.xml:16-20` (property commented out). T06 falsifier: restoring `TipParameters` and its mapping against a database without `tip_parameters` booted normally | a9f2414122 (T06) | Boot evidence proves mappings load, not schema agreement; release coupling is looser (Low) | Settled (refuted) in T06 — see §14 and `execution.md` T06 |
 | P-10 | No TIP route is in the critical-routing catalog | consumer | `grep -rniE "\btip\b\|tipManagement" reports/ai-context/` → no hit | a02861fa54 | Catalog needs amending (Low) | — |
 | P-11 | FreeMarker sequence literals in the menus tolerate items without a separating comma (existing `main-menu.ftl:75` has none before `:77`), but a trailing comma before `]` is not a pattern the files use | other | `main-menu.ftl:73-78`; `menu-superadmin.ftl:37-41` | a02861fa54 | FTL parse error at render → caught by the parse test (Low) | — |
 | P-12 | `ExceptionEmail` masks any parameter name containing `token` | location | `ExceptionEmail.java:57-58` (`SENSITIVE_PARAMETER` regex) | a02861fa54 | Renamed sample unmasked → test fails (Low) | — |
 | P-13 | i18n TIP keys are read only by TIP views/actions, the two menus and `reportsManagement.ftl`'s stage | consumer | `grep -rnoE "tipSection\.[a-zA-Z.]+\|tipParameter[a-zA-Z.]*\|menu\.tip\|tipManagement\|tipParameterManagement\.title" marlo-web/src/main/webapp marlo-web/src/main/java` → 10 files, all in §2 | a02861fa54 | A screen shows a raw key (Low) | — |
 | P-14 | Project Partners save reaches the TIP branch only through the PL/PC assignment notification method; removing it leaves the role email intact | live-path | `ProjectPartnerAction.java:960-1009` — role email sent at `:998-1001`, TIP branch after it at `:1005-1008` in the same method | a02861fa54 | Role email path changes → FN-004 at risk (High) | — |
-| P-15 | An unmapped `.do` request renders MARLO's 404 handling (HTTP 200 with the 404 page, per `struts.xml:50` comment) | other | `UNVERIFIED — confirm at source before relying on it` | — | FN-001 scenario wording adjusts (Low) | T6 local smoke — record the observed response |
+| P-15 | ~~An unmapped `.do` request renders MARLO's 404 handling~~ Observed: in the root namespace, the removed actions fall to `default-action-ref name="login"`. Without a session that is the login page (200); with one, a 302 to the dashboard. `/superadmin/tipManagement.do` gives a plain 404 "There is no Action mapped". No TIP content, no email | other | `struts.xml:593`; T06 local smoke | a9f2414122 (T06) | FN-001 scenario wording adjusts (Low) | Settled in T06 |
 
 `consumer` rows are copied into the owning tasks' `Consumers` field. Test-file sweep for removed symbols:
 `grep -rlnE "Tip[A-Z]|tip_|tipParam|AESConvert|tipManagement|tipEmbedded" marlo-*/src/test` → `ExceptionEmailTest.java` only.
