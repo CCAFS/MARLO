@@ -1,9 +1,15 @@
 # Project Activities Save Performance And Future-Phase Duplication — Tasks
 
 **Spec ID:** BUG-ACTIVITIES-SAVE-001
-**Status:** Ready — re-scoped 2026-12-10 to S5–S9 (T07–T10); T05 re-scoped to `staging`
+**Status:** Closed and archived 2026-12-14 — T01–T02 done; T03–T04 superseded by A2-2614; T05–T10 descoped
 **Owner:** IBD Team — Kenji Tanaka
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-14
+
+> **Closed on 2026-12-14 (owner decision).** S1–S4 are in `main` through the A2-2614 line (Jira: Released Into Live).
+> T05–T10 (S5–S9) were descoped: no branch in `dev` or `staging` addresses them, and their effects are not visible to
+> users. Their open risks moved to `docs/specs/domain/activities/agent-context.md` (Latent Traps). The two
+> `archive/activities-save-performance*` refs named below were deleted on 2026-12-14: S1–S4 are superseded and the
+> T05 attempt failed review, so it is not a base for future work. That attempt survives only in a local stash.
 
 > **Reconciled against `staging` on 2026-12-10.** The branch `bugfix/activities-save-performance` was deleted
 > without merging. Its six spec commits (`0c8e578715`..`2841dda085`) and the paused T05 attempt (stash
@@ -167,7 +173,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T05 — Delete walk
 
-- **Status:** pending — re-scoped 2026-12-10. Attempt 1 (stash) failed review: falsifier 2 could not fire. Port `deactivateActiveDeliverables` to `staging`'s `ActivityManagerImpl` and the delete test to its 5-argument constructor, adding the active current-phase sibling case the Reviewer asked for; `deleteActivity` / `deletActivityPhase` still never deactivate the links on `staging` · **Size:** S · **Depends on:** A2-2614 commits (was T04) · **Module:** marlo-data (+ tests)
+- **Status:** descoped (2026-12-14, spec closed) — was: pending — re-scoped 2026-12-10. Attempt 1 (stash) failed review: falsifier 2 could not fire. Port `deactivateActiveDeliverables` to `staging`'s `ActivityManagerImpl` and the delete test to its 5-argument constructor, adding the active current-phase sibling case the Reviewer asked for; `deleteActivity` / `deletActivityPhase` still never deactivate the links on `staging` · **Size:** S · **Depends on:** A2-2614 commits (was T04) · **Module:** marlo-data (+ tests)
 - **Requirements covered:**
   - FN-007, FN-008.
   - AC-05: "it and every future copy are inactive, along with their active links", "AND IT MUST NOT touch the copy in any earlier phase".
@@ -192,7 +198,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T06 — Deliverable-manager walks resolve the phase copy
 
-- **Status:** pending — check first against `staging`'s `DeliverableActivityManagerImpl` (the R8 note says its link lookup was fixed there); likely superseded · **Size:** S · **Depends on:** A2-2614 commits (was T04) · **Module:** marlo-data (+ tests)
+- **Status:** descoped (2026-12-14, spec closed) — was: pending — check first against `staging`'s `DeliverableActivityManagerImpl` (the R8 note says its link lookup was fixed there); likely superseded · **Size:** S · **Depends on:** A2-2614 commits (was T04) · **Module:** marlo-data (+ tests)
 - **Requirements covered:**
   - FN-006, FN-010.
   - AC-07: "each later phase has exactly one active link, pointing at that phase's copy", "a second save without changes adds no link".
@@ -222,7 +228,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T07 — Action: section transaction, error propagation, lean POST
 
-- **Status:** pending · **Size:** M · **Depends on:** T02 (must be positive), A2-2614 commits (was T04), T05 · **Module:** marlo-data + marlo-web
+- **Status:** descoped (2026-12-14, spec closed) — was: pending · **Size:** M · **Depends on:** T02 (must be positive), A2-2614 commits (was T04), T05 · **Module:** marlo-data + marlo-web
 - **Requirements covered:**
   - NF-003 / AC-09: "the view-only loads are not executed".
   - NF-004 / AC-10: "no activity or link written by that save remains".
@@ -250,7 +256,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T08 — Index and backup-table migration
 
-- **Status:** pending · **Size:** S · **Depends on:** — · **Module:** marlo-web (migration)
+- **Status:** descoped (2026-12-14, spec closed) — was: pending · **Size:** S · **Depends on:** — · **Module:** marlo-web (migration)
 - **Requirements covered:**
   - MIG-006 / AC-13: "zero rows change and no error is raised" on the second run, and "IT MUST run on a copy where AICCRA does not exist".
 - **Design refs:** DD-9, §3, §14 step 2, P-10, P-13
@@ -277,7 +283,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T09 — Duplicate cleanup migration
 
-- **Status:** pending · **Size:** M · **Depends on:** T08 · **Module:** marlo-web (migration)
+- **Status:** descoped (2026-12-14, spec closed) — was: pending · **Size:** M · **Depends on:** T08 · **Module:** marlo-web (migration)
 - **Requirements covered:**
   - MIG-001, MIG-002, MIG-003, MIG-004, MIG-005, MIG-007.
   - AC-12:
@@ -318,7 +324,7 @@
 
 ### BUG-ACTIVITIES-SAVE-001-T10 — End-to-end verification and docs
 
-- **Status:** pending · **Size:** M · **Depends on:** T04, T05, T06, T07 (for the pre-cleanup stage); T08, T09 (for the post-cleanup stage) · **Module:** none (verification) + docs
+- **Status:** descoped (2026-12-14, spec closed) — was: pending · **Size:** M · **Depends on:** T04, T05, T06, T07 (for the pre-cleanup stage); T08, T09 (for the post-cleanup stage) · **Module:** none (verification) + docs
 - **Requirements covered:**
   - AC-01, the green half, all clauses, including "AND IT MUST produce zero INSERT/UPDATE statements".
   - AC-02, AC-03 (DB level), AC-04, AC-05, AC-06, AC-07.

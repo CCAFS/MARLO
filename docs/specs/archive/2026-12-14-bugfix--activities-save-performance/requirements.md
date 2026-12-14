@@ -317,3 +317,8 @@ Those are the dominant defect classes of this spec, so the scripted runs are **r
   GUs carry stale `editable` flags that would otherwise pull their 2021–2022 duplicates into scope
   (Kenji Tanaka). Closure sweep: forward for "earliest open phase" (§3, §6 AC-12, §4 updated); backward:
   `proposal.md` S8 names no phase rule, so it stays accurate.
+- 2026-12-14 — Spec closed. S1–S4 shipped through the A2-2614 line (`bd86841b2e`..`cbd157e794`, in `main`), as
+  recorded by the 2026-12-10 reconciliation in `tasks.md`; this spec never verified that line against each FN/NF
+  item. The rest (S5–S9: T05 delete walk, T06, T07 lean POST and section transaction, T08–T09 migrations, T10) is
+  descoped, not delivered: nothing in `dev` or `staging` addresses it, and no screen shows its effects. The residual
+  effects are recorded as open risks in `domain/activities/agent-context.md` (Kenji Tanaka).
