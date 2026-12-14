@@ -494,3 +494,136 @@ it leaves behind is the old-name debt T11b already plans for. T11b is now unbloc
 
 **Archive readiness:** not yet. Archive after T11b (W11), with W1–W8 accepted or ticketed, and W12 / W2 closed
 at the `staging` deploy. The branch itself is ready to merge into `staging` (0 conflicts).
+
+## Addendum E — 2026-12-14 pre-prod validation
+
+> Written by the auditor (T3, `opus`, read-only on the code; the Implementers were `sonnet`). Purpose: an independent
+> verdict on promoting this branch to `staging` and then to production. Rows not named below stand as in §2–§12
+> and Addenda A–D.
+
+**Verdict: READY WITH CONDITIONS. 0 FAIL, 0 BLOCKED, 7 release conditions (C1–C7), 9 non-blocking WARN /
+advisory items.** The code is complete: T11b closed W11, the FN-005 grep is now clean, and the gates and the browser
+E2E are green on this HEAD. Nothing in the code blocks a merge into `staging`. What is still owed is release work
+on real databases: the production read of OPS-003, the OPS-004 captures, the OPS-002 draft listing, and the
+`staging` render smoke (W12). It must be done in order (see "Pre-release steps").
+
+| Item | Value |
+|---|---|
+| Validated commit | `36ade10461` on `phase-type-unification` (worktree `MARLO-ptu-prod`), 3 local commits ahead of the remote branch: `33710909c1` merge of `origin/staging` `03def97401`, `824aa70bed` T11b, `36ade10461` Addendum E record |
+| `origin/staging` / `origin/main` | `03def97401` (an ancestor of HEAD) / `1830d2efbe`. The spec is **not** on `main` (`9e2a9ed838` is not an ancestor) |
+| Branch vs `staging` | 150 files, +7376 / −533; the only non-doc, non-Java, non-FTL files are the two migrations and the two Checkstyle XML files |
+| How | Static only: `git diff origin/staging...HEAD`, greps, reading the evidence. **No Maven, no cargo, no run script, nothing on port 8080, no DB access.** The running instance was not touched |
+| Evidence reused (measured today on this HEAD, not re-run) | `execution.md` Addendum E and `test-report.md` "2026-12-14 browser E2E (pre-prod)" |
+
+### Gates (reported as evidence, not re-run)
+
+| Gate | Result | Source |
+|---|---|---|
+| Clean compile | PASS: 2434 (marlo-data) / 1077 (marlo-web) / 175 test sources | `execution.md` E1/E2, non-author re-run by the Leader |
+| Unit tests `-am` | PASS: 1763 run, 0 failures, 0 errors, 6 skipped (`PhantomJsRenderingTest`) | same |
+| Checkstyle delta vs HEAD | PASS: 0; the four rule ids are 0 tree-wide, and the probe fires each | same |
+| FreeMarker parse | PASS: the 6 changed FTL parse; the negative control is red | same |
+| `PhaseNameLiteralFtlTest` | PASS: 4/4 | same |
+| M1 / M2 on the throwaway `zz_ptu_prod` | PASS: M1 changed 6 `Planing` rows to `Planning`; M2 renamed 18 rows of unit 47; unit 45 untouched | brief / `test-report.md` §1 |
+| Browser E2E | PASS: 8 screens × 6 phases × 2 units, 38 saves persisted, no PRODUCT_BUG | `test-report.md` |
+
+### Static checks done by the auditor
+
+| Check | Result | Evidence |
+|---|---|---|
+| FN-005 / NF-003 AC grep (old method and property names) over `marlo-web/src/main`, `src/test`, `marlo-data/src/main` | **PASS, no exception left.** Only the §A3 identifiers remain: `struts-json.xml:79`, `javascript-constants.ftl:30-31` (the left-hand JS names), the comment of the `V2_6_0_20260930_0948` migration, and JS readers | `grep -rnwE` as run |
+| T11b exemption gone | PASS: 0 `CHECKSTYLE.OFF` in Java; no `SuppressWithNearbyCommentFilter` in `marlo-checkstyle.xml` | grep |
+| Phase-name literal comparisons in FTL / JS | PASS: only `crpPhases.ftl:224` `(phase.name == "POWB")`, the allowed 2019 lock | grep for `==`/`!=` against `AR`/`POWB`/`AWPB`/`UpKeep`/`Progress` |
+| Phase-name literals in Java / HQL / SQL outside `rest/` and migrations | PASS: only `APConstants.POWB_ACRONYM`, which is used once, in a summary **file name** (display) | grep |
+| `ProjectSubmissionAction:362` (staging's new PDF step) | PASS: `isPlanningActive()` became `isPlanningPhase() \|\| isProgressPhase()`, which is the FN-001 cycle form | diff vs `origin/staging` |
+| M1 / M2 checksums | PASS: both are byte-identical to `origin/dev`, where DEV applied them on 2026-10-30, so Flyway will see no checksum mismatch there. Their last change is `9138934db4` (CAST), from before the DEV deploy | `git log`, `git diff origin/dev HEAD` |
+| Flyway order | PASS: `MarloFlywayConfiguration:94-96` runs `repair()`, `setOutOfOrder(true)` and `migrate()` while the Spring context starts. M1/M2 sort before staging's six later migrations and before `main`'s; out-of-order applies them, as proven on DEV | source |
+
+### Findings F1–F3 of the E2E, checked statically
+
+| # | Claim in `test-report.md` | Auditor check | Result |
+|---|---|---|---|
+| F1 | `InstantiatingNullHandler` ERROR, `ConversionNotSupportedException … ExpectedStudies … property 'expectedStudies'`. Claimed pre-existing, not reproduced on staging | The mechanism: `struts.xml:9-12` sets `StrutsSpringObjectFactory` with `autoWire = name`, so a model object that `InstantiatingNullHandler` builds is autowired by name. `Project` has `setExpectedStudies(...)`, and the `@RestController` bean `rest.controller.v2.controllist.ExpectedStudies` has the same bean name. **None of these differs between `origin/staging` and HEAD:** the branch changes no `.xml` other than the two Checkstyle files, no `.properties`, nothing under `rest/`, no model class except `Phase.java` (+26 lines, the type methods), and no Spring configuration class. `DeliverableAction` changes only phase-type calls (`isReportingActive() \|\| isUpKeepActive()` → `isReportingPhase() \|\| isProgressPhase()`, and so on). Among setters, only `BaseAction.setPlanningActive` and `setReportingActive` were removed, and both were write-only | **Pre-existence confirmed statically** (WARN, not caused by this branch). Not confirmed at runtime: no staging log was read. Non-blocking: log noise only, and every save persisted |
+| F2 | `HibernateAuditLogListener` lazy-proxy WARN | `HibernateAuditLogListener`, `ProjectActivitiesAction` and `ActivityManagerImpl` are not in the diff | Pre-existing, confirmed. Non-blocking |
+| F3 | `project.oicrList.redesign.continued=OICR {0} continues in AR {1}` hardcodes `AR` | `global.properties:3690` is identical on `origin/staging` (the branch changes no `.properties`); it is used at `projectStudies.ftl:75`, a line the branch does not change | **Pre-existing, confirmed.** INT-1 exposes it for unit 47 (users see "continues in AR 2026" while the phase is named "Reporting"). WARN, non-blocking. The cheapest fix is an override in `custom/aiccra3.properties`; the clean fix derives the name from the next phase |
+
+### Leader's open questions
+
+| Item | Auditor reading | Result |
+|---|---|---|
+| `PhaseNameSiteTruthTableTest:692-694`, row `ProjectSubmissionAction:304` | Staging removed the `!isPlanningActive()` guard at old line 304, so the row now pins an expression that no longer exists in the source. It still passes because the table compares two lambdas. The live site (`:362`) has no row of its own, but its form, plan or progress, is the FN-001 cycle that `PhaseTypeEquivalenceTest` covers | WARN (stale test, not a behaviour gap). Follow-up: remove the row or retarget it to `:362` |
+| `ProjectExpectedStudyInfoManagerImpl:173-175` decides by `getDescription()` | The file is identical to `origin/staging`; the pattern is A-D1, and managers are out of scope (requirements §4, §7). After M1, `description` is consistent, so the result equals plan-or-progress / reporting. **Before** M1 a `Planing` phase skips replication, but M1 ships in the same WAR and runs before the context serves | Advisory. Not blocking. Feed into `phase-cycle-centralization` |
+| `actualPhase.upkeep` read directly at `deliverableList.ftl:32` and `projectDeliverable.ftl:32` | `(reportingPhase \|\| actualPhase.upkeep)…!false`. It equals `reportingPhase \|\| progressPhase` on every phase that OPS-003 allows. It is not a name comparison, so FN-005 and NF-006 hold. The E2E shows the tabs and the FAIR legend correct in all six phases | Advisory (consistency). Not blocking |
+| `projectInnovation.ftl:113` `[#assign isProgressPhase = action.isProgressPhase() /]` with no reader | Dead assign, harmless; it shadows no macro local (the local at `innovationTemplates.ftl:121` lives in another scope) | Advisory. Not blocking |
+
+### Operations requirements against the release
+
+| Req | State | Result |
+|---|---|---|
+| OPS-001: M2 never reaches a DB before the code | Code and M2 ship in **one WAR**, and Flyway runs inside the Spring context start, before any request is served, so on one instance the order holds by construction. The M2 header states the dependency (AC OPS-001), and M2 sorts after T11/T12 (T11b only removed name-free aliases). **Gap:** production is several EC2 instances (`docs/infrastructure.md` §1). The first instance to restart applies M2 while the other instances still run `main`'s name-based code (`isPOWB()` matches only `POWB` / `AWPB`; INT-2 matches the name `Progress`) against renamed unit-47 rows. The same holds in reverse for a WAR rollback: `backup/ROOT.war` brought back after M2 meets renamed rows | **WARN → condition C5/C7** |
+| OPS-002: autosave drafts of renamed units | The command exists (`execution.md` T13 "Release checklist for M2", step 2) and the M2 header points to it. It has not been run on production. Locally it found 2 drafts, so an empty listing is not a safe assumption. If each instance has its own autosave folder, run it on each | **WARN → condition C3** |
+| OPS-003: production `description` / `upkeep` combinations | Still run only on local copies (W1). No phase code has reached production yet, so the requirement can still be met, but only before the deploy | **WARN → condition C1 (blocking)** |
+| OPS-004: capture rows before each migration | **A release checklist exists** (`execution.md` T13), but: (a) it is titled "for M2" and its step 1 captures only M2; M1's capture SELECT lives only in the M1 header; (b) its SQL still uses `BINARY p.name`, while M2 now uses `CAST(p.name AS BINARY)`. Both forms give the same result on MySQL 8, but `BINARY` raises warning 1287; (c) it says nothing about the `staging` database, which receives M1/M2 first | **WARN → condition C2.** Use the M1 and M2 header SELECTs as the capture source of truth |
+| OQ2 / OQ3 | OQ2 was answered by the owner (no external reader of `phases.name`). For OQ3 the residual production `qa_innovations_data` shape check is step 3 of the checklist, not yet run | **WARN → condition C4** |
+
+### Carried WARN status
+
+| # | Was | Now |
+|---|---|---|
+| W1 | Open | **Open, blocking for production** (C1) |
+| W2 | Open | **Open, blocking for production** (C2–C4) |
+| W3, W4 | Open (accept) | Unchanged; the browser E2E now covers the deliverable, study, innovation, activities, locations and contributions-list screens in all three phase types on both units, which narrows W4 |
+| W8 | Open | Unchanged: shared-file items for `staging` (PRD / TRD wording) |
+| W11 | Open | **Closed** by T11b (`824aa70bed`); grep above |
+| W12 | Open | **Open, blocking for production** (C6). Today's local E2E on this exact HEAD reduces the risk, but it ran on a throwaway copy, not on the governed `staging` environment |
+
+### New items
+
+| # | Result | Finding | Blocks promotion? |
+|---|---|---|---|
+| W13 | WARN | Multi-instance deploy window and WAR rollback after M2 (OPS-001 at environment level, see above) | Yes, as procedure: C5 / C7 |
+| W14 | WARN | Release checklist incomplete: no M1 capture step, `BINARY` instead of `CAST`, no `staging` DB capture | Yes, as procedure: C2 |
+| W15 | WARN | F1 pre-existing, confirmed statically only | No |
+| W16 | WARN | F3 hardcoded `AR` in a toast for units after AICCRA | No (cosmetic; can ship before or after) |
+| W17 | WARN | Stale truth-table row `ProjectSubmissionAction:304` | No |
+| W18 | WARN | E2E GAP: the Contributions **form** (`contributionCrp.do`) was not exercised; project submission was not triggered (by design: it sends real mail) | No. Cover it in the `staging` smoke (C6) |
+| W19 | WARN | Process: PRD §7.3.4 requires validation in **Test** (CIAT Palmira) before `staging`. No Test deployment is recorded. DEV (Addendum C) ran an older tree, before the staging sync and T11b | Owner decision. The rule is constitutional; waive it explicitly or deploy to Test first |
+| W20 | WARN | Tracking: Jira A2-2738 is "Released Into Live", but no commit of this spec is on `main` | No. Fix the Jira status, and only the owner drives transitions |
+| A-E1 | Advisory | Promoting `staging` → `main` also carries 70 non-merge commits from other work (85 commits in all) and one more migration (`V2_6_0_20261130_1534`). This validation covers only this spec | Not this spec's verdict; the owner's release call |
+| A-E2 | Advisory | `actualPhase.upkeep` direct reads, the unused assign at `projectInnovation.ftl:113`, and `ProjectExpectedStudyInfoManagerImpl` by `description` | No |
+
+### Pre-release steps for production (ordered)
+
+1. **Merge to `staging`** (after the owner approves the push). Before the push, on the `staging` DB: run the M1
+   and M2 capture SELECTs from the migration headers and keep the output (C2, staging half).
+2. **Staging smoke (W12, C6)** after the Jenkins deploy: `flyway_schema_history` holds `2.6.0.20261028.1817` and
+   `2.6.0.20261029.0834` with `success = 1`; `SELECT COUNT(*) FROM phases WHERE description='Planing'` = 0; unit
+   47 shows Planning / Progress / Reporting and AICCRA shows AWPB / Progress / AR. One deliverable (tabs, INT-2),
+   one study, one innovation and the contributions form (W18), each in plan, progress and reporting. No FreeMarker
+   error in the log.
+3. **OPS-003 on production, read-only (C1, blocking):**
+   `SELECT description, upkeep, COUNT(*) FROM phases GROUP BY 1, 2;` The only combinations allowed are
+   `Planning/0`, `Planning/1`, `Reporting/0` and `Planing/*`. Anything else stops the release.
+4. **OQ4 part 2 / OQ3 on production, read-only (C4):** the `Planing` count; rows whose name disagrees with their
+   type; units after AICCRA that hold `AWPB` / `Progress`; and
+   `SELECT phase_name, phase_year, COUNT(*) FROM qa_innovations_data GROUP BY 1, 2` (expected: `AR | 2019` only).
+5. **In the release window, just before the `main` push (C2):** run the M1 capture
+   (`SELECT id, description FROM phases WHERE description = 'Planing'`) and the M2 capture (the `CAST` SELECT in the
+   M2 header) on production. Record both in the release notes; they are the only rollback source.
+6. **Autosave drafts (C3):** compute the acronyms after AICCRA on production. List the drafts matching
+   `_(POWB|AWPB|UpKeep|AR)_<year>_(<acronyms>)_` on **every** instance's autosave folder, and record the listing.
+   Rename each hit to the new phase name before users resume.
+7. **Deploy (C5):** promote `staging` → `main` (the owner's call; never by an agent). Restart **all** instances that
+   run `marlo-web` in the same short window, preferably with users locked out (a maintenance notice), so that no
+   old-code instance serves renamed rows.
+8. **Verify:** re-run both capture SELECTs → 0 rows; `Planing` = 0; spot-check unit 47's phase selector and one
+   unit-47 deliverable in its progress phase (INT-2 unlocked).
+9. **Rollback rule (C7):** never put `backup/ROOT.war` back alone. First restore each `(id, name)` and
+   `(id, description)` from step 5, then the WAR. Never reverse by type.
+10. **After release, not blocking:** fix F3 (W16); remove or retarget the stale truth-table row (W17); move A2-2738
+    to its true status (W20); the W8 shared-file items on `staging`; then `/akili-archive`.
+
+### Archive readiness
+
+Not yet. Every task is `[x]` (T11b done). Archive after the production release closes C1–C7, with W3, W4 and
+W15–W20 accepted or ticketed.
