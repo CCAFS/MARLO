@@ -25,8 +25,8 @@
 | Measure | Budget | Actual (running) |
 |---|---|---|
 | Tasks | 6 | 5 |
-| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 132 added (99 = parse test, 18 = migrations, 10 = docs) · 1,729 deleted |
-| Review rounds | 7 | 5 |
+| LOC (hand-written diff) | ~230 (+ whole-file deletes ~1,800, amended from ~1,450 at T02, user-approved); ~150 added (amended from ~40, user-approved 2026-12-14) | 133 added (99 = parse test, 18 = migrations, 11 = docs) · 1,729 deleted |
+| Review rounds | 7 | 6 |
 
 ## Task Execution History
 
@@ -174,3 +174,75 @@ Running totals: tasks 4/6 · LOC added 122, deleted 1,710 · review rounds 4/7. 
 
 Decisions: none taken by the Leader; constitutional-review gate escalated to the user.
 Running totals: tasks 5/6 · LOC added 132, deleted 1,729 · review rounds 5/7. Within the amended budget.
+
+### CHG-TIPRM-001-T06 — Full verification and local smoke (HITL)
+
+| Field | Value |
+|---|---|
+| Final status | evidence recorded; **awaiting user sign-off** (P-5 and HITL pause) |
+| Date | 2026-12-14 |
+| Requirements covered | FN-001..005 scenarios, NF-001..003, OPS-001 (release-note draft); settles P-15; falsifies P-9 |
+| Skills / effort | `marlo-verify` · Leader inline (nobody else building) |
+
+**Static gates (Leader, at `a9f2414122`)**
+- Clean compile (classes wiped): `mvn -o -pl marlo-utils,marlo-data,marlo-web -am test-compile -DskipTests`, EXIT=0. Compiled 5 / 2429 / 1073 / 171 test sources.
+- Checkstyle 8.18 on the changed Java files: `ProjectPartnerAction.java` has 12, the same 12 measured at the base in T02. `APConstants.java` (both), `ExceptionEmailTest.java` and `SuperadminMenuTemplatesParseTest.java` have 0. Delta 0.
+- Unit suite `mvn -q -o -pl marlo-web -am test`: 1709 run / 0 fail / 0 err / 6 skipped. `SuperadminMenuTemplatesParseTest` 4/0.
+- `G` grep outside migrations 0, route grep 0, constants grep 0.
+
+**Additional edits made in this task (checklist review)**
+- `requirements.md` §10: Decision Log entry for the constitutional edit of `docs/trd/trd.md` and `docs/ux-ui/design.md`. **Condition:** IBD team lead plus one of the PMU, QA or Tech leads review before the merge into `staging`. User-approved.
+- An edit to `docs/specs/enhancement/logging-standardization/agent-context.md` was made and then **reverted**. The Reviewer showed the line sits in a dated "2026-10-08 snapshot, kept as history" section (`:139`, consistent with `:17` and `:154`), so editing it would falsify history. Its Decision Log entry was removed with it.
+- Reviewer (`akili-reviewer`, opus, checklist): **PASS** on the Decision Log entry; the history finding led to the revert. spawns: reviewer 13 calls, 57,653 tokens, ended complete.
+
+**Local smoke: second instance from the worktree**
+- Setup:
+  - Port 8081, temporary cargo ports in `marlo-web/pom.xml` (reverted).
+  - Gitignored `marlo-dev.properties` copy pointing at `tiprm_smoke`, own autosave folder.
+  - Built with `package` (no `install`), not the run script. The other `cargo:run` (another checkout) stayed up on 8080 throughout.
+  - `tiprm_smoke` copied from `partroute_local`, which is at staging's migration level (last `V2_6_0_20261130_1534`). 623 tables and 31 routines on both sides.
+- Flyway on boot: "Migrating schema `tiprm_smoke` to version 2.6.0.20261214.1533 - RemoveTipSpecificities", then "… 1534 - DropTipParametersTable", then "Successfully applied 2 migrations". `schema_version` ranks 1630/1631, success=1.
+  - Counts (tip params / tip custom / other params / other custom / table): before 9 / 6 / 323 / 1732 / 1 → after 0 / 0 / 323 / 1732 / 0.
+  - App up ("Press Ctrl-C to stop the container"), no ERROR or SEVERE beyond the pre-existing AgentLoader info line.
+- **P-15 settled:**
+  - Without a session, `/tip/aiccra/tip.do`, `/tipGenerateUrlAction.do`, `/tipTokenService.do` and `/tipManagement.do` return 200 with the login page (`default-action-ref name="login"` in the root package). The action name is only echoed in an HTML comment and `var actionName`; there is no TIP content.
+  - With a super admin session, the same four return 302 to `AICCRA/crpDashboard.do`.
+  - `/superadmin/tipManagement.do` returns 404 "There is no Action mapped for namespace [/superadmin] and action name [tipManagement]".
+  - None of these requests sent an email: 0 `was sent after` lines.
+- Menus:
+  - Main menu: Home, Impact Pathway, Projects, Funding Sources, Summaries, BI, AI. No TIP entry.
+  - System Admin menu on `reportsManagement.do`: customLocations, deliverablesReplication, emails, globalUnitManagement, marloBoard, marloMessages, marloParameters, notifications. No `tipManagement`.
+  - `div#reportsManagement` present.
+- Reports Management:
+  - Page opens (200, title "Reports Management").
+  - Saving the existing 64 KB OICR template (browser click after JS init, and curl) returns 200/INPUT with the DB unchanged.
+  - A small value saves (302 to `reportsManagement.do?edit=true`).
+  - Two **pre-existing** defects, not caused by this spec (the branch does not touch `ReportsManagementAction` or the multipart constants):
+    - (a) a field above Struts 6.8's default multipart string limit (probably `struts.multipart.maxStringLength`) sends the save back to INPUT silently.
+    - (b) `save()` calls `setId(reportConfigurationSave.getId())`, which is always null, so every save inserts a new `report_configurations` row instead of updating.
+- Project Partners, `C102090`, phase 431:
+  - PL moved from user 294 to user 22 (non-CGIAR, active) by setting the contact-type fields in the page after JS init, then clicking Save. POST 302; DB shows `project_partner_persons` 107515 (user 22) as the only PL.
+  - `email_logs` 18269 "[AICCRA] You're now the leader of the AICCRA cluster Theme 3" and 18270 "… has been removed". Both go to the notification mailbox (`crp_email_support_team=true` for unit 45) with CC and BCC empty.
+  - Log: exactly these 2 `was sent after` lines. **No TIP-team email.** The user approved these two emails beforehand.
+- **Falsifier (P-9 refuted):**
+  - Restored `TipParameters.java`, `TipParameters.hbm.xml` and the `hibernate.cfg.xml` mapping line on top of the branch, repackaged, and booted against `tiprm_smoke` (table already dropped). The app **booted normally**, with no validation error.
+  - Cause: `hibernate.hbm2ddl.auto=validate` is **commented out** in `hibernate.cfg.xml:16-20` (INT vs BIGINT keys). Hibernate does not validate the schema at boot, so the boot check cannot detect a missing table.
+  - Consequences:
+    - (1) T02 and T06 boot evidence proves the mappings load, not schema agreement. Consistency rests on the clean compile plus `G` grep 0 plus T04 counts.
+    - (2) design §14 "release coupling" overstates the risk: an older build against a dropped table boots, and fails only if it queries `TipParameters`. After migration 1 the TIP specificities are gone, so the old guards (`hasSpecificities`) skip those paths.
+    - (3) P-9 in design.md and the `validate` claim in requirements.md :141 and proposal.md :45 are false. An amendment is proposed to the user.
+- Cleanup:
+  - Both instances stopped (only own PIDs); the other checkout's `cargo:run` untouched.
+  - `pom.xml` and `hibernate.cfg.xml` reverted; the restored TIP files, the worktree `marlo-dev.properties`, the `.keystore` copy and the build output deleted.
+  - `tiprm_smoke` dropped, so `show databases like 'tiprm%'` is empty. Playwright closed; temp files and the session cookie jar deleted.
+
+**OPS-001 release-note draft**
+> Before deploying this release to each environment, dump the `tip_parameters` table (`mysqldump <schema> tip_parameters`) and store the dump with the environment's database backups, not in the repository: it holds TIP access configuration. The release drops the table in migration `V2_6_0_20261214_1534__DropTipParametersTable.sql`, and migration `V2_6_0_20261214_1533__RemoveTipSpecificities.sql` deletes the `tip_section_active`, `tip_security_active` and `tip_notification_email_active` specificities. Neither is recoverable from git.
+
+**Open before sign-off / merge**
+- P-5: production TIP flags in AICCRA, REAP, PABRA and FSRP (user).
+- Q1: who dumps `tip_parameters` per environment.
+- Constitutional review condition (Decision Log).
+- P-9 amendment of design / requirements / proposal (proposed).
+
+Running totals: tasks 5/6 (T06 awaiting sign-off) · LOC added 133, deleted 1,729 · review rounds 6/7.
