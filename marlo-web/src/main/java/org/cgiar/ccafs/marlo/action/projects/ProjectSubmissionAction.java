@@ -105,7 +105,10 @@ public class ProjectSubmissionAction extends BaseAction {
 
   @Override
   public String execute() throws Exception {
-    if (this.hasPermission("submitProject")) {
+    // Same rule as the Submit button (BaseAction.hasPersmissionSubmit): a planning phase with upkeep (Progress) takes
+    // no submission. Opening submit.do directly must not get past what the menu hides.
+    boolean upkeepPhase = this.getActualPhase() != null && Boolean.TRUE.equals(this.getActualPhase().getUpkeep());
+    if (!upkeepPhase && this.hasPermission("submitProject")) {
       List<Submission> submissions = project.getSubmissions().stream()
         .filter(c -> c.getCycle().equals(this.getActualPhase().getDescription())
           && c.getYear().intValue() == this.getActualPhase().getYear() && (c.isUnSubmit() == null || !c.isUnSubmit()))

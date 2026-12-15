@@ -1,5 +1,5 @@
 [#ftl]
-[#assign title = "Cluster Submission" /]
+[#assign title = action.getText("breadCrumb.menu.projectSubmission") /]
 [#assign currentSectionString = "project-${actionName?replace('/','-')}-${projectID}-phase-${(actualPhase.id)!}" /]
 [#assign customJS = [] /]
 [#assign currentSection = "projects" /]
@@ -25,20 +25,24 @@
       </div>
       [#-- Project Section Content --]
       <div class="col-md-9">
-        <h1 class="successfullyTitle">Cluster Submit</h1>
+        <h1 class="successfullyTitle">[@s.text name="projectSubmission.heading" /]</h1>
         <div class="borderBox">
-        [#if completed]
-          <h2 class="successTitle">The cluster has been successfully submitted</h2>
+        [#-- Branch on the stored submission, not on "completed": a SuperAdmin may submit an incomplete cluster
+             (A2-482), and the submission is then done although some sections are still open. --]
+        [#assign submission = (action.getSubmission())!"" /]
+        [#if submission?has_content]
+          <h2 class="successTitle">[@s.text name="projectSubmission.success" /]</h2>
+          [#if !((completed)!false)]
+            <p>[@s.text name="projectSubmission.incompleteSections" /]</p>
+          [/#if]
           <div class="fullPartBlock">
-            <h6>Cluster title</h6>
-            <p>${(project.projectInfo.title)!"Title not defined"}</p>
+            <h6>[@s.text name="projectSubmission.projectTitle" /]</h6>
+            <p>${(project.projectInfo.title)!action.getText("projectSubmission.titleNotDefined")}</p>
           </div> 
          
           <div class="fullPartBlock">
-              <h6>Submission date</h6>
-              [#if action.getSubmission()?has_content ]
-                <p>${(action.getSubmission().cycle)!} - ${(action.getSubmission().year)!} - ${(action.getSubmission().dateTime?date)!} by ${(action.getSubmission().user.composedCompleteName)!}</p>
-              [/#if]
+              <h6>[@s.text name="projectSubmission.submissionDate" /]</h6>
+              <p>[@s.text name="projectSubmission.submittedOn"][@s.param]${(submission.cycle)!}[/@s.param][@s.param]${(submission.year?c)!}[/@s.param][@s.param]${(submission.dateTime?date)!}[/@s.param][@s.param]${(submission.user.composedCompleteName)!}[/@s.param][/@s.text]</p>
           </div> 
           [#--
           <div class="fullPartBlock">
@@ -47,7 +51,7 @@
           </div> 
           --]
         [#else]
-          <p>The cluster is still incomplete, please go to the sections without the green check mark and complete the missing fields before submitting your cluster.</p>
+          <p>[@s.text name="projectSubmission.notSubmitted" /]</p>
         [/#if]
         </div>
       </div>
