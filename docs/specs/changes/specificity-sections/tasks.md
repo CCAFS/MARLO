@@ -28,7 +28,8 @@
 | Worktree | `../MARLO-specificity-previews`. Never switch branches in the main checkout |
 | Java | 17 (`marlo-parent/pom.xml`) |
 | Local run | `mvn -q -o -pl marlo-web -am package -DskipTests`, then `mvn -o -pl marlo-web cargo:run` (memory: second instance; **never** `run-marlo-java17.sh`) on `127.0.0.1:8080`, DB `zz_specprev` |
-| Throwaway DBs | `zz_specprev` (AICCRA copy) for live checks. A clean DB built from all migrations, and a fork-like copy with keys deleted, for T02. Copy and drop through `marlo-migration` |
+| Throwaway DBs | `zz_specprev` (AICCRA copy) for live checks. For T02 (D6): a real-data copy, a `marlo-migration` clean copy (schema without the assumed rows), and a
+  fork-like copy with keys deleted. Copy and drop through `marlo-migration` |
 | **Concurrency** | **Stop the running `cargo:run` before any Maven build or test run** (CLAUDE.md *Concurrency*: builds compete for `target/`). Restart it only for live checks |
 | Migration filenames | `V2_6_0_<date +%Y%m%d_%H%M>__CreateParameterSections.sql` and `…__SeedParameterSections.sql`, taken from the real clock at T01/T02 (`marlo-migration`); the seed's minute is later than the DDL's |
 
@@ -94,7 +95,7 @@
 
 ### CHG-SPECSECT-001-T02 — Seed + backfill migration
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01, Pre-flight baseline
+- **Status:** [x] · **Size:** M · **Depends on:** T01, Pre-flight baseline
 - **Requirements:** DA-002, DA-003 (incl. BUT: no numeric id), DA-004 (seeded state), FN-002, FN-007 (English names)
 - **Design:** §5.4, DD-2; P-3, P-19
 - **Scope:**
@@ -109,7 +110,8 @@
 - **Tests:**
   - (1) `zz_specprev` copy: after the seed, the computed key → section-code → **section name** map equals
     `probes/before-groups.tsv` (every key, the order, and the visible group name), via `diff` (I-2);
-  - (2) clean DB from all migrations: the seed succeeds;
+  - (2) clean DB in the `marlo-migration` sense (schema + T01, no `parameters` rows) and the real-data copy of
+    (1): the seed succeeds; on the real-data copy every category-2 row of a listed key gets its section (D6);
   - (3) fork-like copy with 10 keys deleted: the seed succeeds and those keys match nothing;
   - (4) second run on each DB: 0 rows affected.
 - **Falsifier:**

@@ -207,8 +207,11 @@ admin cannot narrow 80+ flags to one section.
 Specificities tabs load, then every key shows under the same group name, in the same group order, as
 before the seed.
 
-**AC-002 (DA-003)** — Given a clean database built from all migrations, and a fork-like copy missing some
-keys, when Flyway runs, then the seed succeeds. Run a second time, it changes no row.
+**AC-002 (DA-003)** — Given (a) a copy of a real database holding the category-2 rows the earlier migrations
+wrote, (b) a clean database in the `marlo-migration` sense — the schema without the rows the seed assumes —
+and (c) a fork-like copy missing some keys, when the migrations run, then the seed succeeds on each, and on
+(a) every row of a listed key gets its section. Run a second time, it changes no row. *(Amended 2026-12-15 at
+execute, owner decision D6: a database built from every migration cannot be produced.)*
 - BUT it must NOT reference any section or parameter by numeric id.
 
 **AC-003 (FN-004, FN-005, FN-006, DA-006)** — Given the sections screen, when a Super Admin creates
@@ -326,6 +329,11 @@ are unchanged. Loading the screen issues one catalog query whatever the row coun
   case-insensitively; MIG-003 requires the code to be created earlier; SEC-002 names text and attribute
   contexts; the §8 audit line records the deviation. Closure sweep: `other` / `mixed` / `reserved` and
   `IAuditLog` grepped across the spec folder, and every hit updated in the same round.
+- 2026-12-15 — **D6** AC-002's "clean database built from all migrations" is replaced by a real-data copy plus a
+  `marlo-migration` clean copy (no assumed rows) — Rationale: a replay from empty breaks inside the never-deployed
+  `database/v1` history at `V1_0_0_20160819_0951__Project_types.sql` (`Duplicate column name 'is_regional'`);
+  deployed instances baseline at 2.0 and never run `v1`, so no MARLO database is built that way (owner, at T02
+  execute; Reviewer FAIL T02 attempt 1). The non-replayable `v1` history is a pre-existing issue, out of scope.
 - 2026-12-15 — **Supersession sweep** (KZ-…auth-flow-1): superseded clauses are listed in Document Control
   *Supersedes*. The forward sweep for `area` in the active docs (`parameters/agent-context.md`, metadata
   test, gate messages, FTL i18n keys) is task-owned. Archived specs are history and stay as written.
