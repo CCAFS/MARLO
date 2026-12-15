@@ -164,8 +164,11 @@ are expanded, and a key absent from the metadata appears under *Other* with key,
 rows that carry the Login chip **and** match `otp` stay visible, counts update, and headings of groups with
 no visible row are hidden; when both are cleared, every row and heading is visible again.
 
-**AC-003 (FN-005)** — Given "Only enabled", when the user changes a row from No to Yes, then that row
-becomes visible under the filter without reloading.
+**AC-003 (FN-005)** — Given "Only enabled" is on, when the user changes a visible row from Yes to No, then
+that row is hidden at once and the counts update without reloading; and when a row changed to Yes while the
+filter was off, turning the filter on shows it. *(Amended 2026-12-14 at the T04 gate, approved by Kenji
+Tanaka: under the filter a No row is hidden, so the original "changes a row from No to Yes" could not be
+reached by a user. Meaning unchanged: "Only enabled" follows the current value without a reload.)*
 
 **AC-004 (FN-006)** — Given `innovation_section_active` with both images, when the user activates
 Preview, then the panel shows the labelled OFF and ON images and the "Appears in" text, and activating it

@@ -135,3 +135,41 @@
 
 - **Resolution (Kenji Tanaka, 2026-12-14):** option 1 — budget enlarged, scope unchanged. `design.md` §17 amended (execute-time spec edit; no requirement meaning changed): production ~900, test ~450, docs ~60, review rounds 11. Carried as a named conformance check into the T04 Reviewer brief.
 
+
+### CHG-SPECPREV-001-T04 — JS: combined filter, counts, toggles
+
+- **Final status:** PASS · **Date:** 2026-12-14 · **Implementer attempts:** 1
+- **Requirements covered:** FN-002 (counts, collapse), FN-005 (AND with search, counts follow, empty groups hidden only while a filter is active), FN-006 (toggle), DA-002 (hide only), UI-002 (keyboard, `aria-expanded`), UI-003 (Settings / Roles search unchanged)
+- **Skills assigned:** `marlo-verify`, `impeccable-bridge` (task defaults) · **Effort:** high
+
+#### Attempt 1
+
+- **Files changed:** `marlo-web/src/main/webapp/global/js/superadmin/marloParameters.js` (+120/−10); `marlo-web/src/main/webapp/WEB-INF/global/views/superadmin/marloParameters.ftl` (+1/−1, JS cache param `?20260827` → `?20261214`).
+- **Implementer verification:** `node --check` SYNTAX_OK; `cache-bust-check.sh` → `ok marlo-web/src/main/webapp/WEB-INF/global/views/superadmin/marloParameters.ftl:6 - ?20261214`; `git diff -U0 … | grep -nE "\.(remove|detach|empty|clone|html)\("` → no hits (the file keeps HEAD's `clone(true)` in `addParameter` and `$parent.remove()` in `removeParameter`; neither is wired on this view).
+- **Evidence re-run (Leader, non-author):**
+  - The same three commands re-run in the worktree: SYNTAX_OK; the same cache-bust `ok` line; grep exit 1 (no hits). **VERIFIED.**
+  - **Live walkthrough** on the 8081 instance (`zz_specprev`), after DataTables had initialised. A **temporary fixture** was deployed for this walkthrough only and removed afterwards; it is not in the diff. It held four extra metadata entries (`cognito_auth_active`, `system_otp_login_active`, `system_password_login_active` → area `login`; `deliverable_melia_module_active` → `deliverables`) and the mockup images for `innovation_section_active`.
+    - **Init:** 87 Specificities rows, 4 groups expanded, 1 preview button; the form held **1706** `crps[` elements, and that count stayed 1706 through every step below.
+    - **AC-002:** the Login filter showed 3 rows, all carrying the Login chip; groups with no matching row were hidden. Adding the search `otp` left 2 rows, and the Login count read "2 of 3". Clearing restored 87 rows and every group. PASS.
+    - **AC-003:** "Only enabled" showed 47 rows, all set to Yes. A hidden No row set to Yes became visible. A real click on Yes→No hid the row at once and updated the counts ("43 of 82"). PASS, with the spec tension recorded below.
+    - **AC-004 (partial):** the Preview click set `aria-expanded=true`, showed both images with `naturalWidth>0`, the OFF/ON captions and alt text "Screenshot of the affected screen with innovation_section_active OFF|ON" (`loading=lazy`). A second click closed it. Only a key with both images has the control. The "Appears in" line is absent because the key does not exist yet (T06 content), so AC-004 stays open until T05 and T06.
+    - **Keyboard:** Enter and Space toggle the group and the preview; `aria-expanded` flips and focus stays on the button.
+    - **UI-003:** for Settings (`table-0-45`) and Roles (`table-2-45`), the search returned the same row sets as the staging algorithm for the terms `a`, `e`, `report`, `url`, `email`, `zzzz` and empty.
+    - **Falsifier 1 (live, function replaced in the page):** combining search and effect with OR instead of AND gave Login + `otp` = 4 rows, including `system_otp_excluded_email_domains`, which has no Login chip → **RED**. Restored.
+    - **Falsifier 2:** replacing `$row.hide()` with `$row.remove()` dropped the `crps[` count from 1706 to 1036 after the Login filter → **RED**. Restored.
+    - **Clean-up:** fixture reverted, instance repackaged and restarted with the real T04, stale fixture images deleted from `target/marlo-web` and from the cargo copy (0 `specificities` entries left; the JSON in both jars carries 1 `"area"`). `was sent after` = 0.
+  - **VERIFIED.**
+- **Reviewer verdict:** `STATUS: PASS` (opus, full, lens checklist). Visibility is the AND of search, every selected effect and "Only enabled". Rows and groups only use `.show()` / `.hide()`. Counts come from `data('specVisible')`, so they are right in collapsed groups. Empty groups are hidden only while a filter is active. The radio handler is limited to the pane holding `.spec-filters`. Native buttons cover Enter and Space. Settings and Roles keep today's search. The count text is written with `.text()` from the server-rendered `data-pattern`. The `design.md` §17 budget amendment changes no requirement meaning.
+- **ADVISORY (recorded, not gating):**
+  - READABILITY / RISK: the fallback `'{0} of {1}'` (`marloParameters.js:132`) is hard-coded English. It never runs today, because the template always renders `data-pattern`.
+  - RELIABILITY: under "Only enabled", a row with no radio is always hidden (§5.3 wording, Implementer assumption). Confirm category 2 holds only format-1 parameters, or note the rule in `agent-context.md` (T07).
+  - EVIDENCE GAP: "Appears in" is re-checked in T06. DA-002's real gate is AC-005 save parity in T07; the `crps[` count is only a stand-in for it.
+  - PROCESS: the FreeMarker parse-only gate was not re-run for the `.ftl` change. Reason: the change is one query-string literal (`?20260827` → `?20261214`) inside an attribute, and the live render on 8081 shows the template parses. `MarloParametersTemplateParseTest` runs again with T05.
+- **Spec tension (for the gate):** AC-003 says the user "changes a row from No to Yes" while "Only enabled" is on. Under that filter a No row is hidden, so a user cannot reach it. Only the programmatic path could be shown. The amendment proposal goes to the user at this gate.
+- **Decisions made:** the Leader added a guard comment above `updateParametersIndexes()` (T03 advisory; comment only, Reviewer confirmed). The live walkthrough and both falsifiers were run by the Leader, because the Implementer was barred from restarting Tomcat. Execute-time spec edit carried: `design.md` §17 Budget, amended 2026-12-14; it goes once more into the T05 Reviewer brief.
+- **runtime events:** none
+- **spawns:** Implementer — counts not recorded (lost at a context compaction before this entry was written; not estimated), ended complete; Reviewer 11 calls, 66,439 tokens, ended complete
+- **Running totals vs budget (revised §17):** tasks 4/7 · LOC prod 666 (~900) · test 366 (~450) · docs 0 (~60) · review rounds 5/11. Within budget.
+- **Final verification:** green.
+
+- **Gate decision (Kenji Tanaka, 2026-12-15):** AC-003 amendment approved and applied to `requirements.md` (AC-003) and `tasks.md` (T04 walkthrough line). Execute-time spec edit, carried as a named conformance check into the T05 Reviewer brief. Both amended clauses were already exercised in the T04 walkthrough (Yes→No hid the row at once; a row set to Yes became visible under the filter). Commit approved.

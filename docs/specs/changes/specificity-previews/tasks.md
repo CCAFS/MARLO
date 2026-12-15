@@ -157,7 +157,7 @@
 
 ### CHG-SPECPREV-001-T04 — JS: combined filter, counts, toggles
 
-- **Status:** pending · **Size:** M · **Depends on:** T03
+- **Status:** [x] done (2026-12-14, PASS — see execution.md) · **Size:** M · **Depends on:** T03
 - **Requirements:** FN-002 (counts, collapse), FN-005 (all clauses: AND with search, counts follow, empty headings hidden while active), FN-006 (toggle), DA-002 (hide only), UI-002 (keyboard, `aria-expanded` flips), UI-003 (Settings / Roles search unchanged)
 - **Design:** §5.3, DD-4, DD-6; P-2, P-3
 - **Scope:**
@@ -170,7 +170,7 @@
   - Design route: as T03.
 - **Tests:** a browser walkthrough on the local instance, recorded in `execution.md` with screenshots:
   - AC-002: *Login* + `otp`, then clear;
-  - AC-003: Only enabled, then flip a row to Yes;
+  - AC-003: Only enabled, then flip a visible row to No (hidden at once); flip a row to Yes with the filter off, then turn it on (shown) — as amended 2026-12-14;
   - AC-004: preview open / close, and a key with no images has no control;
   - keyboard-only pass over a group toggle and a preview toggle;
   - Settings-tab search compared with `staging`.
