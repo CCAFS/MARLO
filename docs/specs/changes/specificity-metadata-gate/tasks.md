@@ -260,7 +260,7 @@ Delete the three test files and revert the `agent-context.md` edit. No productio
 
 ## 9. Definition of Done
 
-- [ ] T01–T03 `[x]` with PASS evidence in `execution.md`.
-- [ ] Full suite green; Checkstyle delta 0; clean compile.
-- [ ] Pending staging items (TRD MO-1, `AGENTS.md`) recorded.
+- [x] T01–T03 `[x]` with PASS evidence in `execution.md`.
+- [x] Full suite green; Checkstyle delta 0; clean compile.
+- [x] Pending staging items (TRD MO-1, `AGENTS.md`) recorded.
 - [ ] Merged into `staging` with `feature/specificity-previews` after QA (owner's call).

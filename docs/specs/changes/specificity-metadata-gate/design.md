@@ -1,7 +1,7 @@
 # Specificity Metadata Gate — Design
 
 > Test-only. A pure SQL scanner reads the gated migrations and reports category-2 keys and unreadable statements.
-> A gate test runs it over the real migration folder against the real metadata file. No production class changes.
+> A gate test runs it over the real migration folder against the real metadata file. No production behaviour changes (one Javadoc comment only).
 
 ## 1. Document Control
 
@@ -51,6 +51,7 @@ marlo-web/src/test/java/org/cgiar/ccafs/marlo/utils/specificity/
   SpecificityMigrationScannerTest.java    (new)
   SpecificityMetadataGateTest.java        (new)
 docs/specs/domain/parameters/agent-context.md   (edited)
+marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/superadmin/CrpParametersAction.java   (Javadoc only, 2026-12-15, user request; no behaviour change)
 ```
 
 Synthetic fixture SQL is written as strings in the tests or into a `TemporaryFolder`. **No file is added under
@@ -94,10 +95,22 @@ stays ignored (DD-3). As of `5a9a14f422` no migration matches it: the 8 that use
 
 **Accepted limits.** MySQL executable comments (`/*! … */`) are dropped as comments, and the lexer assumes the default
 `sql_mode` (no `ANSI_QUOTES`, backslash escapes on). Neither appears in a migration that writes `parameters`.
-Two more limits were found in T02 (2026-12-15), and no migration uses either shape:
+Further limits, found in T02 and in validation (2026-12-15). No migration uses any of these shapes to write
+`parameters`:
 - dynamic SQL whose write is split across `CONCAT` pieces is not detected, because each string literal is checked
   on its own;
-- a multi-table `UPDATE custom_parameters cp, parameters p SET p.category = 2` is not detected.
+- writes that reach `parameters` without an `INSERT`, `REPLACE` or `UPDATE` directly followed by the table name:
+  - a trigger defined **on `parameters` itself** that assigns `NEW.category` or `NEW.key` (for example
+    `BEFORE INSERT ON parameters … SET NEW.category = 2`);
+  - `CALL` of a stored procedure created in an earlier migration;
+  - `RENAME TABLE`;
+  - `LOAD DATA … INTO TABLE parameters`;
+  - an insert through a view.
+
+  A trigger on another table whose body writes `parameters` is not a limit: the hidden-write rule flags it;
+- **Flyway out-of-order.** `MarloFlywayConfiguration.java:95` sets `setOutOfOrder(true)`. A migration versioned at
+  or before the baseline but merged later still runs in Flyway, yet the gate never reads it. The runtime `WARN`
+  stays as the safety net for it.
 
 In the other direction, a description literal whose prose reads like a write (`'Update parameters for X'`) fails
 closed. Reword it or exempt the file.
@@ -222,6 +235,9 @@ The proposal guessed Lite (one task). The design resolves to three tasks and ~70
 **Re-baselined 2026-12-15 at the T01 gate (Kenji approved).** T01 closed at 650 LOC (scanner 407, tests 243)
 against ~480 estimated, and the hidden-write amendment adds work to T02. New tripwire: **~1,050 LOC** (T01 650,
 T02 ~350, T03 ~30) and **7 review rounds** (T01 used 2).
+
+**Continued 2026-12-15 at the T02 gate (Kenji approved).** T02 closed at 1,067 LOC against the ~1,050 tripwire. The
+user approved continuing at **~1,100 LOC** for the whole spec. T03 closed at ~1,096.
 
 ## 13. Pending Items For `staging` (DOC-002)
 

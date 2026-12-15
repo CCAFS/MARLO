@@ -296,19 +296,55 @@ are constitutional changes.
 step optional. **Done 2026-12-15 at the user's request, after T03:** a comment-only edit, with no behaviour change,
 so NF-003's "no production change" still holds for behaviour. Checkstyle `HEAD=0 working tree=0 delta=0`; hygiene `ok`.
 
+## Validation Remediation (2026-12-15)
+
+The first `/akili-validate` run (`validation-report.md`, at `bf1f940f4b`) reported 1 FAIL and 5 WARN. The user
+asked to fix all of them.
+
+| Finding | Fix | Evidence |
+|---|---|---|
+| F1: `UPDATE parameters SET category := 2` passed silently | `scanUpdate` reads the column before `:=` as well as `=` (the lexer emits `:` then `=`); new assertions in cases (j) and (k) | Red before green: `caseJUpdateThatSetsCategoryIsUnreadable` / `caseKUpdateThatSetsKeyIsUnreadable` `java.lang.AssertionError: [] expected:<1> but was:<0>`. Falsifier (8), remove the `:=` branch → the same two reds |
+| W1: `CrpParametersAction.java` missing from design §4 | Added as a Javadoc-only row | — |
+| W2: AC-008 falsifiers run for 3 shape families only | Falsifiers (9)–(12) run; scanner restored byte-identical (md5 `2e18f6fc…`) | (9) fixed column order → `caseCAnyColumnOrderWithBackticks` `expected:<[Category2Insert(k_reordered)]> but was:<[Unreadable(the category of 'k_reordered' is not an integer literal)]>`. A first attempt pinning only the key stayed green; the faithful mutation pins both columns. (10) unquoted categories only → 8 failures, e.g. `caseASingleRowValuesWithQuotedCategory` `expected:<[Category2Insert(k_single)]> but was:<[Unreadable(the category of 'k_single' is not an integer literal)]>`. (11) `\'` not honoured → `caseDStringsWithCommasParenthesesAndEscapedQuotes` `expected:<[Category2Insert(it's_key), Category2Insert(after)]> but was:<[Unreadable(unbalanced parentheses), Unreadable(a string literal holds a write on parameters (dynamic SQL))]>`. (12) first SELECT of a UNION only → `caseFOneRowPerSelectOfAUnion` `expected:<[Category2Insert(k_top_a), Category2Insert(k_top_c)]> but was:<[Category2Insert(k_top_a)]>` |
+| W3: design §7.1 listed the multi-table `UPDATE` as undetected (it is detected) | Bullet removed. The T02 entries above that call it undetected are history, corrected here | Validation probe P2: `Unreadable(an UPDATE sets category or key)` |
+| W4: §12 lacked the ~1,100 LOC continuation | Recorded | — |
+| W5: this summary was stale | Rewritten below | — |
+| Validation advisories | Added to design §7.1 "Accepted limits": a trigger on `parameters` itself setting `NEW.category` or `NEW.key`, `CALL`, `RENAME TABLE`, `LOAD DATA … INTO TABLE parameters`, an insert through a view, and Flyway `setOutOfOrder(true)` (`MarloFlywayConfiguration.java:95`) | — |
+
+- **Gates:**
+  - clean compile 2434 / 1079 / 175 files, exit 0;
+  - Checkstyle `HEAD=0 working tree=0 delta=0`; hygiene ok;
+  - full suite `Tests run: 1769, Failures: 0, Errors: 0, Skipped: 6`. The new checks are assertions inside
+    existing tests, so the count is unchanged.
+- **Evidence re-run (Leader inline):** VERIFIED. Targeted scanner and gate tests: `Tests run: 46, Failures: 0, Errors: 0`, mvn exit 0.
+- **Reviewer, round 1: FAIL.** The code was correct, but the Leader's new §7.1 bullet repeated the W3 error. It
+  listed "a trigger defined on another table" as undetected, and the hidden-write rule does flag it. It also left out
+  the trigger on `parameters` itself, which really is missed (probe P3).
+- **Reviewer, round 2: PASS.** After the bullet was corrected, every listed limit was checked against
+  `writeOnParameters` / `scanHiddenWrites` and confirmed undetected.
+- **1,769 vs 1,768 tests:** explained by validation. Commit `1ac97f539d` added
+  `SpecificityMetadataTest.caseMKeysWithoutEntryAreReportedSortedAndDistinct` after the 1,722 baseline was measured.
+  1,722 + 1 + 46 = 1,769.
+- **spawns:** validator not reported by host (184,064 tokens, 34 tool uses), ended complete; implementer not reported
+  by host (106,655 tokens, 12 tool uses), ended complete; reviewer not reported by host (66,685 + 69,977 tokens,
+  10 + 1 tool uses), ended complete (FAIL, then PASS)
+
 ## Summary
 
-- **Tasks:** T01, T02 and T03 all PASS.
+- **Tasks:** T01–T03 PASS.
   - T01 passed on attempt 2, after one FAIL for `ON DUPLICATE KEY UPDATE`.
   - T02 and T03 passed on the first attempt.
-- **Commits:** `5a9a14f422` (T01), `6ee98e556e` (T02 with the spec amendments); T03 pending approval.
+  - Validation remediation done: F1 fixed, W1–W5 closed.
+- **Commits:** `5a9a14f422` (T01), `6ee98e556e` (T02 and spec amendments), `59cef6bfbf` (T03), `bf1f940f4b` (Javadoc
+  follow-up), all pushed 2026-12-15. The validation remediation is pending its commit.
 - **Verification:** clean compile; Checkstyle delta 0; full suite `Tests run: 1769, Failures: 0, Errors: 0, Skipped: 6`.
 - **Spec amendments, all approved:**
-  - hidden writes, option (a): FN-002 and §7.1;
-  - §7.3 message forms and the §7.1 accepted limits, aligned with the shipped code;
-  - budget re-baselined to ~1,050, then continued at ~1,100.
-- **Budget:** ~1,096 LOC against ~1,100 approved (original estimate ~700); 4 review rounds of 7.
+  - hidden writes, option (a): FN-002, §7.1;
+  - §7.3 message forms;
+  - §7.1 accepted limits, corrected in validation;
+  - budget continued at ~1,100 LOC.
+- **Budget:** ~1,100 LOC; review rounds 6 (4 task rounds and 2 remediation rounds) of 7.
 - **Open:**
   - the two pending staging items above;
-  - the 1-test difference against the computed suite baseline (T02);
+  - re-run `/akili-validate`;
   - merge into `staging` together with `feature/specificity-previews` after QA (owner's call).

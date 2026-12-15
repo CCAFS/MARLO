@@ -398,8 +398,10 @@ final class SpecificityMigrationScanner {
     }
     for (List<Token> assignment : splitItems(statement, set + 1, end, 0)) {
       for (int i = 1; i < assignment.size(); i++) {
-        if (isSymbol(assignment.get(i), '=') && (isName(assignment.get(i - 1), "category")
-          || isName(assignment.get(i - 1), "key"))) {
+        // The assignment is "=" or ":=" (the lexer emits ':' then '='); the column name sits before either.
+        int column = isSymbol(assignment.get(i), '=') && isSymbol(assignment.get(i - 1), ':') ? i - 2 : i - 1;
+        if (isSymbol(assignment.get(i), '=') && column >= 0 && (isName(assignment.get(column), "category")
+          || isName(assignment.get(column), "key"))) {
           out.add(Finding.unreadable("an UPDATE sets category or key"));
           return;
         }

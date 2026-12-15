@@ -149,11 +149,14 @@ public class SpecificityMigrationScannerTest {
   public void caseJUpdateThatSetsCategoryIsUnreadable() {
     assertUnreadable("UPDATE parameters SET category = 2 WHERE id = 99;", "UPDATE sets category or key");
     assertUnreadable("UPDATE parameters p SET p.description = 'd', p.category = '2' WHERE p.id = 99;", "UPDATE sets");
+    assertUnreadable("UPDATE parameters SET category := 2 WHERE id = 99;", "UPDATE sets category or key");
+    assertUnreadable("UPDATE parameters p SET p.description = 'd', p.category:='2' WHERE p.id = 99;", "UPDATE sets");
   }
 
   @Test
   public void caseKUpdateThatSetsKeyIsUnreadable() {
     assertUnreadable("UPDATE parameters SET `key` = 'x' WHERE id = 99;", "UPDATE sets category or key");
+    assertUnreadable("UPDATE parameters SET `key` := 'x' WHERE id = 99;", "UPDATE sets category or key");
   }
 
   @Test
