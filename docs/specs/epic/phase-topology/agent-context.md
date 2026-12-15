@@ -6,6 +6,11 @@
 tracked work. This file is the operational summary of how phases and replication actually work today, with
 evidence.
 
+> *(2026-12-10: `enhancement/phase-type-unification` (branch `origin/phase-type-unification`, merged into `dev`, not
+> on staging or main) is a sibling spec; its T14 will rewrite §1 of this file when it reaches staging. Before any
+> task of this epic runs, the PMU lead must answer OQ-001..OQ-004 and the constitutional review required by
+> `CLAUDE.md` must happen — the epic is still Draft.)*
+
 ---
 
 ## 1. The data model in one table
@@ -110,7 +115,9 @@ Consequences:
 ## 6. Replication logic duplicated outside `marlo-data`
 
 15 occurrences of `next.next` across 11 `marlo-web` actions. Worst concentration:
-`DeliverableMetadataByWOS.java` repeats the same ternary **five times** (lines 532, 572, 607, 650, 697):
+`DeliverableMetadataByWOS.java` repeats the same ternary **five times** (lines 532, 572, 607, 650, 697)
+*(2026-12-10: recounted — **15 times**, at 533, 573, 612, 655, 702, 746, 798, 839, 933, 1019, 1105, 1135, 1171, 1222,
+1299. The "15 occurrences across 11 actions" total above was not recounted and is likely low)*:
 
 ```java
 phase.getDescription().equals(APConstants.REPORTING) ? phase.getNext().getNext() : phase.getNext()
@@ -154,13 +161,15 @@ Others: `OutcomesAction`, `ProjectListAction`, `DeliverableListAction`, `Funding
   older year becomes "active" (used by the REST v2 `ProjectItem:89`). NPEs on an empty result —
   `map.get("id").toString()` over a NULL `MAX()`.
 - `PhaseMySQLDAO.findAll()` returns **`null`** for an empty table; `BaseAction.getPhases()` streams it directly.
+  *(2026-12-10: fixed in `d8bbf2ac66` — returns an empty list.)*
 - `CrpPhasesAction` has **no `validate()` and no Validator** while writing `editable`. Violates CLAUDE.md rule 2.
 - `CrpPhasesAction:106`: `customParameter.getValue().equals(defaultPhaseID)` compares `String` to `Long`, always
-  false, so the guard never short-circuits.
-- `CrpPhasesAction:100`: `System.out.println`.
+  false, so the guard never short-circuits. *(2026-12-10: still present, now line ~111.)*
+- `CrpPhasesAction:100`: `System.out.println`. *(2026-12-10: replaced by an slf4j log in `7e3a95c8d3`.)*
 - `CrpPhasesAction.save()` (118-121): clears `crp_phases`, `crp_phases_impact`, `crp_all_phases` and
   `crp_current_phase` **only from the acting admin's session**. Everyone else keeps the stale list until re-login.
-- `crpPhases.ftl:58`: hardcoded `yearLimit = 2018` plus a POWB-2019 special case gating open/close.
+- `crpPhases.ftl:58` (*2026-12-10: now ~223 after the `72945036ef` redesign*): hardcoded `yearLimit = 2018` plus a
+  POWB-2019 special case gating open/close.
 - `BaseAction.getPhasesByCycles()` (4851-4866): the only phase list method that does not sort; two nested loops
   with `equalsIgnoreCase`.
 - **Hardcoded year literals:** 20 conditionals in Java (`SendEmails:134,226`; `BaseAction:7327`; `isPhaseOne()`
@@ -174,8 +183,9 @@ repo-wide — 674 `findAll("from ...")` sites, and only one mapped property in t
 in its name — and it works today.
 
 The consequence for this epic is concrete: **dropping `next_phase` breaks `findPreviousPhase()` at runtime with no
-compile error.** It has 6 live callers, and at `BaseAction.isEvidenceNew():7849` the call sits *outside* the
-surrounding try/catch. Combined with 3 test files in the whole repository, this is why the parity comparator
+compile error.** It has 6 live callers, and at `BaseAction.isEvidenceNew():7849` (*2026-12-10: method now at
+~7516, call at ~7519*) the call sits *outside* the surrounding try/catch. Combined with 3 test files in the whole
+repository (*2026-12-10: 161 `*Test*.java` files now, none on the resolver*), this is why the parity comparator
 (OPS-001 / T05) is the plan's only real safety net, and why dropping the column is its own deploy (T16).
 
 ## 11. What already exists that the module must not duplicate

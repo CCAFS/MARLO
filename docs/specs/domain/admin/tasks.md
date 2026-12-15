@@ -4,8 +4,16 @@
 **Status:** In Progress — T01…T09, T11, T13 and T14 done; T12 triaged with issue creation pending epic
 confirmation; T10 (PMU decisions) deferred by the team
 **Owner:** IBD Team — Kenji Tanaka
-**Last Updated:** 2026-09-03
+**Last Updated:** 2026-12-10
 **Target merge:** staging (then promoted to main per release process).
+
+> **Reconciliation 2026-12-10.** The spec is merged: its commits `a1ffc3f199`..`1425f4b6bc` are ancestors of
+> `origin/staging`, `origin/dev` and `origin/main`, so the last DoD box is ticked. Code moved since 2026-09-03:
+> `Permission.java` holds 151 constants (149 distinct strings) after `8eb54b733d` retired the two COVID-19
+> `impacts` permissions; `BaseAction.hasPermission()` is at line ~6063; `Role.getAiccraAcronymDimanic()` became
+> `getAcronymLabel()` in `ae2f150772`, with labels read through `BaseAction.getRoleLabel`; and
+> `GlobalUnit.isAiccra()` returns `true` unconditionally since `cffa2eee66`, which supersedes B-02.
+> T10 stays deferred; T12 stays open (the B-01 / B-03 Jira tickets cannot be verified from the repo).
 
 ---
 
@@ -42,6 +50,7 @@ confirmation; T10 (PMU decisions) deferred by the team
 - **Verification:** `Permission.java` (153 constants, 151 distinct permission strings — the 245 figure belongs to
   the `permissions` table, not to this file), `APCustomRealm.doGetAuthorizationInfo()`,
   `UserMySQLDAO.getPermission():68` → `getPermissions` procedure, `BaseAction.hasPermission():6348`. **Done.**
+  *(2026-12-10: now 151 constants / 149 distinct strings after `8eb54b733d`; `hasPermission()` is at ~6063.)*
 
 ### DOMAIN-ADMIN-001-T02 — Extract the role catalog from the database
 
@@ -93,6 +102,7 @@ confirmation; T10 (PMU decisions) deferred by the team
 - **Module:** docs
 - **Files touched:** `roles-permissions-catalog.md` §3
 - **Constitutional checks:** English-only; AICCRA labels taken from `Role.getAiccraAcronymDimanic()`, not invented.
+  *(2026-12-10: renamed `Role.getAcronymLabel()` by `ae2f150772`; labels now come from `BaseAction.getRoleLabel`.)*
 - **Tests:** not applicable.
 - **Done when:** all 20 roles have purpose, scope, modules and constraints.
 - **Verification:** each row cross-checked against that role's grant list in Appendix A. **Done.**
@@ -173,6 +183,7 @@ confirmation; T10 (PMU decisions) deferred by the team
   (`isAiccra()` and global unit 46), one is already fixed on its own branch (§11.14), five are latent or
   impact-free, two are platform-wide design rather than defects, and five are PMU decisions rather than work.
   **Issue creation pending confirmation of the parent epic.**
+  *(2026-12-10: B-02 superseded by `cffa2eee66`; B-04 and B-05 added from the PMU liaison bugfix.)*
 
 ### DOMAIN-ADMIN-001-T13 — Validate every role against the database
 
@@ -213,6 +224,8 @@ confirmation; T10 (PMU decisions) deferred by the team
   `project:{1}:evaluation:*` family has no action, FTL or Struts mapping at all — which makes `E`'s single grant
   inert. **No role loses access today**: every holder also holds a covering grant, the sole exception being `CL`,
   which has no users. Recorded as catalog §11.15 and triaged as `proposed-backlog.md` B-03. **Done.**
+  *(2026-12-10: after `8eb54b733d` removed the two referenced COVID-19 constants, 151 constants / 149 distinct,
+  121 referenced and 30 never referenced.)*
 
 ## 4. Dependency Graph
 
@@ -243,7 +256,7 @@ There is no code to unit-test. Verification is evidence-based:
 |---|---|---|
 | Data reproduction | Re-run §10.1 and §10.2 and diff against the rendered tables | Matched (20 roles, 968 distinct grants) |
 | Runtime check | `CALL getPermissions(<id>)` for a project-scoped role, a program-scoped role and an admin role | Matched: `PC` project-scoped, `FPM` program-scoped, `CRP-Admin` global |
-| Cross-check | Every AICCRA label in §3 traced to `Role.getAiccraAcronymDimanic()` | Matched |
+| Cross-check | Every AICCRA label in §3 traced to `Role.getAiccraAcronymDimanic()` (now `getAcronymLabel()`, `ae2f150772`) | Matched |
 | Cross-check | Every reachability claim in §9 traced to a `custom_parameters` value or a menu definition | Matched |
 | Negative check | Confirm the authorization tables were not written | Only `SELECT` / `CALL` issued; no DDL/DML |
 | Assertions | 43 static assertions derived from every §3 claim | 43/43 pass; 2 catalog errors found and fixed (T13) |
@@ -289,4 +302,5 @@ Revert the documentation commit. Nothing else changes: no schema, no configurati
       code half of the same criterion: §13.5 proves the data is described correctly, §13.6 proves whether the
       application honours it.
 - [x] Rendered summary published on Jira A2-2022 (comment `41599`).
-- [ ] Spec reviewed and merged into `staging`.
+- [x] Spec reviewed and merged into `staging`. *(2026-12-10: `a1ffc3f199`..`1425f4b6bc` are ancestors of
+      `origin/staging`, `origin/dev` and `origin/main`.)*

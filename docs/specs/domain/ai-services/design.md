@@ -3,7 +3,7 @@
 **Spec ID:** DOMAIN-AI-SERVICES-001
 **Status:** Draft
 **Owner:** IBD Team
-**Last Updated:** 2026-08-26
+**Last Updated:** 2026-12-10
 **Implements requirements:** FN-001..004, NF-001..002, DA-001..006, UI-001, SEC-001..002, OPS-001, MIG-001..002
 **Touches modules:** marlo-web, marlo-data
 
@@ -265,6 +265,9 @@ behind a second flag would leave the leak (SEC-002) reachable.
   would risk an NPE elsewhere if the contract were assumed.
 - Alternatives considered: return an empty list and simplify the template — deferred to a repo-wide convention change.
 - Status: Accepted. The contract is documented in the DAO javadoc and in agent-context.md.
+- *As implemented (2026-12-10 note, commit `a30e693aa5`):* the finder shipped as `findAllByGlobalUnit(long)` on the
+  DAO and the manager, and it returns an **empty list**, never `null`, when the Global Unit has no active rows. The
+  template guard is kept and is harmless. The decision text above is kept as history.
 
 ### ADR-DOMAIN-AI-SERVICES-001-4 — No Validator for this section
 - Decision: do not introduce `Action.validate()` business rules or an `AiValidator`.
@@ -279,6 +282,9 @@ behind a second flag would leave the leak (SEC-002) reachable.
   used by ~250 MARLO DAOs; a repo-wide change is out of scope. But once `active` is mapped here, leaving the raw form
   in the same file next to a mapped property is actively misleading.
 - Status: Accepted, scoped to `AiReportConfigurationMySQLDAO`.
+- *As implemented (2026-12-10 note, commit `a30e693aa5`):* there is no `findAll()` left to fix — the unscoped
+  `findAll()` was removed from the DAO and the manager, and the mapped-property HQL lives in
+  `findAllByGlobalUnit(long)`.
 
 ## 16. Open Risks
 

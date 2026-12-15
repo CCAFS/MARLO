@@ -88,7 +88,7 @@ Not applicable for changes. The catalog cites, as evidence of what users see:
 
 - `marlo-web/src/main/webapp/WEB-INF/crp/views/admin/menu-admin.ftl` — the Admin submenu inventory.
 - `marlo-web/src/main/webapp/WEB-INF/crp/views/admin/crpUsers.ftl` — role tabs rendered with
-  `role.aiccraAcronymDimanic`.
+  `role.aiccraAcronymDimanic`. *(2026-12-10: now `action.getRoleLabel(role)`, since `ae2f150772`.)*
 - `marlo-web/src/main/webapp/WEB-INF/global/pages/main-menu.ftl` — which modules are reachable, including the
   entries hardcoded to `visible: false` (Publications, POWB, Annual Report, QA).
 
@@ -118,9 +118,9 @@ The catalog is the inventory of these gates. Documented, not modified:
 No new specificity. The catalog documents the existing role-id parameters (`crp_admin_rol`, `crp_pmu_rol`,
 `crp_fpl_rol`, `crp_fpm_rol`, `crp_rpl_rol`, `crp_rpm_rol`, `crp_pl_rol`, `crp_pc_rol`, `crp_cp_role`,
 `crp_cl_rol`, `crp_sl_rol`, `crp_cd_rol`) and the module flags that decide whether a grant is reachable
-(`crp_admin_active`, `crp_impPath_active`, `crp_bi_module_active`, `feedback_active`, `tip_section_active`,
+(`crp_admin_active`, `crp_impPath_active`, `crp_bi_module_active`, `feedback_active`,
 `ai_section_active`, `crp_leverages_module`, `crp_lp6_active`, `crp_lessons_active`, `innovation_section_active`,
-`crp_activities_module`, `crp_capdev_active`, `crp_has_contact_point`, `crp_has_regions`).
+`crp_activities_module`, `crp_capdev_active`, `crp_has_contact_point`, `crp_has_regions`). The former `tip_section_active` flag was removed 2026-12-14, spec `changes/remove-tip-module`.
 
 ## 10. Integration Points
 

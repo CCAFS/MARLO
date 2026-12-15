@@ -1,14 +1,16 @@
 # AI Services — Per-Global-Unit Section Content — Tasks
 
 **Spec ID:** DOMAIN-AI-SERVICES-001
-**Status:** In Progress — T01..T07 implemented, T08 pending. §9: R2 and R4 closed against a database, R1 answered
-(AICCRA_III is affected), R3 partially closed — no tests written.
+**Status:** In Progress — T01..T07 done and shipped at `a30e693aa5` (an ancestor of `origin/staging`, `origin/dev`
+and `origin/main`). Open: T08 (manual QA pass, PMU sign-off, A2-2433 transition) and the tests (§9 R3). §9: R2 and R4
+closed against a database, R1 answered (AICCRA_III is affected).
 **Owner:** IBD Team
-**Last Updated:** 2026-08-27
+**Last Updated:** 2026-12-10
 **Implements design:** docs/specs/domain/ai-services/design.md
 **Jira:** A2-2433 (child of A2-2055 — Enhancements 2026)
 **Branching:** feature branch from `staging`. Actual branch: `A2-2433-Make-the-AI-CCRA-section-ai-module-configurable-per-Global-Unit`.
-**Implementation commit:** `be714a066a`.
+**Implementation commit:** `a30e693aa5`. *(2026-12-10: was recorded as `be714a066a`, a local commit that never reached
+any remote branch; the shipped commit is `a30e693aa5`.)*
 **Target merge:** `staging` (then promoted to `main` per release process).
 
 ## 1. Execution Context
@@ -25,8 +27,9 @@
 - [x] **OQ-1 answered** — one Global Unit per row, no shared rows. Confirmed by the requester on 2026-08-27 when
       approving `NOT NULL`; **not** a PMU sign-off. Original text: confirm that a tool row belongs to exactly one Global Unit (no shared/global rows).
       If the answer is "shared rows are needed", stop: DA-003 and ADR-1 change, and T01 must be redesigned.
-- [x] **OQ-2 — closed without running the query.** The requester accepted the empty state on 2026-08-27, on the
-      grounds that it now shows its own explanatory copy; see §9 R1. Query kept for the record:
+- [x] **OQ-2 — answered: the query was run (§9 R1).** Two Global Units have the flag on, 45 AICCRA and 47
+      AICCRA_III. The requester had first accepted the empty state on 2026-08-27 without the query, on the grounds that
+      it now shows its own explanatory copy; that decision stands. Query kept for the record:
       ```sql
       SELECT gu.id, gu.acronym, cp.value
       FROM custom_parameters cp
@@ -37,7 +40,8 @@
       Any Global Unit other than AICCRA with `value = 'true'` will visibly lose its cards on deploy and must be told.
 - [x] **Pre-flight data check — answered by the requester (2026-08-27): Global Unit 45 is the only one with rows in
       `ai_report_configuration`.** So the backfill attributes every row and the migration's `DELETE` of unattributable
-      rows will not fire in production. Not re-verified against the database (R2). Query, for the record:
+      rows will not fire in production. *(2026-12-10: the migration was later executed in all four scenarios, §9 R2.)*
+      Query, for the record:
       ```sql
       SELECT COUNT(*) FROM ai_report_configuration;                          -- expect 3 in production
       SELECT COUNT(*) FROM ai_report_configuration WHERE is_active = 0;      -- expect 0
@@ -69,7 +73,7 @@
   - `flyway_schema_history` shows success.
   - `SELECT COUNT(*) FROM ai_report_configuration WHERE global_unit_id IS NULL;` returns 0.
 - **Verification:** `SHOW CREATE TABLE ai_report_configuration;` shows the column `NOT NULL`, the FK and the index.
-- **Verification notes (2026-08-27) — written, NOT executed (R2).** Shipped as
+- **Verification notes (2026-08-27) — written and executed; R2 CLOSED (§9).** Shipped as
   `V2_6_0_20260827_0747__AddGlobalUnitToAiReportConfiguration.sql`, FK named `ai_report_configuration_global_units_FK`.
   The backfill is guarded with `AND EXISTS (SELECT 1 FROM global_units WHERE id = 45)` and a `DELETE` removes rows it
   cannot attribute. This matters: Global Unit 45 exists only in the real databases, while the three rows are seeded
@@ -103,8 +107,9 @@
   Instead of the `hbm2ddl.auto=validate` boot check (no database), the full Hibernate metadata was built offline from
   the 458 mappings declared in `hibernate.cfg.xml`: it resolves, and `AiReportConfiguration` binds all ten properties
   with `global_unit_id` as `optional=false`. The emitted `SELECT` includes `global_unit_id` and `is_active`, confirmed
-  from the compiled query plan rather than from `show_sql`. **The boot check against a real schema is outstanding
-  (R4).** `mvn checkstyle:check` cannot run (R6); style checked by hand.
+  from the compiled query plan rather than from `show_sql`. The `hbm2ddl.auto=validate` boot check cannot be enabled
+  repo-wide; **R4 is CLOSED** by a column-by-column comparison against `SHOW CREATE TABLE` (§9). `mvn checkstyle:check`
+  cannot run (R6); style checked by hand.
 
 ### DOMAIN-AI-SERVICES-001-T03 — DAO: scoped finder + HQL cleanup
 
@@ -200,7 +205,9 @@
 - **Verification notes (2026-08-27) — DEVIATES from UI-001 and NF-002 (R5).** The plan allowed only a comment
   change, but the requester explicitly asked for the breadcrumb to read `AI-CCRA`, so the template now
   renders a **single** breadcrumb entry instead of two, and `breadCrumb.menu.ai` changed from `AI` to `AI-CCRA` in
-  `global.properties` and `custom/test.properties`. The dropped second entry read `AICHAT BOT` and linked back to
+  `global.properties` and `custom/test.properties`. *(2026-12-10: `c9f2505e23` (2026-08-27) set it back to
+  `breadCrumb.menu.ai=AI` in `global.properties` (~:373), so the breadcrumb reads `AI`; only `custom/test.properties`
+  still says `AI-CCRA`. `ed06ec11b7` set the dead key `breadCrumb.menu.userIdea=AI-CCRA`. Not browser-verified.)* The dropped second entry read `AICHAT BOT` and linked back to
   this same page. Two i18n keys were also added for the empty state
   (`userIdea.noReportsConfigured`, `.noReportsConfiguredDescription`), which the template had been supplying as
   `default=` literals; wording provided by the requester.
@@ -333,8 +340,10 @@ Strictly linear: the mapping needs the column, the DAO needs the mapping, and th
   - This `tasks.md`: verification notes recorded per task, including what was not verified.
   - No `reports/ai-context/*.md` update needed — confirmed by grep: none of them mention this module.
 - [ ] A2-2433 transitioned and linked to the merge commit. **Not done** — the Jira issue was read but not updated.
-- [ ] Merged to `staging`. **Not done** — commit `be714a066a` is local and unpushed.
+- [x] Merged to `staging`. *(2026-12-10: shipped as `a30e693aa5`, an ancestor of `origin/staging`, `origin/dev` and
+      `origin/main`. The `be714a066a` recorded here earlier was local and never pushed.)*
 - [ ] Promoted to `main` via the release pipeline; production render verified for AICCRA and for one other Global Unit.
+      *(2026-12-10: `a30e693aa5` is in `origin/main`; the production render check is still not done.)*
 
 ## 9. Risks And Verification Results (updated 2026-08-27, verified against a database)
 
@@ -428,7 +437,8 @@ generation, so it is inert at runtime, but a `buttonLabel` longer than 100 chara
 ### R5 — AC "rendered HTML byte-identical for AICCRA" (NF-002) will fail as written.
 
 The breadcrumb changed on purpose, at the requester's instruction: one entry reading `AI-CCRA` instead of two reading
-`AI` / `AICHAT BOT`. QA should expect this difference rather than raise it as a defect. Everything else about the
+`AI` / `AICHAT BOT`. *(2026-12-10: the single entry reads `AI`, not `AI-CCRA` — `c9f2505e23` reset
+`breadCrumb.menu.ai=AI` in `global.properties`. Not browser-verified.)* QA should expect this difference rather than raise it as a defect. Everything else about the
 AICCRA render — the three cards, their copy, their links — is unchanged.
 
 ### R6 — `mvn checkstyle:check` cannot run, so that DoD gate is unverifiable.

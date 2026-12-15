@@ -5,10 +5,10 @@
 | Parent spec path | `docs/specs/changes/migrate-ad-authentication-to-cognito` |
 | Spec Family ID | `CHG-COGNITO-FAMILY` |
 | Date created | 2026-08-24 (on `staging-cognito`) · **rebuilt on this branch 2026-08-27** |
-| Last updated | 2026-09-11 |
+| Last updated | 2026-12-10 |
 | Spec-family status | `open` |
 | Owner | IBD Team — Alliance of Bioversity International and CIAT |
-| Working branch | **`staging-cognito-impl`** |
+| Working branch | **`staging-cognito-impl`** (historical: the branch no longer exists on `origin`; children 1 and 2 reached `staging`) |
 | Source analysis | [`analysis/`](./analysis/) — 6 documents (the original 4 plus `cognito-claims-inventory.md` and `username-field-audit.md`, both added later), `adauth-retirement-analysis.md` **Revision 3** is the source of truth |
 
 > **Branch note — read before editing.** This manifest was originally authored on `staging-cognito`
@@ -53,9 +53,14 @@ call against the real federated pool settles it** (OQ-21). Until then, no candid
 
 ## Children
 
+> **Related specs outside this family (2026-12-10).** Later login work was specified as standalone specs, not as
+> children, and is not counted here: `changes/password-login-switch` (archived 2026-10-18),
+> `changes/center-email-otp-login` (archived 2026-12-02) and `bugfix/login-terms-checkbox-deadlock` (archived
+> 2026-12-10).
+
 | # | Spec Path | Depends on | Parallel-safe | Status |
 |---|---|---|---|---|
-| 1 | `changes/migrate-ad-authentication-to-cognito/directory-abstraction` | none | **yes** | **`done`** — CP2+CP3 complete 2026-08-29, all 18 tasks (T00–T17); see `directory-abstraction/tasks.md` §10 and `execution.md`'s CP3 report |
+| 1 | `changes/migrate-ad-authentication-to-cognito/directory-abstraction` | none | **yes** | **`done`** — CP2+CP3 complete 2026-08-29, all 18 tasks (T00–T17); archived 2026-08-29 to `docs/specs/archive/2026-08-29-changes--migrate-ad-authentication-to-cognito--directory-abstraction/` (its `tasks.md` §10 and `execution.md` CP3 report) |
 | 2 | `changes/migrate-ad-authentication-to-cognito/auth-flow` | none | **yes** | **`done`** — 25 tasks (T00–T22 incl. T11b), 207 tests, validated PASS with WARN and archived 2026-09-07 to `docs/specs/archive/2026-09-07-changes--migrate-ad-authentication-to-cognito--auth-flow/`. LDAP is **not** retired: that is child 3 |
 | 3 | `changes/migrate-ad-authentication-to-cognito/directory-retirement` | `directory-abstraction`, `auth-flow` | no | `pending` |
 
