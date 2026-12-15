@@ -388,3 +388,202 @@ width: 100% !important;
 .crpParameters table.parametersTable.dataTable > thead > tr > th.text-center {
   text-align: center;
 }
+
+/* @akili-spec changes/specificity-previews — Specificities tab */
+/* Every selector is scoped under .crpParameters: this file is loaded by 17 super-admin views (P-5). */
+
+/* Filter bar: search box plus effect toggles; wraps on narrow widths */
+.crpParameters .spec-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 10px 0 15px;
+}
+
+.crpParameters .spec-filters .parameter-search-wrap {
+  margin: 0 0 0 auto;
+  max-width: 100%;
+}
+
+.crpParameters .spec-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.crpParameters .spec-filter-label {
+  font-weight: 600;
+  color: var(--marlo-ink);
+}
+
+.crpParameters .spec-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-weight: 400;
+  color: var(--marlo-text);
+  cursor: pointer;
+}
+
+.crpParameters .spec-filter-toggle input {
+  margin: 0;
+}
+
+.crpParameters .spec-filter-toggle input:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+/* Area group: heading button plus the table body */
+.crpParameters .spec-group {
+  margin-bottom: 14px;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-xs);
+  min-width: 0;
+}
+
+.crpParameters .spec-group-title {
+  margin: 0;
+  background: var(--marlo-surface-alt);
+  font-size: 14px;
+}
+
+.crpParameters .spec-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--marlo-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.crpParameters .spec-group-toggle:hover {
+  background: var(--marlo-brand-tint);
+}
+
+.crpParameters .spec-group-toggle:focus-visible,
+.crpParameters .spec-preview-toggle:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.crpParameters .spec-group-icon {
+  font-size: 11px;
+  color: var(--marlo-text);
+}
+
+.crpParameters .spec-group-count {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--marlo-text);
+}
+
+.crpParameters .spec-group-body {
+  padding: 0 12px 8px;
+  overflow-x: auto;
+}
+
+/* Effect chips: the text label is always shown and the border carries the shape, so colour is never the only cue */
+.crpParameters .spec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+}
+
+.crpParameters .spec-chip {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1px solid var(--marlo-brand-dark);
+  border-radius: var(--marlo-radius-pill);
+  background: var(--marlo-brand-tint);
+  color: var(--marlo-brand-dark);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Preview toggle button */
+.crpParameters .spec-preview-toggle {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--marlo-brand-dark);
+  border-radius: var(--marlo-radius-xs);
+  background: var(--marlo-surface);
+  color: var(--marlo-brand-dark);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.crpParameters .spec-preview-toggle:hover {
+  background: var(--marlo-brand-tint-hover);
+}
+
+.crpParameters .spec-preview-toggle[aria-expanded="true"] {
+  background: var(--marlo-brand-dark);
+  color: var(--marlo-surface);
+}
+
+/* Preview panel: stays inside the table cell and never exceeds it */
+.crpParameters .spec-preview {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 8px 0 4px;
+  padding: 10px;
+  border: 1px solid var(--marlo-brand-dark);
+  border-radius: var(--marlo-radius-xs);
+  background: var(--marlo-surface);
+}
+
+.crpParameters .spec-preview-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.crpParameters .spec-preview-figure {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 480px;
+  margin: 0;
+}
+
+.crpParameters .spec-preview-caption {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--marlo-ink);
+}
+
+.crpParameters .spec-preview-img {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  border: 1px solid var(--marlo-border);
+  border-radius: 3px;
+}
+
+.crpParameters .spec-preview-where {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--marlo-text);
+}
+
+.crpParameters .spec-preview-where-label {
+  font-weight: 700;
+}

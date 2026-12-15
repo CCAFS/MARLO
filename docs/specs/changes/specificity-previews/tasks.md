@@ -190,7 +190,7 @@
 
 ### CHG-SPECPREV-001-T05 — CSS: scoped styles
 
-- **Status:** pending · **Size:** S · **Depends on:** T03
+- **Status:** [x] done (2026-12-15, PASS on attempt 2 — see execution.md) · **Size:** S · **Depends on:** T03
 - **Requirements:** UI-002 (chips readable without colour), UI-004 (≤ 480 px images)
 - **Design:** §2, §5.2; P-5
 - **Scope:**

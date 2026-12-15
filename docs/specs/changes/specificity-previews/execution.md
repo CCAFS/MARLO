@@ -173,3 +173,35 @@
 - **Final verification:** green.
 
 - **Gate decision (Kenji Tanaka, 2026-12-15):** AC-003 amendment approved and applied to `requirements.md` (AC-003) and `tasks.md` (T04 walkthrough line). Execute-time spec edit, carried as a named conformance check into the T05 Reviewer brief. Both amended clauses were already exercised in the T04 walkthrough (Yes→No hid the row at once; a row set to Yes became visible under the filter). Commit approved.
+
+### CHG-SPECPREV-001-T05 — CSS: scoped styles
+
+- **Final status:** PASS · **Date:** 2026-12-15 · **Implementer attempts:** 2
+- **Requirements covered:** UI-002 (chips readable without colour: text label + 1px border + weight 600; contrast 6.98:1), UI-004 (images capped at 480 px)
+
+- **Skills assigned:** `impeccable-bridge`, `marlo-verify` · **Effort:** medium (attempt 1)
+
+#### Attempt 1 — FAIL
+
+- **Files changed:** `superadmin.css` (+196/−0, one block headed `@akili-spec changes/specificity-previews`); `marloParameters.ftl` line 11 (`superadmin.css?20260827` → `?20261215`).
+- **Implementer verification:** cache-bust `ok … marloParameters.ftl:11 - ?20261215`; 28 selectors, all `.crpParameters`-prefixed; chip contrast 6.98:1 / 7.43:1.
+- **Evidence re-run (Leader, live 8081 with a temporary fixture since removed):** cache-bust line identical; no added selector line without `.crpParameters`; in-browser 26 `spec-` rules all scoped. `MarloParametersTemplateParseTest` 4/4 green. Specificities at 1366 and 1024 CSS px (dpr 1): document overflow 0, preview inside its cell (628 ≤ 650; 436 ≤ 458), images ≤ 480 (a 1400-px image rendered 298), group bodies and filter bar no overflow, chips inside their cells, `crps[` names 1744. Global Units: old vs new CSS swapped in the same DOM, computed-style fingerprint over 33,497 elements equal at both widths; Settings + Roles panes equal. Sensitivity probe (`.blockTitle{padding-top:1px}`) changed the fingerprint. **Falsifier finding:** the task's falsifier is inert on Global Units — every spec selector, unscoped, matches 0 elements there. **VERIFIED.**
+- **Reviewer verdict (verbatim issue):** `STATUS: FAIL` — 1. Discovered Issue: every color and radius literal in the 196 added lines duplicates a `--marlo-*` token defined in `marlo-redesign.css` (`#015c7d` = `--marlo-brand-dark` :20, `#f2f9fc` = `--marlo-brand-tint` :22, `#1f2a37` = `--marlo-ink` :27, `#4b5563` = `--marlo-text` :28, `#fafbfc` = `--marlo-surface-alt` :35, `#e5e9ef` = `--marlo-border` :42, `999px` = `--marlo-radius-pill`, `4px` = `--marlo-radius-xs`); the tokens load on every page via `header.ftl:51`. Violated Rule: `docs/ux-ui/design.md` §7 line 421 ("Module specs MUST consume the tokens below and not introduce parallel palettes (§7.5)") and line 685 (DD-10 "no new copies"). Remediation: replace each literal with its `var(--marlo-*)` token; keep `#fff`/`3px` only where no token exists; re-run the width checks, the Global Units fingerprint and quote the cache-bust line.
+- **ADVISORY:** hover and open preview toggle share one style; `width:100%` upscales 300-px captures to 416 at 1024 (T06 should capture ≥ 480 px or prefer `max-width:100%`); budget likely to trip at T06 (prod 863 vs ~900); AC-003 amendment keeps FN-005's meaning; inert falsifier = test-design gap, kaizen candidate, not a user stop; the floating Save button covering a radio and stacked radios at 1024 predate T05.
+- **spawns:** Implementer 11 calls, 110,016 tokens, ended complete; Reviewer 19 calls, 72,707 tokens, ended fail
+
+#### Attempt 2 — PASS
+
+- **Effort:** high (bumped after the FAIL).
+- **Files changed:** `superadmin.css` (block edited in place; +199/−0 vs HEAD); `marloParameters.ftl` unchanged in this attempt (`?20261215`, same day).
+- **Implementer:** literal → token: `#015c7d`→`--marlo-brand-dark`, `#f2f9fc`→`--marlo-brand-tint`, `#1f2a37`→`--marlo-ink`, `#4b5563`→`--marlo-text`, `#fafbfc`→`--marlo-surface-alt`, `#e5e9ef`→`--marlo-border`, `999px`→`--marlo-radius-pill`, `4px` radius ×3→`--marlo-radius-xs`, `#fff` ×2→`--marlo-surface`. No hex left; remaining literals are px lengths with no token in §7 (spacing, font sizes, 1px borders, 2px focus outline, 3px image radius, the 480px cap). `[advisory-grade]` hover split: `.spec-preview-toggle:hover` now uses `--marlo-brand-tint-hover`; only `[aria-expanded="true"]` gets the dark fill.
+- **Evidence re-run (Leader, live 8081, non-author):** cache-bust `ok     marlo-web/src/main/webapp/WEB-INF/global/views/superadmin/marloParameters.ftl:11 - ?20261215`. Specificities block (2441 elements): attempt-1 vs attempt-2 CSS swapped in the same DOM, fingerprint over 24 computed properties equal at 1024 (355245783) and 1366 (−2140061274); pre-T05 CSS differs (1370066760), so the check sees these rules. Chip resolves to rgb(1,92,125) / rgb(242,249,252) / 999px under both (tokens load on this page). Document and filter-bar overflow 0. Global Units (33,497 elements) pre-T05 vs attempt 2 equal at 1366 (1180266630) and 1024 (1317416376). Preview panel not rendered in this run (no images without the fixture); covered by the text delta (literal→var + hover split) and attempt 1's live measurements. **VERIFIED.**
+- **Reviewer verdict:** `STATUS: PASS` (opus, checklist) — every exact-match literal now a token (checked against `marlo-redesign.css` `:root` 13–112); §7 line 421 met; delta is token swaps + hover split only; same-specificity hover/expanded order keeps an open toggle dark; scoping intact; Global Units unchanged.
+- **ADVISORY:** image radius 3px vs `--marlo-radius-xs` 4px — optional.
+- **Decisions made:** the task falsifier ("drop the scope → Global Units changes") is inert on that screen: all 26 spec selectors, unscoped, match 0 elements there. Isolation is shown instead by the all-scoped check (grep + in-browser), equal fingerprints at both widths, and a sensitivity probe that does move the fingerprint. Kaizen candidate: a scope falsifier needs a selector that exists on the comparison screen. Not a user stop (Reviewer concurs).
+- **Screenshots (attempt 1 CSS, renders identically):** `probes/t05-1366-filters-fixture.png`, `probes/t05-1366-preview-fixture.png`, `probes/t05-1024-filters-fixture.png` — 1366 and 1024 CSS px, dpr 1, no zoom, temporary fixture (removed; instance redeployed with the real JSON, no images).
+- **Pre-existing (not T05):** the floating Save button can cover the "No" radio of a row; the Yes/No radios stack at 1024.
+- **runtime events:** none
+- **spawns:** Implementer 7 calls, 98,280 tokens, ended complete; Reviewer 6 calls, 49,121 tokens, ended complete
+- **Running totals vs budget (revised §17):** tasks 5/7 · LOC prod 866 (~900) · test 366 (~450) · docs 0 (~60) · review rounds 7/11. Within budget, but T06 (metadata for every key + i18n "Appears in" + images) will very likely push production past ~900.
+- **Final verification:** green.
