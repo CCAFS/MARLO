@@ -77,7 +77,30 @@ whitespace, `(` or end of text. So `custom_parameters`, `tip_parameters` and `pa
 | `UPDATE` | yes | `SET` list assigns `category` or `key` → **Unreadable**; otherwise ignored |
 | `DELETE FROM` | yes | Ignored |
 | Any of the above | no | Ignored |
-| Anything else (`CREATE`, `ALTER`, `DROP`, `SELECT`, `SET`, `DELIMITER` …) | any | Ignored: none of them can create a `parameters` row |
+| Anything else (`CREATE`, `ALTER`, `DROP`, `SELECT`, `SET`, `DELIMITER`, `PREPARE`, `IF` …) | — | **Unreadable** when the statement holds a hidden write (below); otherwise ignored |
+
+**Hidden writes (amended 2026-12-15, T01 gate, Kenji: option (a)).** A head-only classification misses a write that
+does not start the statement. Dynamic SQL (`SET @s = 'INSERT INTO parameters …'; PREPARE stmt FROM @s; EXECUTE stmt`)
+and stored-procedure bodies (`CREATE PROCEDURE … BEGIN INSERT INTO parameters …`, `IF … THEN UPDATE parameters …`)
+can both create a specificity. So:
+- any **string literal**, in any statement, whose text contains `INSERT [IGNORE] INTO`, `REPLACE INTO` or
+  `UPDATE` followed by the table `parameters` (exact name, optional backticks or schema prefix) → **Unreadable**;
+- any statement whose head is **not** a write on `parameters`, but whose tokens contain that same sequence
+  outside its head → **Unreadable**.
+
+The rule is narrow on purpose: the common `PREPARE` idiom for idempotent `ALTER TABLE` holds no such sequence and
+stays ignored (DD-3). As of `5a9a14f422` no migration matches it: the 8 that use `PREPARE … FROM @` never write
+`parameters`, and the `DELIMITER` procedures only read it.
+
+**Accepted limits.** MySQL executable comments (`/*! … */`) are dropped as comments, and the lexer assumes the default
+`sql_mode` (no `ANSI_QUOTES`, backslash escapes on). Neither appears in a migration that writes `parameters`.
+Two more limits were found in T02 (2026-12-15), and no migration uses either shape:
+- dynamic SQL whose write is split across `CONCAT` pieces is not detected, because each string literal is checked
+  on its own;
+- a multi-table `UPDATE custom_parameters cp, parameters p SET p.category = 2` is not detected.
+
+In the other direction, a description literal whose prose reads like a write (`'Update parameters for X'`) fails
+closed. Reword it or exempt the file.
 
 ### 7.2 Insert parsing (FN-001, FN-002, FN-007)
 
@@ -113,7 +136,17 @@ Inputs: the migration folder, the baseline file name, the exemption map (file �
 
 Message forms (FN-006):
 - `<file>: specificity '<key>' has no entry in specificity-metadata.json — add it with an existing area and its effects.`
-- `<file>: cannot read a statement on parameters (<reason>) — rewrite it as INSERT … (cols) VALUES/SELECT with literal key and category, or add an exemption with a reason.`
+- `<file>: cannot read a statement on parameters (<reason>) — rewrite it as INSERT ... (cols) VALUES/SELECT with literal key and category, or add an exemption with a reason.`
+
+The code writes `INSERT ... (cols)` with three ASCII dots, which is the shipped text (T02, 2026-12-15).
+
+Structural failures (T02, 2026-12-15; the last one turns P-1 and P-8 into a check, so a misnamed file cannot be
+skipped silently):
+- `<baseline>: the baseline is not a file in <folder> — name an existing migration.`
+- `<file>: the exemption has no reason — state why this migration may skip the gate.`
+- `<file>: the exemption names no such migration in the folder.`
+- `<file>: the exemption names a file that is not gated (at or before the baseline).`
+- `<file>: not a Flyway version file name (V<n>_<n>...__<description>.sql), so the gate cannot place it against the baseline.`
 
 ### 7.4 Gate test wiring (NF-001, NF-002)
 
@@ -173,7 +206,7 @@ event, response shape or stored field changes (new test-tree classes only).
 | P-6 | 2026 specificity inserts use `INSERT … SELECT gut.id, '<key>', …, 2 FROM global_unit_types gut WHERE … NOT EXISTS (…)`, `INSERT … SELECT '1', '<key>', …, '2' WHERE NOT EXISTS (…)`, and `SELECT t.type_id, '<key>', … FROM (SELECT '1' AS type_id UNION ALL …) AS t`; category appears both as `2` and `'2'` | data-env | `V2_6_0_20261009_1025__AddEmailOtpLogin.sql`, `…20261016_1525__AddPasswordLoginSwitch.sql`, `…20261120_1306__AddPartnerRequestsToClarisaSpecificity.sql`, `…20261120_2222__AddLocalPdfReportEngineSpecificity.sql`, `…20261130_1534__CreateOicrAlignmentSpecificities.sql` (read with `grep -iE -A6 "into \`?parameters\`?"`) | `1ac97f539d` | DD-6 fixtures and §7.2 rules change (High) | — |
 | P-7 | No CI pipeline runs the test suite | other | `.github/workflows/marlo-staging-ci.yml:9,55`, `marlo-dev-cicd.yml:16,83` (`-Dmaven.test.skip=true`) | `1ac97f539d` | Nothing in the design; R1 accepted 2026-12-15 | — |
 | P-8 | Every migration filename is a purely numeric, underscore-separated Flyway version, so a numeric segment compare orders them as Flyway does | data-env | Same `grep -cvE` as P-1 → 0 non-matching of 1628 | `1ac97f539d` | DD-4 compare rule changes (Low) | — |
-| P-9 | No migration with `DELIMITER` (stored procedures) writes `parameters` | data-env | `grep -ilE "^DELIMITER" …/* \| xargs grep -ilE "into \`?parameters\`?\|update \`?parameters\`?"` → 0 | `1ac97f539d` | A procedure body would need handling (Low; fail-closed covers literal statements inside it) | — |
+| P-9 | No migration with `DELIMITER` (stored procedures) writes `parameters` | data-env | `grep -ilE "^DELIMITER" …/* \| xargs grep -ilE "into \`?parameters\`?\|update \`?parameters\`?"` → 0 | `1ac97f539d` | A procedure body would need handling (Low; the hidden-write rule in §7.1 makes it Unreadable, amended 2026-12-15) | — |
 
 ## 12. Budget (Step 2.4)
 
@@ -185,6 +218,10 @@ event, response shape or stored field changes (new test-tree classes only).
 
 The proposal guessed Lite (one task). The design resolves to three tasks and ~700 LOC, so the depth is raised to
 **Standard**. This is the tripwire `/akili-execute` compares against.
+
+**Re-baselined 2026-12-15 at the T01 gate (Kenji approved).** T01 closed at 650 LOC (scanner 407, tests 243)
+against ~480 estimated, and the hidden-write amendment adds work to T02. New tripwire: **~1,050 LOC** (T01 650,
+T02 ~350, T03 ~30) and **7 review rounds** (T01 used 2).
 
 ## 13. Pending Items For `staging` (DOC-002)
 

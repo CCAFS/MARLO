@@ -119,3 +119,101 @@
   for the spec; review rounds 2 of 5. Not exceeded yet, but T02 (~180 estimated) will take the spec over ~700 LOC.
   Flagged at the T01 gate.
 - **Final verification:** PASS — 29/29 green, Checkstyle delta 0, hygiene ok, clean compile.
+
+### T01 gate decisions (2026-12-15, Kenji)
+
+- **Hidden writes — option (a) approved.** Execute-time spec amendment, recorded as it was made:
+  - `requirements.md` FN-002: new bullet for writes hidden in string literals or non-head statements.
+  - `design.md` §7.1: the "Anything else" row now yields Unreadable on a hidden write; new "Hidden writes" rule and
+    "Accepted limits" (`/*! */`, `sql_mode`); P-9 "If false" column updated.
+  - `tasks.md` T02: cases (r)–(u), falsifiers (6)–(7), seven reds, FN-002 in Requirements and Coverage.
+  - Correction closure: forward grep for `none of them can create`, `fail-closed covers`, `five reds`,
+    `five falsifier`, `three new test files` → 0 hits after the edit; backward: only this spec cites §7.1. Every
+    removed line in the `git diff` of the three documents is an intended replacement.
+- **Budget re-baselined (approved):** ~1,050 LOC and 7 review rounds (design §12).
+- **Commit approved:** T01 committed as `5a9a14f422`.
+
+### CHG-SPECGATE-001-T02 — Gate check and gate test
+
+- **Final status:** PASS (attempt 1)
+- **Date:** 2026-12-15
+- **Attempts:** 1
+- **Requirements covered:** FN-001, FN-002 (hidden writes, amended), FN-004, FN-005, FN-006, NF-001, NF-002, NF-003;
+  AC-001…AC-007, AC-009
+- **Skills assigned:** `marlo-verify`, `tdd` (task list default). **Effort:** `high`.
+
+#### Attempt 1
+
+- **Files changed** (all under `marlo-web/src/test/java/org/cgiar/ccafs/marlo/utils/specificity/`):
+  - `SpecificityMigrationScanner.java` 407 → 568: `gate(Path, String, Map, Set)`, `gatedFiles`, the numeric
+    Flyway version compare, the hidden-write rule, and a class Javadoc listing the fail-closed rules.
+  - `SpecificityMigrationScannerTest.java` 243 → 274: cases (r)–(u). `assertMigration` now fails with a clear
+    message when a real file is missing.
+  - `SpecificityMetadataGateTest.java` new, 225 lines: the real run, a permanent falsifier-(5) test, cases (A)–(I),
+    a non-version-name case, and the staging fixtures.
+- **Implementer verification:**
+  - Clean compile: 2434 / 1079 / 175 files, BUILD SUCCESS.
+  - Checkstyle 8.18: HEAD 0, tree 0, delta 0 on 3 files. Hygiene: ok.
+  - Targeted: ScannerTest 33/0/0, GateTest 13/0/0.
+  - Full suite `mvn -q -o -pl marlo-web -am test` → `Tests run: 1769, Failures: 0, Errors: 0, Skipped: 6`.
+  - Baseline note: 1,722 (2026-12-15, before T01) + 29 (T01) + 17 (T02) = 1,768. The Implementer could not account
+    for the one-test difference. No failure, so there is no regression either way.
+  - A scratch run of the scanner over every migration (deleted afterwards) produced no hidden-write finding.
+- **Falsifier reds:**
+  1. String version compare → `caseGOnlyMigrationsAfterTheBaselineAreReadAndVersionsCompareNumerically`
+     `java.lang.AssertionError: expected:<[V2_10_0_20260101_0000__After.sql]> but was:<[]>`
+  2. Skip baseline-exists → `caseFABaselineThatMatchesNoFileFails` `java.lang.AssertionError: [] expected:<1> but was:<0>`
+  3. Skip exemption validation → `caseIABadExemptionFailsOnceEach` `java.lang.AssertionError: [] expected:<3> but was:<0>`
+  4. Real run on an empty folder (`Paths.get("target")`) → `realRunPassesOnTheRealFolderAndTheRealMetadata`
+     `java.lang.AssertionError: the baseline is not in …/marlo-web/target`; `realRunCanFailWhenAKeyIsMissingFromTheMetadata`
+     `java.lang.AssertionError: the gate read no real file to fail on`
+  5. Baseline → `V2_6_0_20261120_2222__…` with `oicr_alliance_alignment_active` dropped → `realRunPassesOnTheRealFolderAndTheRealMetadata`
+     `java.lang.AssertionError: expected:<[]> but was:<[V2_6_0_20261130_1534__CreateOicrAlignmentSpecificities.sql: specificity 'oicr_alliance_alignment_active' has no entry in specificity-metadata.json — add it with an existing area and its effects.]>`
+  6. Skip the string-literal hidden-write check → `caseRDynamicSqlInAStringIsUnreadable` `java.lang.AssertionError: [] expected:<1> but was:<0>`
+  7. Skip the non-head hidden-write check → `caseTWriteInsideAnIfBlockIsUnreadable` and
+     `caseSProcedureBodyAfterDelimiterIsUnreadable` `java.lang.AssertionError: [] expected:<1> but was:<0>`
+- **Disqualifier checks:**
+  - Under the falsifier-(5) setup the gate read 2 files:
+    `V2_6_0_20261127_1044__HideInnovationCrossCuttingAlignmentForAiccraIII.sql` and `…20261130_1534__CreateOicrAlignmentSpecificities.sql`.
+  - Metadata keys non-empty: asserted.
+  - Surefire lists `SpecificityMetadataGateTest`.
+- **Evidence re-run (Leader inline, non-author):** VERIFIED.
+  - Full suite: `Tests run: 1769, Failures: 0, Errors: 0, Skipped: 6`, mvn exit 0.
+  - Surefire: ScannerTest `tests="33" failures="0" errors="0"`, GateTest `tests="13" failures="0" errors="0"`.
+  - `git status` shows no change under `marlo-web/src/main`.
+- **Reviewer verdict:** PASS. "The diff matches the spec in every point you asked me to scrutinise." It also
+  checked the execute-time spec edits (FN-002 hidden-write bullet, design §7.1 "Hidden writes", tasks T02 (r)–(u))
+  as named conformance checks.
+- **Advisory (final verdict):**
+  - READABILITY: §7.3 used `…`; the code writes ASCII `...` → design §7.3 aligned (below).
+  - RISK: the non-version-name failure is a message form §7.3 did not list → added to §7.3 (below).
+  - RELIABILITY: a description literal such as `'Update parameters for X'` fails closed → recorded in design §7.1
+    "Accepted limits"; T03 may mention it in agent-context.
+  - RELIABILITY: a multi-table `UPDATE custom_parameters cp, parameters p SET p.category = 2` is not detected →
+    recorded in design §7.1 "Accepted limits".
+- **runtime events:** none
+- **spawns:** implementer not reported by host (153,785 tokens, 37 tool uses), ended complete; reviewer not reported
+  by host (69,349 tokens, 9 tool uses), ended complete (PASS)
+- **Decisions made:**
+  - The Implementer added one check beyond the task text: a `.sql` file whose name is not a Flyway version fails the
+    gate. The Reviewer accepted it, because it turns P-1 and P-8 into a check and follows DD-2 (fail closed). It does
+    not fire on the current tree.
+  - Falsifier (5) is kept as a permanent test that drops the key in memory. The real JSON is untouched.
+  - **Execute-time spec edit, design §7.3 and §7.1 (2026-12-15).** This aligns the design with the shipped text; no
+    approved requirement changes meaning:
+    - §7.3: ASCII `INSERT ... (cols)`, plus the five structural messages (baseline, three exemption forms,
+      non-version file name);
+    - §7.1 "Accepted limits": `CONCAT`-split dynamic SQL, the multi-table `UPDATE`, and the fail-closed
+      description prose.
+    - Correction closure: `grep -n "INSERT … (cols)"` over the spec folder → 0 hits outside this log.
+- **Issues encountered:** the one-test difference against the computed baseline (above).
+- **Budget (running):** tasks 2 of 3; LOC 1,067 (scanner 568, scanner tests 274, gate test 225) against the
+  re-baselined ~1,050 for the whole spec (T01 650 + T02 ~350 + T03 ~30). **Tripwire exceeded by 17 LOC before T03.**
+  Cause: T02 came in at 417 LOC against ~350, from the extra non-version check, the permanent falsifier-(5) test and
+  the Javadoc. Review rounds: 3 of 7. Escalated to the user at the T02 gate.
+- **Final verification:** PASS. Full suite green, Checkstyle delta 0, clean compile, hygiene ok.
+
+### T02 gate decisions (2026-12-15, Kenji)
+
+- Budget tripwire (1,067 LOC against ~1,050): continuation approved at ~1,100 LOC total.
+- T02 commit approved. T03 approved to start.

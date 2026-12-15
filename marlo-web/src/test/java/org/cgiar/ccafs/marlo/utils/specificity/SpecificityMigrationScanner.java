@@ -15,19 +15,37 @@
 
 package org.cgiar.ccafs.marlo.utils.specificity;
 
+import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * CHG-SPECGATE-001-T01 (FN-002, FN-003, FN-007): turns the SQL text of a migration into the findings the metadata
- * gate acts on. It fails closed: a statement on {@code parameters} that could create a specificity and cannot be
- * resolved to literal keys and categories is reported as {@link Finding#unreadable}, never skipped (design.md 7.1,
- * 7.2). Comments are skipped and statements are split on {@code ;} outside string literals, because the lexer reads
- * quoted text as one token.
+ * CHG-SPECGATE-001-T01 and T02 (FN-001 to FN-007): turns the SQL text of a migration into the findings the metadata
+ * gate acts on ({@link #scan}), and checks a folder of migrations against the metadata keys ({@link #gate}).
+ * <p>
+ * It fails closed: a statement on {@code parameters} that could create a specificity and cannot be resolved to literal
+ * keys and categories is {@link Finding#unreadable}, never skipped (design.md 7.1, 7.2). That covers:
+ * <ul>
+ * <li>an insert whose columns, key or category are not literal, or in a form it does not recognise
+ * ({@code INSERT ... SET}, {@code ON DUPLICATE KEY UPDATE});</li>
+ * <li>an {@code UPDATE} that sets {@code category} or {@code key};</li>
+ * <li>a hidden write: an {@code INSERT}, {@code REPLACE} or {@code UPDATE} on {@code parameters} inside a string
+ * literal (dynamic SQL) or outside the head of its statement (a procedure body, an {@code IF} block).</li>
+ * </ul>
+ * Comments are skipped and statements are split on {@code ;} outside string literals, because the lexer reads quoted
+ * text as one token.
  */
 final class SpecificityMigrationScanner {
 
@@ -398,8 +416,151 @@ final class SpecificityMigrationScanner {
       } else if (!statement.isEmpty() && isWord(statement.get(0), "UPDATE")) {
         scanUpdate(statement, findings);
       }
+      scanHiddenWrites(statement, findings);
     }
     return findings;
+  }
+
+  /**
+   * The index just past a write head ({@code INSERT [IGNORE] [INTO]}, {@code REPLACE [INTO]} or {@code UPDATE}, with
+   * its modifiers) and an optional schema prefix when the {@code parameters} table follows at {@code at}, else -1.
+   */
+  private static int writeOnParameters(List<Token> statement, int at) {
+    if (!isWord(statement.get(at), "INSERT", "REPLACE", "UPDATE")) {
+      return -1;
+    }
+    int i = at + 1;
+    while (i < statement.size()
+      && isWord(statement.get(i), "LOW_PRIORITY", "DELAYED", "HIGH_PRIORITY", "IGNORE", "INTO")) {
+      i++;
+    }
+    while (i + 2 < statement.size() && isSymbol(statement.get(i + 1), '.')) {
+      i += 2;
+    }
+    return i < statement.size() && isName(statement.get(i), "parameters") ? i : -1;
+  }
+
+  private static boolean holdsWriteOnParameters(List<Token> statement, int from) {
+    for (int i = from; i < statement.size(); i++) {
+      if (writeOnParameters(statement, i) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Hidden writes (design 7.1): dynamic SQL in a string literal, and a write on {@code parameters} that does not head
+   * its statement (a procedure body after {@code DELIMITER}, an {@code IF ... THEN} block).
+   */
+  private static void scanHiddenWrites(List<Token> statement, List<Finding> out) {
+    if (!statement.isEmpty() && writeOnParameters(statement, 0) < 0 && holdsWriteOnParameters(statement, 1)) {
+      out.add(Finding.unreadable("a write on parameters sits outside its head (procedure body or IF block)"));
+    }
+    for (Token token : statement) {
+      if (token.type == 'S') {
+        for (List<Token> inner : lex(token.text)) {
+          if (holdsWriteOnParameters(inner, 0)) {
+            out.add(Finding.unreadable("a string literal holds a write on parameters (dynamic SQL)"));
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  private static final Pattern VERSION = Pattern.compile("^V(\\d+(?:_\\d+)*)__.+\\.sql$");
+
+  /** Flyway's order: the version split at {@code _}, each segment compared as a number, a missing one as 0. */
+  private static int compareVersions(String left, String right) {
+    String[] a = VERSION.matcher(left).replaceFirst("$1").split("_");
+    String[] b = VERSION.matcher(right).replaceFirst("$1").split("_");
+    for (int i = 0; i < Math.max(a.length, b.length); i++) {
+      int order = (i < a.length ? new BigInteger(a[i]) : BigInteger.ZERO)
+        .compareTo(i < b.length ? new BigInteger(b[i]) : BigInteger.ZERO);
+      if (order != 0) {
+        return order;
+      }
+    }
+    return 0;
+  }
+
+  private static List<String> sqlNames(Path folder) throws IOException {
+    List<String> names = new ArrayList<>();
+    try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.sql")) {
+      for (Path file : files) {
+        names.add(file.getFileName().toString());
+      }
+    }
+    return names;
+  }
+
+  /** The {@code .sql} files in the folder that carry a Flyway version, in Flyway order. */
+  private static List<String> sqlFiles(Path folder) throws IOException {
+    List<String> names = sqlNames(folder);
+    names.removeIf(name -> !VERSION.matcher(name).matches());
+    names.sort(SpecificityMigrationScanner::compareVersions);
+    return names;
+  }
+
+  /** The migrations the gate reads: strictly after the baseline version, in Flyway order. */
+  static List<String> gatedFiles(Path folder, String baseline) throws IOException {
+    List<String> gated = new ArrayList<>();
+    for (String name : sqlFiles(folder)) {
+      if (compareVersions(name, baseline) > 0) {
+        gated.add(name);
+      }
+    }
+    return gated;
+  }
+
+  /**
+   * The gate check (design 7.3): the failure messages, empty when every category 2 key of every gated migration has
+   * an entry in {@code keys} and no gated statement is unreadable.
+   */
+  static List<String> gate(Path folder, String baseline, Map<String, String> exemptions, Set<String> keys)
+    throws IOException {
+    List<String> failures = new ArrayList<>();
+    List<String> all = sqlFiles(folder);
+    for (String name : sqlNames(folder)) {
+      if (!all.contains(name)) {
+        failures.add(name + ": not a Flyway version file name (V<n>_<n>...__<description>.sql),"
+          + " so the gate cannot place it against the baseline.");
+      }
+    }
+    if (!all.contains(baseline)) {
+      failures.add(baseline + ": the baseline is not a file in " + folder + " — name an existing migration.");
+      return failures;
+    }
+    List<String> gated = gatedFiles(folder, baseline);
+    for (Map.Entry<String, String> exemption : exemptions.entrySet()) {
+      String name = exemption.getKey();
+      if (exemption.getValue() == null || exemption.getValue().trim().isEmpty()) {
+        failures.add(name + ": the exemption has no reason — state why this migration may skip the gate.");
+      } else if (!all.contains(name)) {
+        failures.add(name + ": the exemption names no such migration in the folder.");
+      } else if (!gated.contains(name)) {
+        failures.add(name + ": the exemption names a file that is not gated (at or before the baseline).");
+      }
+    }
+    for (String name : gated) {
+      if (exemptions.containsKey(name)) {
+        continue;
+      }
+      Set<String> reported = new LinkedHashSet<>();
+      for (Finding finding : scan(new String(Files.readAllBytes(folder.resolve(name)), StandardCharsets.UTF_8))) {
+        if (finding.isUnreadable()) {
+          reported.add(name + ": cannot read a statement on parameters (" + finding.getReason()
+            + ") — rewrite it as INSERT ... (cols) VALUES/SELECT with literal key and category,"
+            + " or add an exemption with a reason.");
+        } else if (!keys.contains(finding.getKey())) {
+          reported.add(name + ": specificity '" + finding.getKey() + "' has no entry in specificity-metadata.json"
+            + " — add it with an existing area and its effects.");
+        }
+      }
+      failures.addAll(reported);
+    }
+    return failures;
   }
 
   private SpecificityMigrationScanner() {

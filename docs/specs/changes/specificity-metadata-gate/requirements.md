@@ -56,7 +56,11 @@ of the 87 keys and reports 13 false positives (`probes/history-parse-probe.py`, 
   This covers:
   - an insert whose key or category is not a literal;
   - an insert in a shape the gate does not recognise;
-  - an `UPDATE` that sets `category` or `key`.
+  - an `UPDATE` that sets `category` or `key`;
+  - a write to `parameters` hidden from the statement head: an `INSERT`, `REPLACE` or `UPDATE` on `parameters`
+    inside a string literal (dynamic SQL run with `PREPARE` / `EXECUTE`), or anywhere in a statement that does not
+    itself start as a write on `parameters` (a stored-procedure body, an `IF … THEN` block). *(Amended 2026-12-15,
+    T01 gate, Kenji: option (a).)*
 
   The failure MUST name the file and say why.
 - **CHG-SPECGATE-001-FN-003** — Statements that cannot create a specificity MUST NOT fail the test:

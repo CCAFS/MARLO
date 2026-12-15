@@ -20,6 +20,7 @@ import org.cgiar.ccafs.marlo.utils.specificity.SpecificityMigrationScanner.Findi
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,9 +56,9 @@ public class SpecificityMigrationScannerTest {
   }
 
   private static void assertMigration(String name, String... keys) throws IOException {
-    String sql = new String(
-      Files.readAllBytes(Paths.get("src/main/resources/database/migrations", name)), StandardCharsets.UTF_8);
-    assertKeys(sql, keys);
+    Path file = Paths.get("src/main/resources/database/migrations", name);
+    assertTrue("the held-out migration is missing: " + file.toAbsolutePath(), Files.exists(file));
+    assertKeys(new String(Files.readAllBytes(file), StandardCharsets.UTF_8), keys);
   }
 
   @Test
@@ -210,6 +211,36 @@ public class SpecificityMigrationScannerTest {
       + " -- ON DUPLICATE KEY UPDATE\n/* ON DUPLICATE KEY UPDATE */\n"
       + "INSERT INTO custom_parameters (parameter_id, `value`, global_unit_id) VALUES (1, 'true', 1)"
       + " ON DUPLICATE KEY UPDATE `value` = 'true';", "k_text");
+  }
+
+  @Test
+  public void caseRDynamicSqlInAStringIsUnreadable() {
+    assertUnreadable("SET @s = 'INSERT INTO parameters (global_unit_type_id, `key`, category)"
+      + " VALUES (1, ''k_dyn'', 2)';\nPREPARE stmt FROM @s;\nEXECUTE stmt;\n"
+      + "DEALLOCATE PREPARE stmt;", "string literal");
+    assertUnreadable("SET @s = 'REPLACE INTO marlo.parameters (`key`, category) VALUES (''k'', 2)';", "string literal");
+    assertUnreadable("SET @s = 'update `parameters` SET category = 2';", "string literal");
+  }
+
+  @Test
+  public void caseSProcedureBodyAfterDelimiterIsUnreadable() {
+    assertUnreadable("DELIMITER $$\nCREATE PROCEDURE add_flag()\nBEGIN\n"
+      + "  INSERT INTO parameters " + COLS + " VALUES (1, 'k_proc', 'd', 1, 'x', 2);\nEND$$\nDELIMITER ;",
+      "outside its head");
+  }
+
+  @Test
+  public void caseTWriteInsideAnIfBlockIsUnreadable() {
+    assertUnreadable("IF (SELECT COUNT(*) FROM parameters WHERE `key` = 'k') = 0 THEN UPDATE parameters"
+      + " SET category = 2 WHERE id = 7;", "outside its head");
+  }
+
+  @Test
+  public void caseUPrepareForAlterAndReadingMentionsAreNotFlagged() {
+    assertKeys("SET @s = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'parameters') = 0,"
+      + " 'ALTER TABLE parameters ADD COLUMN extra INT', 'SELECT 1');\nPREPARE stmt FROM @s;\nEXECUTE stmt;\n"
+      + "SET @t = 'UPDATE custom_parameters SET `value` = 1; SELECT id FROM parameters; INSERT INTO tip_parameters"
+      + " (`key`) VALUES (1)';");
   }
 
   // Held-out real files (DD-6). Keys read from each file: every insert into parameters is category 2 or '2'.

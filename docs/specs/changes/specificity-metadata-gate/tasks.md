@@ -103,8 +103,8 @@
 
 ### CHG-SPECGATE-001-T02 — Gate check and gate test
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01
-- **Requirements:** FN-001, FN-004, FN-005, FN-006, NF-001, NF-002, NF-003
+- **Status:** [x] · **Size:** M · **Depends on:** T01
+- **Requirements:** FN-001, FN-002 (hidden writes, amended 2026-12-15), FN-004, FN-005, FN-006, NF-001, NF-002, NF-003
 - **Design:** §7.3, §7.4, DD-4, DD-5, DD-7; P-1, P-2, P-3, P-4, P-8
 - **Scope:**
   - Add to `SpecificityMigrationScanner` a pure gate method taking a folder, a baseline file name, an
@@ -131,6 +131,14 @@
     - (H) an exemption with a reason for (C)'s file → no failure (AC-007);
     - (I) an exemption with an empty reason, one naming a missing file, and one naming a file before the baseline
       → one failure each (AC-007).
+  - **Hidden writes (design §7.1, amended 2026-12-15, Kenji: option (a)).** Extend `SpecificityMigrationScanner`
+    and add cases to `SpecificityMigrationScannerTest`:
+    - (r) `SET @s = 'INSERT INTO parameters (…) VALUES (…)'; PREPARE stmt FROM @s; EXECUTE stmt;` → Unreadable;
+    - (s) a `CREATE PROCEDURE … BEGIN INSERT INTO parameters … ; END` body split by `DELIMITER` → Unreadable;
+    - (t) `IF … THEN UPDATE parameters SET category = 2 …` → Unreadable;
+    - (u) the `PREPARE` idiom for `ALTER TABLE … ADD COLUMN`, and a string mentioning `custom_parameters` or
+      `SELECT … FROM parameters` → nothing;
+    - the five held-out real files still yield exactly their T01 keys.
   - The two `origin/staging` migrations (P-4) as fixtures: `DELETE FROM parameters …` and
     `DROP TABLE IF EXISTS tip_parameters` → no failure, so the staging merge cannot turn the gate red.
   - Backend route: `stack other; implement lead existing design support none — project conventions; test-suite lead the spec's scenarios support none — project conventions`
@@ -145,7 +153,9 @@
     `oicr_alliance_alignment_active` and move the baseline back to
     `V2_6_0_20261120_2222__AddLocalPdfReportEngineSpecificity.sql` → the real-folder gate goes red, naming that
     key. This shows the real run can fail.
-- **Red run:** `predicted — greenfield artifact (observed in T02)`. Done requires the five reds quoted verbatim
+  - (6) Skip the string-literal hidden-write check → (r) goes red.
+  - (7) Skip the non-head hidden-write check → (s) and (t) go red.
+- **Red run:** `predicted — greenfield artifact (observed in T02)`. Done requires the seven reds quoted verbatim
   in `execution.md`.
 - **Disqualifier:** the real run is not evidence if any of these holds:
   - it read zero gated files when the falsifier (5) setup was in place;
@@ -160,8 +170,9 @@
   - hygiene ok;
   - the full suite `mvn -q -o -pl marlo-web -am test` green, with no new failure against the 1,722-test baseline
     of 2026-12-15;
-  - five falsifier reds quoted;
-  - the JSON and every migration file left byte-identical (`git status` shows only the three new test files).
+  - seven falsifier reds quoted;
+  - the JSON and every migration file left byte-identical (`git status` shows only test files under
+    `marlo-web/src/test/java/org/cgiar/ccafs/marlo/utils/specificity/`).
 
 ### CHG-SPECGATE-001-T03 — Documentation and pending staging items
 
@@ -216,6 +227,7 @@ T01 ──► T02 ──► T03
 | FN-002 unrecognised insert shape | T01 (n), (o) |
 | FN-002 `UPDATE` setting `category` or `key` | T01 (j), (k); T02 (C) |
 | FN-002 "name the file and say why" | T02 (C), (D) |
+| FN-002 hidden write (string literal, non-head statement; amended 2026-12-15) | T02 (r), (s), (t), (u) |
 | FN-003 `DELETE`; `UPDATE` without category/key; category ≠ 2; other tables; comments | T01 (i), (b), (h), (g); T02 (E), staging fixtures |
 | FN-004 "MUST NOT be read" at or before the baseline | T02 (G) |
 | FN-004 baseline matches no file → fails | T02 (F) |
