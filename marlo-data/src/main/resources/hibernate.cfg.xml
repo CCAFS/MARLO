@@ -432,7 +432,6 @@
   <mapping resource="xmls/DeliverableShfrmPriorityActions.hbm.xml"/>
   <mapping resource="xmls/DeliverableShfrmSubActions.hbm.xml"/>
   <mapping resource="xmls/SoilIndicators.hbm.xml"/>
-  <mapping resource="xmls/TipParameters.hbm.xml"/>
   <mapping resource="xmls/ProjectExpectedStudyTags.hbm.xml"/>
   <mapping resource="xmls/QuantificationTypes.hbm.xml"/>
   <mapping resource="xmls/ProjectExpectedStudyPublications.hbm.xml"/>

@@ -146,7 +146,6 @@ public final class APConstants {
   public static final String FEEDBACK_COMMENT_REACTION = "feedback_comment_reaction";
   public static final String FEEDBACK_RESPONSE = "feedback_response";
   public static final String FEEDBACK_NEW_COMMENT_FIELD_ACTIVE = "feedback_new_comment_field_active";
-  public static final String TIP_NOTIFICATION_EMAIL_ACTIVE = "tip_notification_email_active";
   public static final String INNOVATION_SECTION_ACTIVE = "innovation_section_active";
   public static final String INNOVATION_LINK_TO_OTHER_REPORTED_IN_PRMS_ACTIVE =
     "innovation_link_to_other_reported_in_prms_active";
@@ -177,8 +176,6 @@ public final class APConstants {
   // A2-2743: the Alliance Alignment and Cross-cutting alignment (One CGIAR Alignment) tabs of the OICR form
   public static final String OICR_ALLIANCE_ALIGNMENT_ACTIVE = "oicr_alliance_alignment_active";
   public static final String OICR_CROSS_CUTTING_ALIGNMENT_ACTIVE = "oicr_cross_cutting_alignment_active";
-  public static final String TIP_SECTION_ACTIVE = "tip_section_active";
-  public static final String TIP_SECURITY_ACTIVE = "tip_security_active";
   public static final String NOTIFY_DELIVERABLE_STATUS_CHANGE = "notify_deliverable_status_change";
   public static final String GENERATE_PENTAHO_OICRS_REPORT_ACTIVE = "generate_pentaho_OICRs_report_active";
   public static final String GENERATE_PENTAHO_INNOVATIONS_REPORT_ACTIVE = "generate_pentaho_innovations_report_active";

@@ -1390,23 +1390,6 @@
 		</result>
 		</action>
     
-		<action name="tipGenerateUrlAction"
-		class="org.cgiar.ccafs.marlo.action.json.tip.TipDinamicUrlGenerationAction">
-		<result type="json">
-			<param name="noCache">true</param>
-			<param name="excludeNullProperties">true</param>
-		</result>
-		</action>
-    
-    		
-		<action name="tipTokenService"		
-			class="org.cgiar.ccafs.marlo.action.json.superadmin.TipGetTokenServiceAction">
-			<result type="json">
-				<param name="noCache">true</param>
-				<param name="excludeNullProperties">true</param>
-			</result>
-		</action>
-
 	</package>
 
 	<package name="json-planning" namespace="/impactPathway"

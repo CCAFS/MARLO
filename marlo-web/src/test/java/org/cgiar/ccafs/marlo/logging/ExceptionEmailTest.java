@@ -37,7 +37,7 @@ public class ExceptionEmailTest {
   public void credentialsAreMaskedAndOtherParametersKept() {
     Map<String, String[]> parameters = new HashMap<>();
     parameters.put("login.password", new String[] {"s3cret"});
-    parameters.put("tipParameter.tokenValue", new String[] {"abc"});
+    parameters.put("apiParameter.tokenValue", new String[] {"abc"});
     parameters.put("code", new String[] {"123456"});
     parameters.put("outcomesForm[0].milestones[0].code", new String[] {"1.0"});
     parameters.put("phaseID", new String[] {"444", "444"});
