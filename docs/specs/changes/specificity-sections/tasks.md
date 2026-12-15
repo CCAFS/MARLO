@@ -196,7 +196,7 @@
 
 ### CHG-SPECSECT-001-T05 — Sections action, validator, mapping, menu
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T04
+- **Status:** [x] · **Size:** M · **Depends on:** T04
 - **Requirements:** FN-004, FN-005, FN-006 (AND: no delete, no code edit), DA-006 (BUT: duplicate code, duplicate
   name any case, empty name, bad code), SEC-001
 - **Design:** §6, §7.3, DD-6; P-11, P-12

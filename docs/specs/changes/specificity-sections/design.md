@@ -367,6 +367,10 @@ Blast-radius triggers fired:
 
 Depth **Full** matches. Tally actuals per KZ-…password-login-switch-2.
 
+**Budget amendment 2026-12-15 (owner-approved at the T05 gate):** the LOC tripwire is raised from ≈ 2,750 to
+≈ 4,000. Cause: after T05 the spec had used ≈ 2,365 lines with 8 tasks left; SQL (327 vs 200) and the data layer
+(813 vs 450) ran ≈ 75 % over their estimates. Tasks and review rounds are unchanged.
+
 ## 13. Pending Items For `staging`
 
 - TRD MO-1 (`trd.md:950`): a specificity's change sites gain "its migration assigns `section_id` by code".

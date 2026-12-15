@@ -173,3 +173,54 @@
   (SQL 327 vs 200 est.; data layer 813 vs 450 est.; tests 593 vs 850 est.); review rounds 7 of 18–24.
   **Tripwire watch:** total not exceeded, but SQL + data layer run ≈ 75 % over their estimate; at this rate the
   spec lands ≈ 3,500–4,000 LOC. Reported to the owner at the T04 gate.
+
+### CHG-SPECSECT-001-T05 — Sections action, validator, mapping, menu — PASS (2026-12-15)
+
+- **Attempts:** 2. Effort medium → high (attempt 2). Skills: `marlo-verify`, `error-handling-patterns`, `tdd`.
+  Review mode: parallel lens reviewers (security surface) — reliability + security/risk.
+- **Files:** new `SpecificitySectionsAction` (superadmin), `SpecificitySectionValidator`, tests
+  `SpecificitySectionValidatorTest` (17), `SpecificitySectionsActionTest` (4); `struts-superadmin.xml` (action
+  `specificitySections` on `superAdminStack`), `menu-superadmin.ftl` (entry after `parameters`, both branches),
+  `global.properties` (`menu.superadmin.specificitySections` + `specificitySections.error.*`, no apostrophes or braces).
+  The FTL is T06's; the menu link is dead until T06 lands.
+- **Attempt 1:** reliability reviewer PASS; security reviewer **FAIL** (core of the report, verbatim):
+  > A GET request with save parameters writes straight onto Hibernate-managed entities. On GET, `prepare()` sets
+  > `sections = new ArrayList<ParameterSection>(stored)`. These are the session's managed entities. […] Example:
+  > `GET specificitySections.do?save=true&sections[0].code=other` changes the managed `projects` entity. […] The OSIV
+  > session is shared (`web.xml:49`), so the `@Transactional` commit flushes the changed code to the database. […] It
+  > also writes no history […] A GET that writes data can also be triggered by a link (CSRF) against a logged-in Super
+  > Admin. Violated: FN-005, AC-003, DA-006, `design.md` §7.3, §7.2. Remediation: refuse a save that is not a POST
+  > before anything is written […] and keep the managed list out of bindable fields.
+  Also in attempt 1: a real first red on check order (pattern checked before reserved/duplicate) — fixed by the
+  Implementer before reporting.
+- **Attempt 2 (rework):** `static isWriteAllowed(method)` true only for POST; `validate()` adds
+  `specificitySections.error.post.required` on a non-POST save (INPUT before `execute()`); `save()` returns
+  `NOT_AUTHORIZED` when `!canAccessSuperAdmin() || !isWriteAllowed(...)`; `prepare()` builds detached copies via
+  `static copyForView(List)` (scalars only), GET shows copies, POST leaves `sections` empty; `storedSections` has no
+  accessor; validator rejects the same id posted twice (`ERROR_ID_DUPLICATE`) and an unknown id.
+- **Falsifier reds (attempt 2, mutations reverted):** `copyForView` returning managed entities →
+  `expected:<[projects]> but was:<[other]>` and `expected not same`; `isWriteAllowed` always true →
+  `onlyAPostMayWrite AssertionError`.
+- **Evidence re-run (Leader): VERIFIED** — clean compile 2442 / 1081 / 179; full suite
+  `mvn -o -pl marlo-data,marlo-web -am test`: 1,802 run, 0 failures, 6 skipped, BUILD SUCCESS; Checkstyle delta 0.
+- **Reviewer (attempt 2, security):** PASS — both fixes in place; no remaining path binds request parameters onto a
+  managed `ParameterSection` (POST id → validator + manager `find(id)` copies whitelisted fields only; `storedSections`
+  unreachable; `edit`/`phaseID` pre-existing `BaseAction` setters; `NOT_AUTHORIZED` matches
+  `CustomLocationsAdminAction:83`, `BoardAction:97`, `CrpParametersAction:240`).
+- **ADVISORY (recorded):** RELIABILITY — the unit tests cover the helpers, not a GET-with-save refused end to end;
+  **T12 must probe it live** (stored code/name/sortOrder unchanged, no history row, INPUT + `post.required`).
+  READABILITY — `prepare()` uses `isHttpPost()` while `save()`/`validate()` use `isWriteAllowed(...)`; a comment on
+  why `ERROR_ID_DUPLICATE` replaces a name error would help.
+- **Forward pointers to T12:** GET `?save=true&sections[0].code=x` (also name, sortOrder) changes nothing; same id
+  posted twice → field error, nothing written; normal POST rename → exactly one `SECTION_RENAMED`. **To T06/T12:**
+  T04 A1 — the screen must post the whole catalog (an omitted stored id can duplicate `sort_order`).
+- **Requirements covered:** FN-004, FN-005, FN-006, DA-006, AC-003 (server side), SEC (super-admin + POST-only).
+- **spawns:** implementer#1 not reported by host, ended complete; reliability reviewer#1 ended complete (PASS);
+  security reviewer#1 ended fail; implementer#2 not reported by host, ended complete; security reviewer#2 8 calls,
+  64,685 tokens, ended complete.
+- **Running budget (added lines since `b950127a5c`, code only):** tasks 4/12 (+1 follow-up); LOC ≈ 2,365 of
+  ≈ 2,750 (tracked 1,759 + new T05 files 606); review rounds 10 of 18–24. **Tripwire watch:** not exceeded yet, but
+  ≈ 86 % of the LOC budget is spent with 8 tasks left (T06 screen, T07 Parameters screen, T03, T08–T12); the LOC
+  budget will be exceeded during T06 or T07. Reported to the owner at this gate.
+- **Decision (T05 gate, owner):** "sí, haz el commit, sube a 4.000 y sigue con T06" — LOC tripwire raised to
+  ≈ 4,000 (`design.md` §12, budget amendment 2026-12-15); tasks and review rounds unchanged.
