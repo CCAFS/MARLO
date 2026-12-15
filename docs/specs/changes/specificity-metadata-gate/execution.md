@@ -217,3 +217,98 @@
 
 - Budget tripwire (1,067 LOC against ~1,050): continuation approved at ~1,100 LOC total.
 - T02 commit approved. T03 approved to start.
+
+### CHG-SPECGATE-001-T03 — Documentation and pending staging items
+
+- **Final status:** PASS (attempt 1)
+- **Date:** 2026-12-15
+- **Attempts:** 1
+- **Requirements covered:** DOC-001, DOC-002
+- **Skills assigned:** `cognitive-doc-design`. **Effort:** `medium`.
+
+#### Attempt 1
+
+- **Files changed:** `docs/specs/domain/parameters/agent-context.md` (+21 / −8).
+  - The heading says "required" instead of "optional".
+  - The step is required; preview images stay optional.
+  - A new "The gate" paragraph names `BASELINE`, the `EXEMPTIONS` map and its validation, and the fail-closed
+    shapes with their fix.
+  - The `WARN` paragraph is kept as a "Runtime safety net".
+  - Removed: "No build or test fails on a missing entry" and the pointer to the archived previews D3 item (that
+    pending gate is now delivered).
+- **Pre-change sweep (red):** `grep -n "optional\|Nothing enforces\|Skipping it is allowed" docs/specs/domain/parameters/agent-context.md` →
+  `251:### Specificity metadata file and the optional "describe a new specificity" step` and
+  `271:images. Skipping it is allowed: the row simply lands under *Other* without chips. The only signal is a log line:`.
+  The widened sweep (`not required|may skip|unenforced|not enforced|skip|enforce|nothing .*check|if you want|you can|allowed|only signal|no gate|not validated|without (a|the) (json|metadata)`)
+  added 257 (areas vocabulary, unrelated) and 270 ("if you can", rewritten).
+- **Post-change sweep:** the same grep returns only
+  `270:entry to the JSON (pick an existing area and the effects it really has). Preview images stay optional: without them`.
+  The widened sweep returns 275 and 277. **Intentionally kept:**
+  - 270: preview images are optional.
+  - 275: "CI skips tests".
+  - 277: "The `EXEMPTIONS` map … skips a migration".
+  - ~262: "Optional "Appears in" text" (`global.properties`; capital O, so the sweep does not match it).
+- **DOC-002:** `git diff --name-only` → `docs/specs/domain/parameters/agent-context.md` only. No `docs/trd/trd.md`,
+  no `AGENTS.md`.
+- **Evidence re-run (Leader inline, non-author):** VERIFIED. Both sweeps reproduce the post-change output above,
+  and the name-only diff lists the one file.
+- **Reviewer verdict:** PASS. "None is wrong and none contradicts the `design.md` §7.1 and §7.3 amendments."
+  - It verified "no Preview control without images" (`SpecificityMetadata.previewKeys`, `marloParameters.ftl:195,228,236`).
+  - It verified "procedure body" against `scanHiddenWrites`.
+  - It verified the exemption rules, `BASELINE` and the TRD quote at `docs/trd/trd.md:950`.
+- **Advisory:**
+  - The `CrpParametersAction.java:121` Javadoc (production) still says "a new specificity that skipped the optional
+    "describe it" step". It is outside T03 scope, and NF-003 forbids production changes in this spec. Recorded as
+    a follow-up below and not done here.
+  - The agent-context pointer to `docs/specs/changes/specificity-metadata-gate/` must be updated at archive time.
+- **runtime events:** none
+- **spawns:** implementer not reported by host (86,634 tokens, 7 tool uses), ended complete; reviewer not reported
+  by host (67,277 tokens, 18 tool uses), ended complete (PASS)
+- **Decisions made:** none beyond the scope.
+- **Issues encountered:** none.
+- **Budget (running):** tasks 3 of 3; LOC ~1,096 (1,067 + 29 docs) against the approved ~1,100; review rounds 4 of 7.
+  Within budget.
+- **Final verification:** PASS.
+
+## Pending items for staging
+
+Do not apply these on the spec branch (CLAUDE.md, Shared-File Write Discipline). Both need lead review, because they
+are constitutional changes.
+
+1. **TRD MO-1, `docs/trd/trd.md:950`.** Current Measure cell: "**Exactly 5 change sites, all enumerated in
+   `AGENTS.md`: one Flyway migration, both `APConstants.java` copies, the `BaseAction.hasSpecificities` guard, the
+   FTL condition. No other file changes**". Proposed:
+   > **Exactly 6 change sites, all enumerated in `AGENTS.md`: one Flyway migration, both `APConstants.java` copies,
+   > the `BaseAction.hasSpecificities` guard, the FTL condition, and the `specificity-metadata.json` entry (enforced
+   > by `SpecificityMetadataGateTest`). No other file changes** [derived from `AGENTS.md` "Specificity Implementation Guide"]
+
+   The closing "No other file changes" stays true only because the JSON is now counted as the sixth site.
+2. **`AGENTS.md` Specificity Implementation Guide.** Insert `### 6. Add the metadata entry` and renumber the
+   checklist to `### 7. Validation checklist`:
+   > - Add the key to `marlo-web/src/main/resources/specificities/specificity-metadata.json`: an existing `area` and the `effects` it really has.
+   > - `SpecificityMetadataGateTest` fails when a migration newer than its `BASELINE` inserts a category-2 `parameters` key with no entry. It runs in local `mvn test` and the AKILI gates; CI skips tests.
+   > - A migration the gate cannot read must be rewritten as `INSERT ... (cols) VALUES/SELECT` with a literal key and category, or added to the `EXEMPTIONS` map in that test with a reason.
+   > - Preview images are optional (see `docs/specs/domain/parameters/agent-context.md`).
+
+   Checklist line: "- The key has an entry in `specificity-metadata.json` (`SpecificityMetadataGateTest` passes)."
+
+**Follow-up outside this spec (advisory, not scope):** the `CrpParametersAction.java:121` Javadoc still calls the
+step optional. It is a one-line production comment, left for the user to decide.
+
+## Summary
+
+- **Tasks:** T01, T02 and T03 all PASS.
+  - T01 passed on attempt 2, after one FAIL for `ON DUPLICATE KEY UPDATE`.
+  - T02 and T03 passed on the first attempt.
+- **Commits:** `5a9a14f422` (T01), `6ee98e556e` (T02 with the spec amendments); T03 pending approval.
+- **Verification:** clean compile; Checkstyle delta 0; full suite `Tests run: 1769, Failures: 0, Errors: 0, Skipped: 6`.
+- **Spec amendments, all approved:**
+  - hidden writes, option (a): FN-002 and §7.1;
+  - §7.3 message forms and the §7.1 accepted limits, aligned with the shipped code;
+  - budget re-baselined to ~1,050, then continued at ~1,100.
+- **Budget:** ~1,096 LOC against ~1,100 approved (original estimate ~700); 4 review rounds of 7.
+- **Open:**
+  - the two pending staging items above;
+  - the `CrpParametersAction` Javadoc follow-up;
+  - the 1-test difference against the computed suite baseline (T02);
+  - merge into `staging` together with `feature/specificity-previews` after QA (owner's call).

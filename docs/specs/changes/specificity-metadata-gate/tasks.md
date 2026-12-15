@@ -176,7 +176,7 @@
 
 ### CHG-SPECGATE-001-T03 — Documentation and pending staging items
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T02
+- **Status:** [x] · **Size:** S · **Depends on:** T02
 - **Requirements:** DOC-001, DOC-002
 - **Design:** §2, §13
 - **Scope:**

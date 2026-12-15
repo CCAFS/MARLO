@@ -248,7 +248,7 @@ Fixed overlays (chat widget, help button, cookie banner) were hidden before capt
 crop to the affected area, add `marloParameters.appearsIn.<storedKey>` to `global.properties`, and run
 `SpecificityMetadataTest` (it fails on an unpaired image).
 
-### Specificity metadata file and the optional "describe a new specificity" step
+### Specificity metadata file and the required "describe a new specificity" step
 
 <!-- @akili-spec changes/specificity-previews (T07) -->
 
@@ -266,13 +266,26 @@ an image for a key with no metadata entry fails `SpecificityMetadataTest`. Optio
 `marloParameters.appearsIn.<storedKey>` in `global.properties`. Display labels come from
 `marloParameters.area.<area>` and `marloParameters.effect.<effect>`.
 
-**Optional step when you add a specificity** (after the migration, the two `APConstants` files and the usage): add its
-entry to the JSON (pick an existing area and the effects it really has), and, if you can, capture the two preview
-images. Skipping it is allowed: the row simply lands under *Other* without chips. The only signal is a log line:
-each time the Specificities tab renders, `CrpParametersAction` logs one `WARN` ("Specificities without metadata,
-shown under Other; ...") naming the category-2 stored keys on screen that have no JSON entry. It stays silent when
-the metadata itself failed to load (the `ERROR` above already covers that). No build or test fails on a missing
-entry; a hard gate is still the pending item recorded in `docs/specs/archive/2026-12-15-changes--specificity-previews/execution.md` (D3; also in `docs/specs/kaizen/changes--specificity-previews.md`).
+**Required step when you add a specificity** (after the migration, the two `APConstants` files and the usage): add its
+entry to the JSON (pick an existing area and the effects it really has). Preview images stay optional: without them
+the row simply has no Preview control.
+
+**The gate.** `SpecificityMetadataGateTest` fails when a migration newer than its `BASELINE`
+(`V2_6_0_20261130_1534__CreateOicrAlignmentSpecificities.sql`) inserts a category-2 `parameters` row whose key has no
+entry in `specificity-metadata.json`. It runs in local `mvn test` and in the AKILI gates; CI skips tests, so it does
+not run there. Versions are compared numerically, as Flyway orders them.
+- **Exemptions.** The `EXEMPTIONS` map in that test (file name to reason) skips a migration. Every entry needs a
+  non-empty reason and must name a gated file that exists, or the gate fails. It is empty today.
+- **Fails closed.** A statement that writes `parameters` but cannot be read fails the gate (dynamic SQL, a procedure
+  body, `UPDATE` of `category` or `key`, a non-literal key or category). Fix: rewrite it as `INSERT ... (cols)
+  VALUES/SELECT` with a literal key and category, or add an exemption with a reason. A description literal that reads
+  like a write (`'Update parameters for X'`) is flagged too: reword it or exempt the file.
+
+**Runtime safety net.** Each time the Specificities tab renders, `CrpParametersAction` logs one `WARN`
+("Specificities without metadata, shown under Other; ...") naming the category-2 stored keys on screen that have no
+JSON entry; such a row lands under *Other* without chips. It stays silent when the metadata itself failed to load (the
+`ERROR` above already covers that). It stays as a second layer for databases the gate never saw. Spec:
+`docs/specs/changes/specificity-metadata-gate/`.
 
 **Preview catalog (2026-12-15).** `innovation_section_active`, `homepage_timeline_active`,
 `homepage_hide_section_map`, `deliverable_melia_module_active`. Capture method per key is in the table above.
