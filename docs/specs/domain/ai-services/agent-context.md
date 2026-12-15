@@ -278,5 +278,5 @@ up.
 
 - `summary_ai_report_tab_active` and `action/summaries/ai/*` (`AIReportService`, `AIIndicatorReport`,
   `AIReportSummaryAction`) — a different feature: AI-generated content inside the summaries/report tab.
-- The TIP module (`tip_section_active`), the Feedback module, and the BI/Power BI reports.
+- The Feedback module and the BI/Power BI reports. (The TIP module and its `tip_section_active` flag were removed 2026-12-14, spec `changes/remove-tip-module`.)
 - The external AI services themselves (PRMS web, the Lambda-hosted chatbot and extractor). MARLO only links to them.

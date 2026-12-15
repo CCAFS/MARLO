@@ -1,10 +1,10 @@
 # BI Module — Blank Page and JS TypeError When No Dashboards Are Configured — Tasks
 
 **Spec ID:** BUG-BI-EMPTY-001
-**Status:** In Progress
+**Status:** Done — merged to `main` 2026-09-01 (PR #2721, `b363ff0152`); archived 2026-12-14
 **Owner:** IBD Team — Kevin Collazos
 **Reviewers:** PMU lead, QA lead, Tech lead
-**Last Updated:** 2026-08-24
+**Last Updated:** 2026-12-14
 **Implements design:** docs/specs/bugfix/a2-2416-bi-empty-state/design.md
 **Branching:** `A2-2416-BI-module-fails-to-render-content-JS-TypeError-in-biDashboard.js-production-AICCRA-FSRP-IV`, from `staging`
 **Target merge:** staging (then promoted to main per release process)
@@ -347,3 +347,50 @@ Recorded so the next person does not mistake them for regressions:
 - **Root cause of both database mishaps was multi-line SQL.** Statements handed over across two lines were executed
   partially by the SQL client, running a `DELETE` without its `WHERE`. This happened twice. Any destructive
   statement must be given as a single line, one statement at a time, with a count check in between.
+
+### 2026-12-10 — T08 / AC-005 verified on `staging` (`865ea70385`)
+
+Local instance (Tomcat 9 via `run-marlo-java17.sh`, `http://localhost:8080/marlo-web/`), local private MySQL. Global
+unit AICCRA_III (47), which has no `bi_reports` rows (all four belong to 45). The flag was flipped on one row and
+restored in the same pass, each as a single guarded statement:
+`UPDATE custom_parameters SET value=… WHERE id=2289 AND global_unit_id=47 AND value=…`.
+
+| Step | `crp_bi_module_active` (47) | Result |
+|---|---|---|
+| Fresh login, `AICCRA_III/crpDashboard.do` | `false` | 200; **0** links to `/bi/` in the page — the menu entry is gone |
+| Direct `GET /bi/AICCRA_III/bi.do` | `false` | **200**, no redirect; placeholder `div.simpleBox.emptyMessage` with "BI dashboards coming soon" and its description; 0 `.reportSection`; 0 unresolved `biDashboard.comingSoon` literals; `biDashboard.js?20260824`; no widget `<script>` |
+| Control: fresh login, `crpDashboard.do` | `true` (restored) | 200; **2** links to `bi/AICCRA_III/bi.do` — the flag alone explains the missing entry |
+| Control: direct `bi.do` | `true` | 200 |
+
+**AC-005 verified.** The flag hides the menu entry only; the route stays reachable and renders the placeholder
+(DR-004). The session was re-established for each flag state, as the session cache requires.
+
+**Method note.** The pages were fetched with `curl` and a cookie jar after a scripted local login, not in the
+automation browser: there, the login succeeded server-side (`LoginAction: User … logged in successfully for Global
+Unit AICCRA_III`) but every following request opened a new session, so the cookie never stuck. The same symptom
+blocked AC-010 on 2026-08-26. `curl` kept the session (`JSESSIONID`, `HttpOnly; SameSite=lax`), so the issue is the
+automation browser, not MARLO. The check reads the served HTML; visual rendering of the placeholder was already
+verified on 2026-08-26.
+
+**Remaining before archive:** T10 (PR and QA hand-off). The fix is already on `staging` (`eb2bdfde50`, `b127eb4903`),
+so T10 reduces to the A2-2416 ticket update and QA re-running A2-2407-TC07 and AC-010 after deployment.
+
+### 2026-12-14 — the original failure reproduced in a browser, then the fix on the same data
+
+Until now the pre-fix failure had been reproduced only as JS control flow (2026-08-24, check 5), never as a rendered
+page. Reproduced in a throwaway worktree of `staging` (`865ea70385`) with only `biDashboard.ftl` and `biDashboard.js`
+restored from `eb2bdfde50^`, served by `cargo:run` and opened in a Playwright browser with its own cookie jar. Global
+unit AICCRA_III (no `bi_reports` rows) was given a temporary copy of the `bi_widget_url` BI parameter, so its data
+matched FSRP's in production at report time: widget configured, no dashboards. Without it the pre-fix template fails
+earlier, on `BiAppURL[0]` (F-004), and a local 500 sends a real exception email. The row was deleted afterwards.
+
+| | Pre-fix files (`eb2bdfde50^`) | Fixed files (`staging`) |
+|---|---|---|
+| `GET /bi/AICCRA_III/bi.do` | 200 | 200 |
+| Content area | **Blank** between the menu and the footer | Placeholder "BI dashboards coming soon" and its description |
+| Uncaught errors | `TypeError: Cannot read properties of undefined (reading 'replace')` at `executePetition (biDashboard.js?20240727:76:23)`, called from `addEvents (:14:3)` | none |
+| `window` `message` handlers | **0** — the throw aborted `addEvents()` | 1 |
+| Script requested | `biDashboard.js?20240727` | `biDashboard.js?20260824` |
+
+**The A2-2416 report is reproduced exactly** (same message, same line, same call stack) and the fix removes it on
+identical data. The fix has been on `main` since 2026-09-01, so the failure does not exist on any branch today.

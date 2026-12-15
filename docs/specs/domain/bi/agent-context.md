@@ -10,8 +10,7 @@ configuration tables behind them (`bi_reports`, `bi_parameters`). It also covers
 screen, which lives in the Projects module but embeds a BI report and reads the same two tables.
 
 It does not cover the Power BI reports themselves, the external widget served from `bi.prms.cgiar.org`, the
-feedback QA module that surrounds the feedback screen, or TIP (Deliverable Dissemination), which is a separate
-module - see the note under High-Risk Areas about its leftover dependency on the BI managers.
+feedback QA module that surrounds the feedback screen, or the former TIP module (Deliverable Dissemination), removed 2026-12-14, spec `changes/remove-tip-module`.
 
 ## Primary Files
 
@@ -87,11 +86,6 @@ Only one parameter is live today: `bi_widget_url`, the script URL for the embedd
   `ERROR 1452` on a database built from scratch and aborts Flyway.
 - **On a clean database `bi_widget_url` keeps `global_unit_id NULL`**, so the `NULL` fallback is what makes BI
   work in local dev. Do not remove the fallback without seeding a per-global-unit row.
-- **TIP is not part of BI, but `TIPEmbeddedAction` still injects `BiReportsManager` and `BiParametersManager`.**
-  It calls both on every request and `tipEmbedded.ftl` uses neither, so the queries feed nothing. This matters in
-  one direction only: changing a BI manager signature breaks that file's compilation even though TIP owns no BI
-  behaviour. The dependency is vestigial and safe to delete - verified that `tipEmbedded.ftl` is the only TIP view
-  and that no FTL or JS outside biDashboard.ftl and feedbackStatus.ftl reads either collection.
 - `FeedbackStatusAction` picks its report by name through `BaseAction.getFeedbackBIReportName()`, which reads
   `APConstants.CRP_CLUSTER_BI_FEEDBACK_REPORT_NAME` from the session. If that session key is absent the filter
   matches nothing and the section renders empty.

@@ -436,7 +436,6 @@ is inert. Status below is from `custom_parameters` for global unit 47 plus the m
 | POWB synthesis | **No** | Menu entry hardcoded to `visible: false && …` |
 | Annual Report synthesis | **No** | Menu entry hardcoded to `visible: false && …` |
 | Quality Assessment (QA) | **No** | Nested under the disabled Synthesis entry |
-| TIP | **No** | `tip_section_active = false` |
 | AI section | **No** | `ai_section_active = false` |
 | Feedback / comments | **No** | `feedback_active = false` |
 | Leverages, LP6, COVID impacts, Lessons | **No** | `crp_leverages_module`, `crp_lp6_active`, `crp_lessons_active` are `false` |
