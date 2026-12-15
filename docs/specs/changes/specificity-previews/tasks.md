@@ -210,7 +210,7 @@
 
 ### CHG-SPECPREV-001-T06 — Content: areas for every key, first preview batch
 
-- **Status:** pending · **Size:** M · **Depends on:** T01 (T03 for captures)
+- **Status:** [x] done (2026-12-15, PASS on attempt 2 — see execution.md) · **Size:** M · **Depends on:** T01 (T03 for captures)
 - **Requirements:** CT-001, CT-002, SEC-001, NF-002, UI-004 (cropping), FN-006 ("Appears in" texts)
 - **Design:** §3, §13, §14 (`tip_*` overlap); P-11
 - **Scope:**

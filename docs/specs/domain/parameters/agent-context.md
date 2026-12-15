@@ -227,6 +227,36 @@ which often hardcode the key instead of the constant). `custom_parameters` needs
 **Retire a parameter** → deactivate the `custom_parameters` rows (`is_active = 0`) and remove the code usages. Deleting
 the catalog row breaks the screen's synthetic-default rendering for other units of the same type, so prefer leaving it.
 
+## Specificity Preview Images
+
+<!-- @akili-spec changes/specificity-previews (T06) -->
+
+OFF / ON screenshots shown by the Preview control on the Specificities tab. They live in
+`marlo-web/src/main/webapp/global/images/specificities/` as `<storedKey>-off.png` and `<storedKey>-on.png`.
+A key gets a Preview control only when both files exist. "OFF" and "ON" name the flag value (`false` / `true`),
+not whether the element is visible: for `homepage_hide_section_map`, ON hides the banner.
+
+| Key | Captured | Global Unit | Phase | Role | Method | Crop |
+|---|---|---|---|---|---|---|
+| `innovation_section_active` | 2026-12-15 | AICCRA (45) | Reporting 2026 (431) | super admin | real toggle of `custom_parameters` on a throwaway DB copy, re-login | project side menu `#secondaryMenu`, cluster C102076, 2× device scale |
+| `homepage_timeline_active` | 2026-12-15 | AICCRA (45) | Reporting 2026 (431) | super admin | real toggle, re-login | top 600 px of the dashboard content (`.marlo-content`), 1366 px viewport |
+| `homepage_hide_section_map` | 2026-12-15 | AICCRA (45) | Reporting 2026 (431) | super admin | real toggle, re-login; banner "What is a Cluster?" stored for the unit | same crop as the timeline pair; its OFF image is the timeline ON image |
+| `deliverable_melia_module_active` | 2026-12-15 | AICCRA (45) | Reporting 2026 (431) | super admin | real toggle, re-login | "Contribution" card of deliverable D24545 (cluster C102076) |
+
+Fixed overlays (chat widget, help button, cookie banner) were hidden before capture. All images are under
+200 KB, at least 600 px wide, and show no personal data. To add a preview: capture both states the same way,
+crop to the affected area, add `marloParameters.appearsIn.<storedKey>` to `global.properties`, and run
+`SpecificityMetadataTest` (it fails on an unpaired image).
+
+### Specificity metadata notes
+
+- `crp_multiple_coa`: no code reader was found under its constant (P-11 search, 2026-12-15); the constant exists
+  only in the two `APConstants.java` files. Its `projects` / `screen` assignment in `specificity-metadata.json`
+  rests on the parameter description only. Re-check it if a reader appears, or remove the key if it is retired.
+- `crp_lessons_active`: the metadata deliberately gives it no `email` effect. `SendEmails.java` only forces the
+  flag on in a session map and does not change email content. Add the effect only if a reader that changes an
+  email is found.
+
 ## Boundaries — What This Spec Does *Not* Cover
 
 - `bi_parameters` (`BiParameters`) and `tip_parameters` (`TipParameters`) — separate tables for the BI and TIP

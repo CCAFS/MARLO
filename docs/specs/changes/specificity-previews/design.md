@@ -69,7 +69,7 @@ Not applicable — no entity, column or migration (DA-001). The JSON is a classp
 | `specificities.<storedKey>.effects` | Zero or more effect codes | Each must be in `effects` (test); unknown at runtime → dropped |
 
 Initial area codes (final assignment in T6): `projects`, `deliverables`, `innovations`, `fundingSources`,
-`impactPathway`, `feedback`, `home`, `login`, `emails`, `reports`, `system`.
+`impactPathway`, `feedback`, `home`, `login`, `emails`, `reports`, `system`, plus `oicrs` (added 2026-12-15 at the T06 sign-off: the AICCRA menu labels the section "OICRs", so the four `oicr_*` keys belong there rather than under `projects`).
 
 ## 4. API / Action Surface
 
@@ -260,6 +260,8 @@ the shared search function), and `consumer` (DOM hooks `.parameter-search`, `.pa
 | Test LOC | ~450 | 366 actual after T03 + T06 content-gate additions |
 | Docs LOC | ~60 | unchanged |
 | Review rounds | 11 | unchanged (4 used after T03) |
+
+**Revised 2026-12-15 during T06 (budget tripwire, approved by Kenji Tanaka).** Production LOC reached 952 against ~900: the metadata JSON (+85, one line per key) on top of a CSS block of ~199 against ~90. Scope unchanged. Production cap raised to **~1000**; test ~450, docs ~60, review rounds 11 unchanged (7 used after T05).
 
 ## 18. Open Risks
 

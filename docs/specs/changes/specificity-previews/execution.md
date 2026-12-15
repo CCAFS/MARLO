@@ -205,3 +205,75 @@
 - **spawns:** Implementer 7 calls, 98,280 tokens, ended complete; Reviewer 6 calls, 49,121 tokens, ended complete
 - **Running totals vs budget (revised §17):** tasks 5/7 · LOC prod 866 (~900) · test 366 (~450) · docs 0 (~60) · review rounds 7/11. Within budget, but T06 (metadata for every key + i18n "Appears in" + images) will very likely push production past ~900.
 - **Final verification:** green.
+
+### CHG-SPECPREV-001-T06 — Content: areas for every key, first preview batch
+
+- **Final status:** PASS · **Date:** 2026-12-15 · **Implementer attempts:** 2 (attempt 1 in parts A and B)
+- **Requirements covered:** CT-001 (85 keys, one area each), CT-002 (first batch of 4), SEC-001 / NF-002 (no personal data, images < 200 KB), UI-004 (crops ≥ 600 px), FN-006 ("Appears in" for each previewed key)
+- **Skills assigned:** `marlo-verify` · **Effort:** medium
+- **Leader narrowing:** attempt 1 split into part A (P-11, the area/effect assignment draft, `appearsIn` for `innovation_section_active`, test + falsifier) and part B (captures and image checks), which runs after the HITL pause.
+
+#### Attempt 1, part A — complete, awaiting the HITL sign-off
+
+- **Files changed:** `specificity-metadata.json` (+85/−1); `global.properties` (+1, `marloParameters.appearsIn.innovation_section_active`, confirmed from `menu-projects.ftl:58` and `dashboard.ftl:382`). Review table: `probes/t06-area-assignment.md` (85 rows, 16 low-confidence).
+- **P-11 settled (Implementer):** the task's literal regex finds 49 distinct keys in the migrations. It undercounts, because many seeds use other INSERT shapes (column lists, `INSERT … SELECT`, 2017-baseline keys). DB command: `/tmp/sp-q.sh <db> -e "SELECT DISTINCT \`key\` FROM parameters WHERE category=2 AND format=1"`. Results: `zz_specprev` 85 keys / 259 rows; `aiccradb` 81 keys / 246 rows (a strict subset). Keys only in a database: none, every one of the 85 appears in the migration text. Removed or renamed keys present only in old migrations: 11, not assigned. Repository set = 85.
+- **`tip_*`:** kept. `feature/remove-tip-module` is not merged into `origin/staging`.
+- **Verification (Implementer):** `Tests run: 17, Failures: 0`; falsifier: `notAnArea` on `innovation_section_active` → `AssertionError: real metadata, global.properties and images are inconsistent: [unknown area for key innovation_section_active: notAnArea]`, reverted → green; `i18n check: no FIX findings`; JSON valid.
+- **Evidence re-run (Leader):** JSON has 85 keys; `comm -3` against the `zz_specprev` key list printed nothing (the sets are identical); `mvn -q -o -pl marlo-web -am test -Dtest='SpecificityMetadataTest,MarloParametersTemplateParseTest'` → exit 0, `Tests run: 17, Failures: 0, Errors: 0, Skipped: 0`; `i18n check: no FIX findings`; numstat 85/1 + 1/0. **VERIFIED.**
+- **Gap noted by the Implementer:** case (a) checks that declared areas are valid, not that every key has an entry. CT-001 completeness rests on the `comm` check above.
+- **spawns:** Implementer 19 calls, 123,758 tokens, ended partial (part B owed by design)
+
+## Budget tripwire: during CHG-SPECPREV-001-T06 (2026-12-15)
+
+- **Delta:** production LOC 952 against the revised ~900 (+52, +6 %). Test 366 (~450), review rounds 7 (11), tasks 5 of 7.
+- **Cause:** the metadata JSON for the 85 keys (+85) on top of T05's CSS (~199 against a ~90 estimate). Still ahead: `appearsIn` keys for each further preview key (~1 line each), the image files (binary, not counted), T07's docs, and the `pom.xml` revert.
+- **Status:** run stopped for the user. Not auto-approved. No mandate widens pre-approval: an owner brief that says "never stop" or "treat every gate as approved" pre-approves routine gates only. The exceptions in `/akili-propose` Step 1 *Approval Mode* (HALT, Pivot, budget tripwire, `FATAL_FAIL`, `PRODUCT_BUG`, destructive actions) still stop, and the stop message quotes this sentence.
+- **Pending at the same stop:** (1) sign-off of the area assignment (CT-001, Q2); (2) the first-batch preview list (CT-002, Q1), which the tasks gate never decided.
+- **Resolution (Kenji Tanaka, 2026-12-15, "sí a todo"):**
+  1. Budget: production cap raised to ~1000, scope unchanged. Recorded in `design.md` §17 (execute-time spec edit).
+  2. Area assignment signed off with three changes: a new area `oicrs` holding the four `oicr_*` keys (recorded in `design.md` §3, execute-time spec edit, no requirement meaning changed: CT-001 still assigns one area per key); `crp_project_page` → `projects`; `partner_requests_to_clarisa` → `projects`. All other rows stand. `crp_lessons_active` gets the `email` effect only if `SendEmails` is shown to change an email; `crp_multiple_coa` is to be noted in `agent-context.md` as having no reader found.
+  3. First preview batch (Q1 / CT-002): `innovation_section_active`, `homepage_timeline_active`, `homepage_hide_section_map`, `deliverable_melia_module_active`. Each is captured by toggling the real value on the throwaway DB, at ≥ 480 px, with role and phase recorded.
+
+#### Attempt 1, part B — FAIL (after the sign-off)
+
+- **Files changed:** `specificity-metadata.json` (area `oicrs` added after `innovations`; four `oicr_*` → `oicrs`; `crp_project_page`, `partner_requests_to_clarisa` → `projects`; four previewed keys; +86/−2 vs HEAD in total); `global.properties` (+4: `marloParameters.area.oicrs`, `appearsIn` for `homepage_timeline_active`, `homepage_hide_section_map`, `deliverable_melia_module_active`); 8 PNGs under `marlo-web/src/main/webapp/global/images/specificities/`; `docs/specs/domain/parameters/agent-context.md` (new "Specificity Preview Images" section); `design.md` §3 and §17 (execute-time edits, see Decisions).
+- **Capture method:** AICCRA (45), Reporting 2026 (phaseID 431), super admin, on the throwaway DB `zz_specprev`. States: A (current values), B (`homepage_timeline_active`, `innovation_section_active`, `deliverable_melia_module_active` = false), C (`homepage_hide_section_map` = true). Each state was set by toggling `custom_parameters` and logging in again, because the session caches specificities. Element counts confirmed each state: B schedule 0 / banner 1 / MELIA 0 / Innovations 0; C schedule 1 / banner 0. Values were restored afterwards (ids 2191, 2209, 2210 back to `true`; 2339 back to `false`) and auditlog is unchanged at 961. Crops: `#secondaryMenu` of cluster C102076 at deviceScaleFactor 2; the top 600 px of `.marlo-content` at a 1366 viewport; the "Contribution" card of deliverable D24545. `homepage_hide_section_map-off.png` is byte-identical to `homepage_timeline_active-on.png` (both are state A), as documented in `agent-context.md`.
+- **Image falsifier (Leader):** removing `homepage_timeline_active-on.png` → `AssertionError: … [key homepage_timeline_active has only one of its two preview images]`, `Failures: 1`. With the file restored: `Tests run: 17, Failures: 0`.
+- **Evidence re-run (Leader, non-author):**
+  - `mvn -q -o -pl marlo-web -am test -Dtest=SpecificityMetadataTest,MarloParametersTemplateParseTest -Dsurefire.failIfNoSpecifiedTests=false` → `Tests run: 17, Failures: 0`. i18n check clean. JSON has 85 keys.
+  - Repackaged and redeployed on 8081. All 8 image URLs return HTTP 200. (An earlier 404 came from Leader test URLs with a wrong path; the app was fine.)
+  - Live, AICCRA block, Specificities tab: 4 Preview buttons. All 8 images load at their natural sizes (innovation 600×1098 / 600×1176, dashboard 1121×600, MELIA 834×525 / 834×630) and render at 247 px each, OFF and ON side by side. "Appears in" text shows for all 4 keys. Visible groups: Projects, Deliverables, Innovations, OICRs, Funding sources, Impact pathway, Feedback, Home, Login, Emails, Reports, System, Other.
+  - Screenshot: `.playwright-mcp/t06-live-2.png` in the main checkout's scratch folder, not committed.
+  - **VERIFIED.**
+- **Reviewer verdict (verbatim issue):** `STATUS: FAIL` — 1. Discovered Issue: the user's sign-off condition is missing from the diff. Execution.md Resolution item 2 records the area assignment as approved with `crp_multiple_coa` "noted in `agent-context.md` as having no reader found". The `agent-context.md` hunk adds only the "Specificity Preview Images" section, and a grep for `crp_multiple_coa` returns nothing. Violated Rule: tasks.md CHG-SPECPREV-001-T06 Scope item 2 and Done when ("the assignment is signed off"); the sign-off was conditional and the condition is unmet. Remediation: add a short note in `agent-context.md` saying `crp_multiple_coa` has no code reader and that its `projects`/`screen` assignment comes from the description only, and that `crp_lessons_active`'s `email` effect is deliberately excluded. All 8 images were opened. Every state matches its flag; crops are legible and focused; no personal data is visible; sizes and widths are within limits. The §17 and §3 amendments both conform.
+- **ADVISORY:**
+  - The probe table still shows the draft from before the sign-off.
+  - Test case (a) does not check that every key has an entry; CT-001 rests on the `comm` check.
+  - The timeline ON image shows an empty 8-week grid with a fixed "Today" date. A recapture with visible bars would explain the flag better.
+  - The two byte-identical copies must be recaptured together.
+- **spawns:**
+  - part B Implementer: count not recorded, lost when the context was compacted mid-task.
+  - Reviewer: 17 calls, 68,926 tokens, ended fail.
+
+#### Attempt 2 — PASS
+
+- **Effort:** high (bumped after the FAIL).
+- **Files changed:**
+  - `docs/specs/domain/parameters/agent-context.md`: new "Specificity metadata notes" subsection before "## Boundaries". It records that `crp_multiple_coa` has no code reader, so its `projects` / `screen` assignment rests on the description only, and that `crp_lessons_active` deliberately carries no `email` effect.
+  - `[advisory-grade]` `probes/t06-area-assignment.md`: header line saying the table is the pre-sign-off draft and naming the six changed rows.
+- **Implementer verification:** baseline grep for `crp_multiple_coa` in agent-context.md → 0 hits; after the change → 2 hits (lines 253, 256). `SendEmails.java:101/192` only put `CRP_LESSONS_ACTIVE=true` into the session; the sole reader is `BaseAction.java:7719`. No test reads agent-context.md.
+- **Evidence re-run (Leader):** the same grep → lines 253, 256. `grep -rln "multiple_coa\|MULTIPLE_COA" marlo-web/src marlo-data/src` → the 2 `APConstants.java` files, the JSON and 4 seed/description migrations; no Java/FTL/JS reader. **VERIFIED.**
+- **Reviewer verdict:** `STATUS: PASS` (opus, checklist). The sign-off condition is met. Both notes match the code, and "the constant exists only in the two `APConstants.java` files" is accurate as a claim about code readers. The probe header names the right six rows. Earlier checks hold.
+- **Decisions made:** two execute-time spec edits, both user-approved at the tripwire stop. `design.md` §17: the production cap is ~1000. `design.md` §3: area `oicrs` added. Neither changes what a requirement means.
+- **runtime events:** none
+- **spawns:**
+  - Implementer: 4 calls, 76,938 tokens, ended complete.
+  - Reviewer: 10 calls, 43,501 tokens, ended complete.
+- **Running totals vs budget (revised §17):** 6 of 7 tasks done. Production LOC 959 (~1000): 866 + JSON 88 + properties 5. Test LOC 366 (~450). Docs 34 (~60): agent-context +30 and design.md 4. Review rounds 9 of 11. Within budget. The images are binary and not counted.
+- **Forward pointers to T07:**
+  - Revert the temporary `marlo-web/pom.xml` cargo ports and clear `skip-worktree` before the merge.
+  - D2 metadata step in `agent-context.md`.
+  - D3 pending item.
+  - P-6 CDN check.
+  - Save parity against the AC-005 baseline.
+- **Final verification:** green.
