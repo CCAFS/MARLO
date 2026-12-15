@@ -99,8 +99,8 @@ public class SearchTermsSummaryAction extends BaseSummariesAction implements Sum
   // Must match the message elements without core:rich-text-type="text/html" in SearchTerms.prpt, entry
   // subreport2/layout.xml (the deliverables sheet); change both together. A column listed here but still HTML in the
   // report loses its blank-cell padding, and an HTML value in a plain element prints its tags literally. The plain
-  // elements use Arial 10: the HTML cells rendered their text in Arial 10 too, because the inline face='Segoe UI' never
-  // reached the workbook. SearchTermsSummaryActionPlainCellTest checks this set against the report.
+  // elements keep the Segoe UI 10 the HTML cells declared. SearchTermsSummaryActionPlainCellTest checks this set
+  // against the report.
   static final Set<String> PLAIN_DELIVERABLE_COLUMNS =
     new HashSet<>(Arrays.asList("project_id", "title", "dev_id", "dev_type", "dev_sub_type", "lead_ins", "leader"));
 
