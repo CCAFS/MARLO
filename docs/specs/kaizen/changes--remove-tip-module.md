@@ -56,6 +56,9 @@
 | Severity | Medium |
 | Status | pending |
 
+> Re-verified 2026-12-15 (true; `MarloFlywayConfiguration.java:94-96`, Flyway 4.0.1). Still `pending`: it targets `AGENTS.md`, a constitutional document, and waits for its review. Amended text to apply instead of the Edit above:
+> `- Never roll back by reverting a commit that added a migration Flyway may already have applied: the revert does not undo the SQL it ran, and its schema_version row stays behind with no file (MarloFlywayConfiguration's repair() does not remove it). Revert the code commits only and undo the schema or data with a new forward migration.`
+
 ### P2
 
 | Field | Value |
@@ -66,6 +69,10 @@
 | Severity | Medium |
 | Status | pending |
 
+> Re-verified 2026-12-15 (true; `hibernate.cfg.xml:16-21` is one XML comment, and no other `hbm2ddl` setting exists). Still `pending`: it targets `docs/trd/trd.md`, a constitutional document, and waits for its review. Amended text for a TRD §3.1 bullet after "Schema migrations":
+> `- **Schema validation:** none at boot. hibernate.hbm2ddl.auto=validate sits inside an XML comment in marlo-data/src/main/resources/hibernate.cfg.xml:16-21 (some tables use INT keys where mappings expect BIGINT), and nothing else sets hbm2ddl. A clean startup proves the mappings load, not that the mapped tables and columns exist.`
+> When applied, it supersedes `docs/specs/audits/drift-2026-12-10.md` L6, whose premise (validate is active) is false. Do not apply L6 as written.
+
 ### P3
 
 | Field | Value |
@@ -74,7 +81,9 @@
 | Target | KZ-epic--design-language-baseline-2 |
 | Edit | Add `changes/remove-tip-module` as a source. Recurrence: premise P-9 cited `hibernate.cfg.xml:20` as proof that `validate` is active. The line exists but sits inside an XML comment: the citation was checked for existence, not content. Keep severity Medium. |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-15) |
+
+> Re-verified 2026-12-15 and applied amended: the `:20` citation could not be confirmed (P-9 cites `:16-20` after its amendment), and the audit `drift-2026-12-10` L6 was a second recurrence. The merged text is in the digest note "Apply pass 2026-12-15".
 
 ### P4
 
@@ -84,7 +93,9 @@
 | Target | KZ-changes--migrate-ad-authentication-to-cognito--auth-flow-1 |
 | Edit | Add `changes/remove-tip-module` as a source. Recurrence: the P-5 / OPS-001 amendments during execute swept design, requirements and tasks but skipped `proposal.md` and three `execution.md` lines. Validation found 7 surviving contradictions (validation-report F1–F4, F7). |
 | Severity | Medium |
-| Status | pending |
+| Status | applied (2026-12-15) |
+
+> Re-verified 2026-12-15 and applied amended: the original text said design, requirements and tasks were swept, but stale text survived in all three. `proposal.md` was missed entirely, and validation recorded 5 findings, not 7. The `tasks.md` rollback line (`execution.md:266`) was added.
 
 ### P5
 
@@ -94,4 +105,6 @@
 | Target | KZ-changes--partner-request-routing-specificity-1 |
 | Edit | Add `changes/remove-tip-module` as a source. Recurrence: the design budgeted "~40 added" and left out the T01 parse test (99 lines). The tripwire fired at T01 and the budget was amended to ~150. |
 | Severity | Low |
-| Status | pending |
+| Status | applied (2026-12-15) |
+
+> Re-verified 2026-12-15 and applied amended: the digest row stays **High**, so this item's Low does not lower it. The text also records that `general-setup/design.md:48` already held the rule when it recurred.
