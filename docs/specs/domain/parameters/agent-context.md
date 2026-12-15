@@ -285,7 +285,7 @@ not run there. Versions are compared numerically, as Flyway orders them.
 ("Specificities without metadata, shown under Other; ...") naming the category-2 stored keys on screen that have no
 JSON entry; such a row lands under *Other* without chips. It stays silent when the metadata itself failed to load (the
 `ERROR` above already covers that). It stays as a second layer for databases the gate never saw. Spec:
-`docs/specs/changes/specificity-metadata-gate/`.
+`docs/specs/archive/2026-12-15-changes--specificity-metadata-gate/`.
 
 **Preview catalog (2026-12-15).** `innovation_section_active`, `homepage_timeline_active`,
 `homepage_hide_section_map`, `deliverable_melia_module_active`. Capture method per key is in the table above.
