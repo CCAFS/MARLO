@@ -115,3 +115,61 @@
   fail; reviewer B 17 calls, 62,773 tokens, ended complete; implementer#2 23 calls, 103,496 tokens, ended partial
   (blocker); reviewer#2 11 calls, 54,704 tokens, ended complete.
 - **Running budget:** tasks 2/12; LOC ~830 diff lines of ~2,750; review rounds 5 of 18–24.
+
+### T02 follow-up — missed consumer `PartnerRoutingSpecificityParityTest` — PASS (2026-12-15)
+
+- **Found by:** T04's full-suite run: 1,781 run, 3 failures, all
+  `exactly one migration seeds partner_requests_to_clarisa expected:<1> but was:<2>` listing
+  `V2_6_0_20261120_1306__AddPartnerRequestsToClarisaSpecificity.sql` and the T02 seed. T02's verification ran only
+  `SpecificityMetadata*Test`, not the full suite, so commit `a0f4309eb3` left the suite red (Leader gap).
+- **Root cause:** the CHG-PARTROUTE-001 test treated any migration that mentions the key as seeding it; the T02 seed
+  lists the key in `UPDATE parameters … WHERE key IN (…)`.
+- **Fix (Implementer, test only):** `migrationsSeedingTheKey()` now counts a file only when an
+  `INSERT INTO parameters` statement (case-insensitive, optional backticks, not `parameter_sections`) carries the
+  key. Assertions unchanged; no migration edited. Siblings `PasswordSwitchConstantParityTest` /
+  `OtpSpecificityConstantParityTest` key on `SELECT gut.id, '<key>'` — unaffected (12 green).
+- **Falsifier reds:** fix + scratch `INSERT INTO parameters … 'partner_requests_to_clarisa'` migration →
+  `expected:<1> but was:<2>` listing the scratch file; fix reverted → the original three reds listing the seed.
+- **Evidence re-run (Leader): VERIFIED** — full suite `mvn -o -pl marlo-data,marlo-web -am test`: 1,781 run,
+  0 failures, 6 skipped, BUILD SUCCESS (with T04 in the tree).
+- **Reviewer:** PASS. ADVISORY: the detector no longer counts `INSERT IGNORE`, `REPLACE INTO`, `INSERT` without
+  `INTO` or schema-qualified names (none used in the folder; repo convention is `INSERT INTO … WHERE NOT EXISTS`).
+- **Spec edit:** `tasks.md` T02 *Consumers* corrected with a dated note.
+- **Process lesson (kaizen candidate):** a task that adds a migration runs the full suite, not only its own tests —
+  other specs' parity tests read the migrations folder.
+
+### CHG-SPECSECT-001-T04 — Managers and history (catalog save, reassignment) — PASS (2026-12-15)
+
+- **Attempts:** 1. Effort high. Skills: `marlo-verify`, `error-handling-patterns`, `tdd`.
+- **Files:** new `ParameterSectionManager`, `ParameterSectionManagerImpl` (`saveCatalog` `@Transactional` :72);
+  `ParameterManager` (+`reassignSection`, CRLF kept), `ParameterManagerImpl` (`reassignSection` `@Transactional`
+  :102; constructor injects `ParameterSectionDAO`, `ParameterSectionHistoryDAO`); tests
+  `ParameterSectionManagerImplTest` (7), `ParameterManagerImplReassignSectionTest` (5); throwing
+  `reassignSection` stubs in 8 auth test files (9 classes) that implement `ParameterManager`.
+- **Implementer verification:** clean compile 2442 / 1079 / 177; Checkstyle delta 0 on 14 files; 12 T04 tests green.
+  Tests assert values written (section per row, event, old/new values, user, key), not mere calls.
+- **Falsifier reds (mutations of the finished code, reverted):** code copied on update →
+  `expected:<[projects]> but was:<[hacked]>`; only first row updated →
+  `expected same:<ParameterSection [id=1, code=projects …]> was not:<null>`; unposted rows deactivated + saved (no
+  delete path exists) → `anUnpostedRowIsNotDeletedNorTouched … AssertionError`.
+- **Evidence re-run (Leader): VERIFIED** — clean compile same counts; 12 tests green; `@Transactional` on both write
+  methods; full suite green after the T02 follow-up (1,781 / 0 / 6 skipped).
+- **Reviewer:** PASS (lens checklist).
+- **ADVISORY (recorded):** A1 a post that omits stored sections can leave duplicate `sort_order` — **T05's validator
+  should reject a post missing a stored id** (forward pointer to T05), and `findAll` should tie-break on `id`;
+  A2 `saveCatalog` silently skips a null row or unknown id (T05 rejects unknown ids first); A3 the "created
+  inactive" test passes only with fakes — `AuditColumnHibernateListener` forces `active = true` on insert, which
+  still satisfies FN-004; A4 a section created ahead of existing ones shifts positions without a
+  `CATALOG_REORDERED` row (UI appends new rows last per FN-004); A5 Mockito is not in the repo — hand-written fakes
+  used (deviation from the task text); A6 stub placement in test classes.
+- **Implementer assumptions:** reorder = relative order of posted existing sections changed; positions 1-based;
+  null user → `IllegalArgumentException` before any write; unknown target section throws; key without rows → no-op;
+  `findAllByKey` real HQL stays for T07/T12.
+- **Requirements covered:** FN-004, FN-005, FN-006, FN-009, DA-004, OPS-001, OPS-002 (manager level).
+- **spawns:** implementer 36 calls, 152,911 tokens, ended complete; reviewer 11 calls, 83,501 tokens, ended
+  complete; fix implementer 10 calls, 90,375 tokens, ended complete; fix reviewer 7 calls, 46,980 tokens, ended
+  complete.
+- **Running budget (added lines since `b950127a5c`):** tasks 3/12 (+1 follow-up); LOC ≈ 1,730 of ≈ 2,750
+  (SQL 327 vs 200 est.; data layer 813 vs 450 est.; tests 593 vs 850 est.); review rounds 7 of 18–24.
+  **Tripwire watch:** total not exceeded, but SQL + data layer run ≈ 75 % over their estimate; at this rate the
+  spec lands ≈ 3,500–4,000 LOC. Reported to the owner at the T04 gate.

@@ -1173,6 +1173,11 @@ public class CognitoLoginActionTest {
   /** Resolves only the {@code cognito_auth_active} key; anything else is a test-authoring error. */
   private static final class StubParameterManager implements ParameterManager {
 
+    @Override
+    public void reassignSection(String key, Long sectionId, User user) {
+      throw new UnsupportedOperationException("not needed by this suite");
+    }
+
     private Parameter catalogRow;
 
     @Override

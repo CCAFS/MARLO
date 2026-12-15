@@ -1211,6 +1211,11 @@ public class LoginActionCgiarGuardTest {
   /** Resolves only the {@code cognito_auth_active} key with one configured catalog default. */
   private static final class StubParameterManager implements ParameterManager {
 
+    @Override
+    public void reassignSection(String key, Long sectionId, User user) {
+      throw new UnsupportedOperationException("not needed by this suite");
+    }
+
     private String catalogDefault;
 
     @Override

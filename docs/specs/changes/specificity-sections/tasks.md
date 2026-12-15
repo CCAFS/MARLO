@@ -121,7 +121,9 @@
 - **Disqualifier:** a diff against a baseline captured after T01 ran is no evidence, because the baseline must
   come from `32ecfac691`. A coverage count of 87 from the script alone does not count; count the keys in the
   SQL itself.
-- **Consumers:** none outside the DB. The gate (T10) reads this file as its new baseline.
+- **Consumers:** none outside the DB. The gate (T10) reads this file as its new baseline. *Correction
+  2026-12-15 (T02 follow-up):* `PartnerRoutingSpecificityParityTest` also reads the migrations folder and counted
+  this file as a second seed of `partner_requests_to_clarisa`; its detector was narrowed to `INSERT INTO parameters`.
 - **Review:** `full`. Production-data migration.
 - **Skills:** `marlo-migration`, `marlo-verify`
 - **Done when:** the four tests and the two reds are quoted; `grep -c` of keys in the SQL = 87; no numeric id.
@@ -159,7 +161,7 @@
 
 ### CHG-SPECSECT-001-T04 — Managers and history (catalog save, reassignment)
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01
+- **Status:** [x] · **Size:** M · **Depends on:** T01
 - **Requirements:** FN-004, FN-005 (code never copied), FN-006 (no delete; deactivation keeps links), FN-009,
   DA-004, OPS-001, OPS-002
 - **Design:** §5.3, §7.2, DD-3, DD-4; P-3, P-4, P-20, P-22
