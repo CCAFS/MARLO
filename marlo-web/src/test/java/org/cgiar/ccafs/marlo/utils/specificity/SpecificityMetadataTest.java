@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -236,5 +237,15 @@ public class SpecificityMetadataTest {
     assertEquals(1, metadata.previewKeys(name -> true).size());
     assertFalse(metadata.previewKeys(name -> true).contains("k_without_metadata"));
     assertTrue(SpecificityMetadata.empty().previewKeys(name -> true).isEmpty());
+  }
+
+  @Test
+  public void caseMKeysWithoutEntryAreReportedSortedAndDistinct() {
+    SpecificityMetadata metadata = parse(VALID_JSON);
+    assertEquals("[a_missing, z_missing]", metadata
+      .keysWithoutEntry(Arrays.asList("z_missing", "k_one", null, "a_missing", "z_missing")).toString());
+    assertTrue(metadata.keysWithoutEntry(Arrays.asList("k_one")).isEmpty());
+    assertTrue(metadata.keysWithoutEntry(null).isEmpty());
+    assertEquals("[k_one]", SpecificityMetadata.empty().keysWithoutEntry(Arrays.asList("k_one")).toString());
   }
 }

@@ -93,11 +93,13 @@ public class CrpParametersAction extends BaseAction {
 
   /**
    * Specificity metadata, read lazily and kept for this action instance only (DD-2). Never null: a missing or
-   * unreadable source degrades to empty metadata.
+   * unreadable source degrades to empty metadata. On first load, logs one WARN naming the Specificities rows on
+   * screen that have no metadata entry.
    */
   public SpecificityMetadata getSpecificityMetadata() {
     if (specificityMetadata == null) {
       specificityMetadata = SpecificityMetadataLoader.load();
+      this.warnSpecificitiesWithoutMetadata(specificityMetadata);
     }
     return specificityMetadata;
   }
@@ -112,6 +114,35 @@ public class CrpParametersAction extends BaseAction {
       specificityPreviewKeys = this.getSpecificityMetadata().previewKeys(this::previewImageExists);
     }
     return specificityPreviewKeys;
+  }
+
+  /**
+   * Logs one WARN listing the Specificities-tab rows (category 2) whose stored key has no entry in the metadata
+   * file, so a new specificity that skipped the optional "describe it" step is visible in the logs. Stays silent
+   * when the metadata is empty (the loader already logged an ERROR) or when no rows are loaded (POST).
+   */
+  private void warnSpecificitiesWithoutMetadata(SpecificityMetadata metadata) {
+    if (crps == null || metadata.getKeys().isEmpty()) {
+      return;
+    }
+    Integer specificitiesCategory = ParameterCategoryEnum.Specificities.getId();
+    List<String> storedKeys = new ArrayList<>();
+    for (GlobalUnit crp : crps) {
+      if (crp == null || crp.getParameters() == null) {
+        continue;
+      }
+      for (CustomParameter customParameter : crp.getParameters()) {
+        Parameter parameter = customParameter == null ? null : customParameter.getParameter();
+        if (parameter != null && specificitiesCategory.equals(parameter.getCategory())) {
+          storedKeys.add(parameter.getKey());
+        }
+      }
+    }
+    Set<String> missing = metadata.keysWithoutEntry(storedKeys);
+    if (!missing.isEmpty()) {
+      LOG.warn("Specificities without metadata, shown under Other; add them to specificity-metadata.json: {}",
+        missing);
+    }
   }
 
   @Override

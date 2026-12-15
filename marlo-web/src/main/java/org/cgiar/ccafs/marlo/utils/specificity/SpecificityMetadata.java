@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 /**
@@ -138,6 +139,25 @@ public final class SpecificityMetadata {
     for (Entry entry : entries.values()) {
       if (!effects.containsAll(entry.getDeclaredEffects())) {
         keys.add(entry.getKey());
+      }
+    }
+    return keys;
+  }
+
+  /**
+   * Stored keys that have no entry in the metadata (the screen shows them under {@link #OTHER}).
+   *
+   * @param storedKeys stored parameter keys to check; null elements are skipped
+   * @return the distinct keys without an entry, sorted; empty when every key has one or the input is null
+   */
+  public Set<String> keysWithoutEntry(Collection<String> storedKeys) {
+    Set<String> keys = new TreeSet<>();
+    if (storedKeys == null) {
+      return keys;
+    }
+    for (String key : storedKeys) {
+      if (key != null && !entries.containsKey(key)) {
+        keys.add(key);
       }
     }
     return keys;
