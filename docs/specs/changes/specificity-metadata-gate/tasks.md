@@ -35,7 +35,7 @@
 
 ### CHG-SPECGATE-001-T01 — SQL scanner and shape tests
 
-- **Status:** [ ] · **Size:** M · **Depends on:** —
+- **Status:** [x] · **Size:** M · **Depends on:** —
 - **Requirements:** FN-002 (unreadable → finding), FN-003 (harmless statements ignored), FN-007 (all shapes)
 - **Design:** §7.1, §7.2, DD-2, DD-3, DD-6; P-5, P-6, P-9
 - **Scope:**
