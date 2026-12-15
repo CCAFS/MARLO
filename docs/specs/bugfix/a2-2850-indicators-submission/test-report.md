@@ -85,6 +85,35 @@ NULL. The test submission was undone with *Request changes*, so row 4994 now has
 **Server log:** no exception caused by the tests other than 2 `MailConnectException: Couldn't connect to host, port:
 127.0.0.1, 1` lines, which are the submit and unsubmit notifications refused by the blocked mail host.
 
+### 6.1 AICCRA III retest of QA's steps (S3, 2026-12-15)
+
+QA confirmed A2-2850 and A2-2852 on AICCRA III (cluster C102093, IRI 1.1, phases 444 Planning, 445 Progress,
+446 Reporting). S3 repeated those steps on the fix, same server and database, with a separate `akili-tester` on
+`sonnet`. The contribution ids differ from QA's (42440/42441/42442 in this copy against 42548/42549 on the test
+server); cluster and indicator are the same.
+
+| Scenario | QA saw on 2026-12-14 (before the fix) | Observed on the fix | Result |
+|---|---|---|---|
+| FN-001-a | Progress text gone after reload, shown in Reporting | Text still in Progress after reload; row 110968 (42441, phase 445, 2026) holds it | PASS |
+| FN-001-b | — | Planning rows of 42440 (110140, 110141, 110142, 110175) unchanged, all NULL | PASS |
+| FN-002-a | (checked on AICCRA) | Validation for phase 446 lists "Year Target 1/2/3 Achieved value"; raw key absent | PASS |
+| FN-003-a | `submit.do?projectID=102093&phaseID=445` accepted; Planning showed "was submitted" | "Forbidden!" (HTTP 403); `submissions` stayed at 4881 rows, max id 4994; Planning still offers "Submit team" | PASS |
+| FN-003-b, FN-004-a | Result page said "The cluster is still incomplete…" although the submission was stored | "The Technical Implementation Team has been successfully submitted / It was submitted with sections still incomplete. / Technical Implementation Team title P1 / Planning - 2026 - Dec 15, 2026 by MARLO SuperAdmin"; row 4995 | PASS |
+
+**Restored:** the test text was cleared on all 17 rows it reached (0 rows left); submission 4995 undone with
+*Request changes* (`unsubmit = 1`). Page-load rows 110961–111035 remain. Mail: 0 `was sent after`, 2
+`MailConnectException` (submit, unsubmit). No other error in the log apart from the expected 403 and a local PDF fetch
+timeout on submit.
+
+**Observations (out of scope, for the owner):**
+- Replication copied the Progress 2026 narrative into the 2026 row of every later phase, 446 to 461 (Reporting 2026
+  through Reporting 2031). On AICCRA III the milestone years agree across phases, so no `year` changed here, unlike
+  the AICCRA case in §10.
+- The other milestone rows of the saved form went from NULL to an empty string (validation W1). No non-empty
+  narrative changed.
+
+Evidence: `/tmp/a2850-e2e/aiccra3/` (`before.txt`, `s3_*.png`). Not committed.
+
 ## 7. Coverage & Traceability
 
 | Requirement | Scenario | Test Type | Test File or Command | Result | Gap or Notes |
