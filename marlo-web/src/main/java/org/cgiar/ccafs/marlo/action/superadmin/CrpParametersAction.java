@@ -118,7 +118,8 @@ public class CrpParametersAction extends BaseAction {
 
   /**
    * Logs one WARN listing the Specificities-tab rows (category 2) whose stored key has no entry in the metadata
-   * file, so a new specificity that skipped the optional "describe it" step is visible in the logs. Stays silent
+   * file, so a specificity that missed the required "describe it" step (SpecificityMetadataGateTest enforces it only
+   * for migrations after its baseline, and not in CI) is visible in the logs. Stays silent
    * when the metadata is empty (the loader already logged an ERROR) or when no rows are loaded (POST).
    */
   private void warnSpecificitiesWithoutMetadata(SpecificityMetadata metadata) {

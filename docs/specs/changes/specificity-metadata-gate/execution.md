@@ -292,8 +292,9 @@ are constitutional changes.
 
    Checklist line: "- The key has an entry in `specificity-metadata.json` (`SpecificityMetadataGateTest` passes)."
 
-**Follow-up outside this spec (advisory, not scope):** the `CrpParametersAction.java:121` Javadoc still calls the
-step optional. It is a one-line production comment, left for the user to decide.
+**Follow-up outside this spec (advisory, not scope):** the `CrpParametersAction.java:121` Javadoc still called the
+step optional. **Done 2026-12-15 at the user's request, after T03:** a comment-only edit, with no behaviour change,
+so NF-003's "no production change" still holds for behaviour. Checkstyle `HEAD=0 working tree=0 delta=0`; hygiene `ok`.
 
 ## Summary
 
@@ -309,6 +310,5 @@ step optional. It is a one-line production comment, left for the user to decide.
 - **Budget:** ~1,096 LOC against ~1,100 approved (original estimate ~700); 4 review rounds of 7.
 - **Open:**
   - the two pending staging items above;
-  - the `CrpParametersAction` Javadoc follow-up;
   - the 1-test difference against the computed suite baseline (T02);
   - merge into `staging` together with `feature/specificity-previews` after QA (owner's call).
