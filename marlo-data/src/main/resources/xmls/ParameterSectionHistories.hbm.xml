@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!DOCTYPE hibernate-mapping PUBLIC "-//Hibernate/Hibernate Mapping DTD 3.0//EN"
+"http://www.hibernate.org/dtd/hibernate-mapping-3.0.dtd">
+<!-- CHG-SPECSECT-001: insert-only trail of the sections catalog and of key reassignments. -->
+<hibernate-mapping>
+	<class name="org.cgiar.ccafs.marlo.data.model.ParameterSectionHistory" table="parameter_section_history"
+		optimistic-lock="none">
+		<id name="id" type="java.lang.Long">
+			<column name="id" />
+			<generator class="identity" />
+		</id>
+		<property name="event" type="string">
+			<column name="event" length="50" not-null="true" />
+		</property>
+		<many-to-one name="section" class="org.cgiar.ccafs.marlo.data.model.ParameterSection" fetch="select">
+			<column name="section_id" />
+		</many-to-one>
+		<property name="parameterKey" type="string">
+			<column name="parameter_key" length="500" />
+		</property>
+		<property name="oldValue" type="string">
+			<column name="old_value" sql-type="TEXT" />
+		</property>
+		<property name="newValue" type="string">
+			<column name="new_value" sql-type="TEXT" />
+		</property>
+		<many-to-one name="user" class="org.cgiar.ccafs.marlo.data.model.User" fetch="select">
+			<column name="user_id" not-null="true" />
+		</many-to-one>
+		<property name="createdAt" type="timestamp">
+			<column name="created_at" length="19" not-null="true" />
+		</property>
+	</class>
+</hibernate-mapping>

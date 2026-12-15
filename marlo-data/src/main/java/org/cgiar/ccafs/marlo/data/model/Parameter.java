@@ -23,6 +23,7 @@ public class Parameter extends MarloBaseEntity implements java.io.Serializable {
   private Integer category;
 
   private GlobalUnitType globalUnitType;
+  private ParameterSection section;
   private Set<CustomParameter> customParameters = new HashSet<CustomParameter>(0);
 
   public Parameter() {
@@ -57,6 +58,10 @@ public class Parameter extends MarloBaseEntity implements java.io.Serializable {
     return this.key;
   }
 
+  public ParameterSection getSection() {
+    return section;
+  }
+
   public void setCategory(Integer category) {
     this.category = category;
   }
@@ -83,6 +88,10 @@ public class Parameter extends MarloBaseEntity implements java.io.Serializable {
 
   public void setKey(String key) {
     this.key = key;
+  }
+
+  public void setSection(ParameterSection section) {
+    this.section = section;
   }
 
   @Override

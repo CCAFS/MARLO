@@ -54,6 +54,14 @@ public interface ParameterDAO {
    */
   public List<Parameter> findAll();
 
+  /**
+   * This method gets every specificity row (category 2) stored under a key, one per unit type.
+   *
+   * @param key is the stored parameter key.
+   * @return the rows of that key, an empty list when there are none (never null).
+   */
+  public List<Parameter> findAllByKey(String key);
+
   public Parameter getParameterByKey(String key, long globalUnitTypeId);
 
   /**

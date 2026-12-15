@@ -34,22 +34,22 @@
 
 ## 2. Pre-flight Checklist
 
-- [ ] `requirements.md`, `design.md`, `tasks.md` approved by the owner.
-- [ ] **Before-state baseline (blocks T02), captured by the Leader** read-only on `zz_specprev` at `32ecfac691`:
+- [x] `requirements.md`, `design.md`, `tasks.md` approved by the owner.
+- [x] **Before-state baseline (blocks T02), captured by the Leader** read-only on `zz_specprev` at `32ecfac691`:
   - the key → area map the current code computes (JSON entry, else `other`) for every `parameters.key` with
     `category = 2`;
   - the group order;
   - saved to `docs/specs/changes/specificity-sections/probes/before-groups.tsv`, with credentials and paths
     scrubbed (hard rule 12).
-- [ ] **Save-parity baseline (blocks T07):** the `custom_parameters` dump after the AC-005 save script run on a
+- [x] **Save-parity baseline (blocks T07):** the `custom_parameters` dump after the AC-005 save script run on a
   fresh copy at `32ecfac691`, kept in `probes/`.
-- [ ] Working tree clean apart from this spec folder; branch 1 commit ahead of origin, not pushed (owner: no push).
+- [x] Working tree clean apart from this spec folder; branch 2 commits ahead of origin, not pushed (owner: no push).
 
 ## 3. Task List
 
 ### CHG-SPECSECT-001-T01 — Schema migration, entities, mappings, DAOs
 
-- **Status:** [ ] · **Size:** M · **Depends on:** —
+- **Status:** [x] · **Size:** M · **Depends on:** —
 - **Requirements:** DA-001; DA-006 (column sizes, unique code); OPS-001/002 (history table exists); FN-001
 - **Design:** §5.1–5.3, §4 (data rows), DD-1, DD-3; P-13, P-14
 - **Scope:**

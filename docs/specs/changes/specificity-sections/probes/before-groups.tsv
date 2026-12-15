@@ -1,0 +1,89 @@
+# Before-state key -> area map, computed as SpecificityMetadata does at 32ecfac691 (JSON entry, else other),
+# over DISTINCT parameters.key WHERE category = 2 on a local AICCRA copy. Columns: group_order area area_label key
+0	projects	Projects	crp_activities_module
+0	projects	Projects	crp_budget_gender
+0	projects	Projects	crp_contact_point_edit_project
+0	projects	Projects	crp_enable_budget_execution
+0	projects	Projects	crp_lessons_active
+0	projects	Projects	crp_leverages_module
+0	projects	Projects	crp_location_csv_activities
+0	projects	Projects	crp_lp6_active
+0	projects	Projects	crp_managing_partners_contact_persons
+0	projects	Projects	crp_multiple_coa
+0	projects	Projects	crp_next_users
+0	projects	Projects	crp_nonPPAPartner_resp_required
+0	projects	Projects	crp_other_locations
+0	projects	Projects	crp_partners_office
+0	projects	Projects	crp_ppa_enable_project_description
+0	projects	Projects	crp_project_budget_zero
+0	projects	Projects	crp_project_page
+0	projects	Projects	crp_show_project_outcome_communications
+0	projects	Projects	crp_view_highlights
+0	projects	Projects	journal_articles_indicator_popup_active
+0	projects	Projects	partner_requests_to_clarisa
+0	projects	Projects	previous_project_id_field_active
+0	projects	Projects	project_activity_creation_active
+0	projects	Projects	project_website_year_value
+0	projects	Projects	show_contribution_performance_indicator_deprecated_tab_active
+1	deliverables	Deliverables	crp_custom_gender
+1	deliverables	Deliverables	crp_deliverable_intellectual_asset
+1	deliverables	Deliverables	crp_has_disemination
+1	deliverables	Deliverables	crp_has_specific_management_deliverable_type
+1	deliverables	Deliverables	crp_one_gender
+1	deliverables	Deliverables	deliverable_completed_in_previous_phases_active
+1	deliverables	Deliverables	deliverable_melia_module_active
+1	deliverables	Deliverables	deliverable_participants_general_info_active
+1	deliverables	Deliverables	deliverable_shared_clusters_trainees_active
+1	deliverables	Deliverables	duplicated_deliverables_functionality_active
+1	deliverables	Deliverables	handle_wos_service_active
+1	deliverables	Deliverables	notify_deliverable_status_change
+1	deliverables	Deliverables	shfrm_contribution_active
+2	innovations	Innovations	innovation_alliance_alignment_active
+2	innovations	Innovations	innovation_co_developing_institutions_active
+2	innovations	Innovations	innovation_cross_cutting_alignment_active
+2	innovations	Innovations	innovation_link_to_other_reported_in_prms_active
+2	innovations	Innovations	innovation_section_active
+2	innovations	Innovations	innovation_value_chains_active
+3	oicrs	OICRs	oicr_alliance_alignment_active
+3	oicrs	OICRs	oicr_cross_cutting_alignment_active
+3	oicrs	OICRs	oicr_score_field_active
+3	oicrs	OICRs	oicr_tag_field_manual_manage_active
+4	fundingSources	Funding sources	crp_division_fs
+4	fundingSources	Funding sources	crp_email_funding_source
+4	fundingSources	Funding sources	crp_fs_w1w2_cofinancing
+4	fundingSources	Funding sources	crp_has_research_human
+4	fundingSources	Funding sources	crp_status_funding_sources
+5	impactPathway	Impact pathway	crp_baseline_indicators
+5	impactPathway	Impact pathway	crp_cluster_leader
+5	impactPathway	Impact pathway	crp_ip_outcome_indicator
+5	impactPathway	Impact pathway	impact_pathway_cross_cutting_markets_active
+5	impactPathway	Impact pathway	portfolio_feature_active
+6	feedback	Feedback	feedback_active
+6	feedback	Feedback	feedback_clarification_needed_active
+6	feedback	Feedback	feedback_draft_active
+6	feedback	Feedback	feedback_new_comment_field_active
+6	feedback	Feedback	highlight_comments_active
+7	home	Home	homepage_hide_section_map
+7	home	Home	homepage_timeline_active
+8	login	Login	cognito_auth_active
+8	login	Login	system_otp_excluded_email_domains
+8	login	Login	system_otp_login_active
+8	login	Login	system_password_login_active
+9	emails	Emails	crp_email_support_team
+9	emails	Emails	crp_enable_email_notification
+9	emails	Emails	tip_notification_email_active
+10	reports	Reports	crp_reports_description
+10	reports	Reports	generate_pentaho_OICRs_report_active
+10	reports	Reports	generate_pentaho_innovations_report_active
+10	reports	Reports	local_pdf_report_engine_active
+10	reports	Reports	show_gender_keywords_summaries
+10	reports	Reports	summary_ai_report_tab_active
+11	system	System	ai_section_active
+11	system	System	button_guide_active
+11	system	System	crp_bi_module_active
+11	system	System	crp_has_contact_point
+11	system	System	crp_has_regions
+11	system	System	crp_pmu_closed
+11	system	System	crp_powb_program_change
+11	system	System	tip_section_active
+11	system	System	tip_security_active
