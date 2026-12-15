@@ -269,7 +269,7 @@ an image for a key with no metadata entry fails `SpecificityMetadataTest`. Optio
 **Optional step when you add a specificity** (after the migration, the two `APConstants` files and the usage): add its
 entry to the JSON (pick an existing area and the effects it really has), and, if you can, capture the two preview
 images. Skipping it is allowed: the row simply lands under *Other* without chips. Nothing enforces it yet; see the
-pending item recorded in `docs/specs/changes/specificity-previews/execution.md` (D3).
+pending item recorded in `docs/specs/archive/2026-12-15-changes--specificity-previews/execution.md` (D3; also in `docs/specs/kaizen/changes--specificity-previews.md`).
 
 **Preview catalog (2026-12-15).** `innovation_section_active`, `homepage_timeline_active`,
 `homepage_hide_section_map`, `deliverable_melia_module_active`. Capture method per key is in the table above.
