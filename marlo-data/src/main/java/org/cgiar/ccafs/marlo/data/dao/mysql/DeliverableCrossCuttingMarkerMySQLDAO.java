@@ -27,6 +27,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.hibernate.SessionFactory;
+import org.hibernate.query.Query;
 
 @Named
 public class DeliverableCrossCuttingMarkerMySQLDAO extends AbstractMarloDAO<DeliverableCrossCuttingMarker, Long>
@@ -99,6 +100,15 @@ public class DeliverableCrossCuttingMarkerMySQLDAO extends AbstractMarloDAO<Deli
 
   }
 
+
+  @Override
+  public List<DeliverableCrossCuttingMarker> getDeliverableCrossCuttingMarkersByPhase(long phaseID) {
+    Query<DeliverableCrossCuttingMarker> query = this.getSessionFactory().getCurrentSession().createQuery("from "
+      + DeliverableCrossCuttingMarker.class.getName() + " where phase.id = :phaseId order by id",
+      DeliverableCrossCuttingMarker.class);
+    query.setParameter("phaseId", phaseID);
+    return super.findAll(query);
+  }
 
   @Override
   public DeliverableCrossCuttingMarker save(DeliverableCrossCuttingMarker deliverableCrossCuttingMarker) {

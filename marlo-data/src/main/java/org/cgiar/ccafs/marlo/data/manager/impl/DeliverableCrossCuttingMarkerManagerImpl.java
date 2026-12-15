@@ -84,6 +84,11 @@ public class DeliverableCrossCuttingMarkerManagerImpl implements DeliverableCros
   }
 
   @Override
+  public List<DeliverableCrossCuttingMarker> getDeliverableCrossCuttingMarkersByPhase(long phaseID) {
+    return deliverableCrossCuttingMarkerDAO.getDeliverableCrossCuttingMarkersByPhase(phaseID);
+  }
+
+  @Override
   public DeliverableCrossCuttingMarker
     saveDeliverableCrossCuttingMarker(DeliverableCrossCuttingMarker deliverableCrossCuttingMarker) {
 
