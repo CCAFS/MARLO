@@ -248,6 +248,32 @@ Fixed overlays (chat widget, help button, cookie banner) were hidden before capt
 crop to the affected area, add `marloParameters.appearsIn.<storedKey>` to `global.properties`, and run
 `SpecificityMetadataTest` (it fails on an unpaired image).
 
+### Specificity metadata file and the optional "describe a new specificity" step
+
+<!-- @akili-spec changes/specificity-previews (T07) -->
+
+The Specificities tab groups rows, shows effect chips and offers filters from one file:
+`marlo-web/src/main/resources/specificities/specificity-metadata.json`. It is keyed by the **stored** key
+(`crp_has_contact_point`, not the displayed `system_has_contact_point`) and holds the allowed `areas`, the allowed
+`effects` and, per key, `{"area": "...", "effects": [...]}`. `SpecificityMetadataLoader` reads it on every request
+that builds `CrpParametersAction` (no cache across requests, so a redeploy is the only reload). A missing or invalid
+file does not break the screen: every row falls under *Other*, no chips, no previews, and one `ERROR` is logged per
+load (`SpecificityMetadataLoader.java`, "Specificity metadata unavailable"). Saving is unaffected.
+
+**Image naming rule.** `<storedKey>-off.png` and `<storedKey>-on.png` under
+`marlo-web/src/main/webapp/global/images/specificities/`. Both files must exist for the Preview control to appear;
+an image for a key with no metadata entry fails `SpecificityMetadataTest`. Optional "Appears in" text is
+`marloParameters.appearsIn.<storedKey>` in `global.properties`. Display labels come from
+`marloParameters.area.<area>` and `marloParameters.effect.<effect>`.
+
+**Optional step when you add a specificity** (after the migration, the two `APConstants` files and the usage): add its
+entry to the JSON (pick an existing area and the effects it really has), and, if you can, capture the two preview
+images. Skipping it is allowed: the row simply lands under *Other* without chips. Nothing enforces it yet; see the
+pending item recorded in `docs/specs/changes/specificity-previews/execution.md` (D3).
+
+**Preview catalog (2026-12-15).** `innovation_section_active`, `homepage_timeline_active`,
+`homepage_hide_section_map`, `deliverable_melia_module_active`. Capture method per key is in the table above.
+
 ### Specificity metadata notes
 
 - `crp_multiple_coa`: no code reader was found under its constant (P-11 search, 2026-12-15); the constant exists

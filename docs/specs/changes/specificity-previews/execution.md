@@ -277,3 +277,70 @@
   - P-6 CDN check.
   - Save parity against the AC-005 baseline.
 - **Final verification:** green.
+
+## Pending items recorded by T07 (2026-12-15), for `/akili-archive` to write into the kaizen entry
+
+- **D3 (enforcement of metadata upkeep, deferred epic).** Option B is the leaning: a test that scans the migrations and
+  fails when a new specificity has no entry in `specificity-metadata.json`; it changes TRD MO-1 and needs lead review.
+  Option A is a step in AGENTS.md's Specificity Implementation Guide. Neither is edited by this spec (D2); apply on `staging`.
+- **P-6 (production image URLs).** Not settled: dev has not received the branch at the close of T07. Handed off
+  (Kenji, 2026-12-15): after the branch reaches dev, confirm one `${baseUrlCdn}/global/images/specificities/<key>-off.png`
+  returns 200. The local instance returns 200 for all 8 images (`cdn.url` empty).
+- **Unrelated diff vs `origin/staging`:** `struts-superadmin.xml` shows a `tipManagement` action only on this branch
+  because `origin/staging` moved; not a change of this spec.
+
+### CHG-SPECPREV-001-T07 — Save parity, degraded mode, docs
+
+- **Final status:** PASS · **Date:** 2026-12-15 · **Implementer attempts:** 1
+- **Requirements covered:** DA-002 / AC-005 (both clauses), FN-007 / AC-006, FN-008 / AC-007, UI-003 + SEC-002 / AC-009 (code-level, gap recorded), AC-010 (T06 evidence), OPS-002, P-6 (handed off)
+- **Skills assigned:** `marlo-verify` (`systematic-debugging` on standby, not needed) · **Effort:** high
+
+#### Attempt 1 — PASS
+
+- **Files changed:**
+  - `probes/t07-parity-and-degradation.md` (new);
+  - `docs/specs/domain/parameters/agent-context.md` (+26, OPS-002 subsection: the metadata file, the image naming rule, the optional "describe a new specificity" step, the preview catalog);
+  - this file (the "Pending items recorded by T07" block: D3 and the P-6 hand-off).
+  - No source change. AGENTS.md and the TRD are untouched (D2).
+- **Implementer verification:**
+  - **AC-005**, two runs on `zz_specprev` with the baseline's value changes (id 2192 false → true, unit 45; id 2298 true → false, unit 47, both blocks opened in sequence). Each run collapsed two groups, filtered to 1 of 87 rows, opened a preview and saved with 1744 `crps[` inputs. Each updated 1 row; 0 inserted, 0 soft-deleted, 0 `is_active` flips; `modified_by` / `active_since` unchanged; 1738 rows, `MAX(id)` 2868, `auditlog` 961. Both diffs equal the baseline row for row.
+  - **Falsifier** (T04 mutation `$row.hide()` → `$row.remove()`, exploded JS only): inputs 1744 → 1056, **86 soft-deleted rows** (unit 45), `is_active = 0` 2 → 88. RED observed. The JS was reverted (`cmp` identical) and the DB restored from the pre-run dump (`cmp` equal to the Run 2 dump).
+  - **AC-006:** with the JSON corrupt (a shadowing file) and with it removed (the entry deleted from the packaged jar, then a restart), the screen renders 87 rows under one "Other 87 of 87" group with 0 chips and 0 previews. One ERROR is logged per load, from `SpecificityMetadataLoader.java:84` (`LOG.error("Specificity metadata unavailable, every specificity falls under Other. Source: {}, cause: {}", …)`); the logged causes are `JsonParseException` and `IOException`. Save writes id 2192 in both states. WAR and jar were restored (`cmp`) and the shadow file deleted.
+  - **AC-007:** the `system_has_contact_point` row sits in the `system` group with a `screen` chip, as in its metadata entry.
+  - **AC-009:** Settings shows 10 rows and Roles 12, with no new elements. The FTL diff against `origin/staging` leaves the Settings/Roles branch untouched. `superAdminStack` is still on `marloParameters` (`struts-superadmin.xml:103`), and `NOT_AUTHORIZED` remains at `CrpParametersAction.java:208`.
+  - **P-6:** handed off (Kenji, 2026-12-15), because dev has not received the branch.
+  - Probe scrub: `grep -rnE "@|/Users/|ktanaka|password" probes/t07-*` → no matches.
+- **Evidence re-run (Leader, non-author):**
+  - DB `zz_specprev`: 1738 rows, `MAX(id)` 2868, 2 inactive; ids 2192 true, 2298 false, 2330 false and active; `auditlog` 961.
+  - Exploded `marloParameters.js` `cmp`-identical to the source; no shadow JSON present.
+  - After a fresh login the live screen shows 13 groups, 8 previews and 1744 `crps[` inputs, which equals `probes/baseline-names.txt`.
+  - `NOT_AUTHORIZED` confirmed in the `save()` else-branch at `CrpParametersAction.java:208`.
+  - **VERIFIED.**
+- **Reviewer verdict:** `STATUS: PASS` (opus, full). No disqualifier applies: same DB copy, same value changes, and the dump includes `is_active` and `modified_by`. Both AC-005 clauses are met and the falsifier went red. Its answers to the three questions:
+  1. AC-009 code-level evidence is acceptable, because the guard code, interceptor stack and Settings/Roles markup are unchanged. The gap stays on record. A live non-super-admin check is optional: remove the role on the throwaway DB, request the page, restore the role.
+  2. The id 2330 `modified_by` change during the mutated run is not a parity concern: both real runs captured `modified_by` and it did not change.
+  3. The P-6 hand-off meets "Done when".
+- **ADVISORY:**
+  - Explain or label as unexplained the id 2330 `modified_by` write seen only under the mutated JS (likely the hardcoded-`getModifiedBy()` class).
+  - State the run order (preview opened before the filter) so the run can be repeated.
+  - In agent-context.md, "reads it on every request that builds `CrpParametersAction`" should read "on first use per request".
+  - Check whether the "Save request" ERROR line came from the POST or from the page load after the redirect.
+  - AC-009: `superAdminStack` is the first barrier; `:208` is the save-level backstop.
+- **Gaps recorded:**
+  - AC-009 has no live non-super-admin request and no HTML diff against a `staging` render; port 8080 belongs to another session.
+  - The Implementer reported about 62 tool calls against the 60-call bound and did not stop at a checkpoint. Recorded as a persona-bound overrun; the personas are UNMARKED, an accepted 2026-12-14 item.
+- **runtime events:** none
+- **spawns:** Implementer 66 calls, 154,407 tokens, ended complete; Reviewer 16 calls, 67,080 tokens, ended complete
+- **Running totals vs budget (revised §17):**
+
+  | Measure | Actual | Budget |
+  |---|---|---|
+  | Tasks | 7 | 7 |
+  | Production LOC | 959 | ~1000 |
+  | Test LOC | 366 | ~450 |
+  | Docs LOC, agent-context section | 56 | ~60 |
+  | Review rounds | 10 | 11 |
+
+  Within budget. Spec, execution and probe files are not counted, per the §17 basis.
+- **Open before merge:** revert the temporary cargo ports in `marlo-web/pom.xml` and clear `skip-worktree`; P-6 after dev deploy.
+- **Final verification:** green.

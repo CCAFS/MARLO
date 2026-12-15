@@ -245,7 +245,7 @@
 
 ### CHG-SPECPREV-001-T07 — Save parity, degraded mode, docs
 
-- **Status:** pending · **Size:** M · **Depends on:** T04, T05, T06, Pre-flight baseline
+- **Status:** [x] done (2026-12-15, PASS — see execution.md) · **Size:** M · **Depends on:** T04, T05, T06, Pre-flight baseline
 - **Requirements:** DA-002 (AC-005, including both BUT / AND IT MUST clauses), FN-007 (AC-006), FN-008 (AC-007), UI-003 + SEC-002 (AC-009), AC-010, OPS-002, P-6
 - **Design:** §6, §11, §14, DD-6, DD-7; P-2, P-6
 - **Scope:**
