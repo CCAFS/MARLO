@@ -608,17 +608,28 @@ width: 100% !important;
 }
 
 /* Section group: heading button plus the table body */
+/* Card (UI-003): the title is the head, the body holds the rows. Shape copied from .prq-card, on tokens */
 .crpParameters .spec-group {
   margin-bottom: 14px;
   border: 1px solid var(--marlo-border);
-  border-radius: var(--marlo-radius-xs);
+  border-radius: var(--marlo-radius-xl);
+  background: var(--marlo-surface);
+  box-shadow: var(--marlo-shadow-card);
   min-width: 0;
 }
 
 .crpParameters .spec-group-title {
   margin: 0;
+  border-bottom: 1px solid var(--marlo-border);
+  border-radius: calc(var(--marlo-radius-xl) - 1px) calc(var(--marlo-radius-xl) - 1px) 0 0;
   background: var(--marlo-surface-alt);
   font-size: 14px;
+}
+
+/* A collapsed group shows only its head: no divider and a fully rounded head */
+.crpParameters .spec-group-title:has(.spec-group-toggle[aria-expanded="false"]) {
+  border-bottom: 0;
+  border-radius: calc(var(--marlo-radius-xl) - 1px);
 }
 
 .crpParameters .spec-group-toggle {
@@ -629,6 +640,7 @@ width: 100% !important;
   padding: 9px 12px;
   border: 0;
   background: transparent;
+  border-radius: inherit;
   color: var(--marlo-ink);
   font: inherit;
   font-weight: 600;
@@ -658,8 +670,13 @@ width: 100% !important;
   color: var(--marlo-text);
 }
 
+/* The group toggle fills the card head: its ring sits inside the card so the card border never clips it */
+.crpParameters .spec-group-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
 .crpParameters .spec-group-body {
-  padding: 0 12px 8px;
+  padding: 8px 12px 12px;
   overflow-x: auto;
 }
 

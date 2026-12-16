@@ -113,7 +113,7 @@
 
 ### CHG-SUPREDES-001-T02 — Specificity groups as cards
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T01 (shared `superadmin.css`; run in sequence)
+- **Status:** [x] · **Size:** S · **Depends on:** T01 (shared `superadmin.css`; run in sequence)
 - **Requirements:** UI-003 (all clauses), UI-004 (all clauses), NF-001, NF-002, NF-005 (parameters FTL)
 - **Design:** §6.2, DD-4, DD-7; P-6, P-8, P-9, P-10
 - **Scope:**

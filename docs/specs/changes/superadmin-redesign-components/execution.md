@@ -113,3 +113,52 @@ Stopped for the owner, per the Budget Tripwire rule: "No mandate widens pre-appr
 **Owner decision (2026-12-16):** "has lo recomendado". The LOC budget is raised to ~380 and execution continues with T02.
 
 The edit was applied to `design.md` §10 and `tasks.md` §6. The forward sweep for `~260` over the spec folder found two sites, both updated. The `execution.md` mentions of ~260 are kept on purpose as historical record.
+
+### CHG-SUPREDES-001-T02 — Specificity groups as cards — PASS (2026-12-16)
+
+- **Implementer attempts:** 1.
+- **Requirements covered:** UI-003 (all clauses), UI-004 (all clauses, statically; rendered markup comparison is T03 AC-004), NF-001, NF-002, NF-005 for the parameters FTL.
+
+**Attempt 1**
+
+- **Files changed:** `superadmin.css` (+19/−2, all under `.crpParameters`); `marloParameters.ftl` (line 11 only, `?20261215-5` → `?20261216-1`).
+- **What the CSS does:**
+  - `.spec-group` becomes a card, using `--marlo-radius-xl`, `--marlo-surface` and `--marlo-shadow-card`.
+  - The title becomes the card head, with a bottom border and `--marlo-surface-alt`.
+  - A collapsed group shows only a fully rounded head, through `:has(.spec-group-toggle[aria-expanded="false"])`.
+  - The toggle's `:focus-visible` ring gets `outline-offset: -2px`.
+  - The body padding becomes `8px 12px 12px`.
+- **Implementer verification:**
+  - Clean build exit 0, Compiling 2442 / 1081 / 184, `Tests run: 1868, Failures: 0, Errors: 0, Skipped: 6`. `MarloParametersTemplateParseTest`: 11 green.
+  - Literal, namespace (`.crpParameters`) and FTL-scope greps: 0 lines each.
+  - `cache-bust-check.sh`: `ok marloParameters.ftl:11 - ?20261216-1` and `ok specificitySections.ftl:6 - ?20261216`. 16 other FTLs that load `superadmin.css` were already stale before this change (15 have no param, `globalUnitManagement.ftl` has `?20260723b`); none was edited, and every changed rule is namespaced.
+- **Red runs (observed, greenfield):**
+  - Appending `.spec-group { margin: 0; }` → namespace grep returns `+.spec-group { margin: 0; }` (1 line).
+  - Adding `color: #fff;` → literal grep returns `+  color: #fff;` ×4 (the sed hit 4 rules).
+  - A comment prefix on line 1 plus a trailing space on line 12 of `marloParameters.ftl` → FTL-scope grep returns 4 lines.
+
+  Each was restored and checked with `cmp`.
+- **Evidence re-run:** Leader-inline, VERIFIED. Identical build counts and test totals, `MarloParametersTemplateParseTest` 11/0/0, all three greps 0 lines, and the same two cache-bust ok lines.
+- **Reviewer:** `PASS`, opus, checklist mode.
+  - Hooks are unchanged.
+  - Collapse runs through jQuery `show()`/`hide()` (`marloParameters.js:570-577`), and no new `display` or `!important` rule can override it.
+  - `spec-group*` exists only inside the Specificities branch (`marloParameters.ftl:166-174`), so Settings, Roles and the page Save bar cannot match.
+  - All tokens are defined in `marlo-redesign.css`, and the 2px ring is kept.
+  - ADVISORY: none (diff under 50 LOC).
+- **Recorded gap, closed by the Leader:** the Implementer did not re-run the design-route skill-source and engine probe. The Leader ran it inline: skill source `vendored (4.11.0)` (`UPSTREAM.md` present); engine `ready (<skill-dir>/scripts/bin/darwin-arm64/impeccable, engine 0.1.18)`, which differs from `scripts/VERSION` 0.1.30; the probe reached location 2 before PATH, where T01 had reported PATH. No launcher or detector call was made.
+- **Design route evidence:** playbook `layout`; `polish light` done as a manual pass (tokens only, 2px ring, collapsed-head double border handled, no motion); `finish review: not run (AKILI execute)`.
+- **Not Done / Assumptions (Implementer):**
+  - `:has()` support is assumed. Without it a collapsed card shows a double bottom line, and nothing breaks.
+  - The −2px outline offset was a judgment call.
+  - The look is checked live in T03.
+
+  No owed item, so no continuation.
+- **Spawns:** Implementer 8 calls, 106,614 tokens, ended complete. Reviewer 12 calls, 58,089 tokens, ended complete.
+
+**Budget Tracking (running totals after T02)**
+
+| Measure | Budget | Actual | State |
+|---|---|---|---|
+| Tasks | 3 | 2 done | on track |
+| LOC (insertions, `marlo-web`) | ~380 (raised) | 316 + 20 = 336 | within |
+| Review rounds | 6 | 2 | on track |
