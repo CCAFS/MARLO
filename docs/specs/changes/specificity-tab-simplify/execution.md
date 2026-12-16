@@ -89,3 +89,99 @@ owner.
   - Review rounds: 1/10.
   - Not over budget. T01 ran about 2× its line estimate, mostly from the test file (124) and the helper (164).
     Flagged as a trend to watch at each later gate.
+
+### CHG-SPECSIMP-001-T02 — Remove effects — PASS (2026-12-16)
+
+- **Attempts:** 1. **Effort:** medium. **Skills:** `marlo-verify`, `impeccable-bridge`.
+- **Before the task:** T01 committed as `c33472fc44`. Cargo (task `bhzwtwgoj`) and the 8766 probe server were
+  stopped by task ID and PID, after checking the probe server's cwd.
+- **Files changed (10, +50 −702):**
+  - `marloParameters.ftl` (+4 −20):
+    - the switch row is `spec-filter-bar spec-filter-toggles`, with no label span, `role="group"` or
+      `aria-labelledby`;
+    - `effectList`, `rowMeta` and the chips block are removed, and the CHG-SPECPREV comment is updated;
+    - cache-bust: JS `?20261216-2` → `-3`, CSS `?20261216-4` → `-5`.
+  - `marloParameters.js` (53 lines changed): effects are removed from the state, the filter, the chip sync, the
+    click handler, the summary, serialize and parse. `parse` skips `e`, and the header comments are updated.
+  - `superadmin.css` (−8): `.spec-chips` and its comment are removed; `.spec-chip` and `.spec-filter-chip` stay.
+  - `global.properties` (−6): the 6 P-20 keys are removed. None is in `custom/*.properties` (Reviewer).
+  - `CrpParametersAction.java` (−47): `getSpecificityMetadata`, `warnSpecificitiesWithoutMetadata`, the field and
+    2 imports are removed.
+  - Deleted: `SpecificityMetadata.java`, `SpecificityMetadataLoader.java`, `SpecificityMetadataTest.java` (13 tests).
+  - `SpecificityMetadataGateTest.java` (45 lines changed): it reads the JSON itself through Jackson instead of the
+    deleted loader, with the assertions unchanged. The JSON file stays for T03, as tasks.md orders.
+  - `MarloParametersTemplateParseTest.java` (+3 −5): the effect-button assertions are replaced by "no
+    `spec-filter-effect`" and "no `marloParameters.effect.`"; the `:229` switch assertion is kept.
+  - `SpecificityMigrationScanner` is untouched. It never called the loader; its two message strings that name the
+    JSON are left for T03.
+- **Implementer verification:**
+  - Clean compile exit 0: marlo-data 2442, marlo-web 1080, test-classes 184.
+  - Suite `Tests run: 1868, Failures: 0, Errors: 0, Skipped: 6`.
+  - Parse test 15/0/0.
+  - Checkstyle `HEAD=0 working tree=0 delta=0`; hygiene ok.
+  - i18n: the removed lines are exactly the 6 keys, with no remaining reference.
+- **Red run (observed, against post-change code, reverted, `cmp` match):**
+  1. Effect button put back → `java.lang.AssertionError: no effect filter button remains (CHG-SPECSIMP-001 FN-001)`
+     at `MarloParametersTemplateParseTest.java:225` (`Tests run: 15, Failures: 1`).
+  2. `role="switch"` stripped → `java.lang.AssertionError: Only enabled is a switch: <button type="button" class="spec-switch spec-filter-only-enabled" aria-checked="false">`
+     at `:229` (`Tests run: 15, Failures: 1`). The Implementer stripped the attribute rather than deleting the
+     whole switch, as the narrowest mutation that trips the same assertion.
+- **Greps (re-run by the Leader):**
+  - AC-003 pattern (migrations excluded): 70 → 6. The 6 hits:
+    - `SpecificityMetadataGateTest.java:50, :53, :68` (T03);
+    - `SpecificityMigrationScanner.java:850, :854` (T03);
+    - `MarloParametersTemplateParseTest.java:226` (the negative assertion's own literal).
+  - `spec-filter-effect|data-effect`: FTL 3 → 0, JS 10 → 0.
+- **Evidence re-run (Leader inline, non-author):** with the classes wiped,
+  `mvn -o -pl marlo-web -am test` → exit 0. It compiled 2442 / 1080 / 184 files, and the result was
+  `Tests run: 1868, Failures: 0, Errors: 0, Skipped: 6`. The drop of 13 tests from 1881 equals the 13 `@Test`
+  in the deleted `SpecificityMetadataTest` (checked at HEAD). **VERIFIED.**
+- **Design-route evidence (Implementer):**
+  - skill source `vendored (4.11.0)`, not hash-verified;
+  - engine `ready (PATH, engine 0.1.18)`, launcher not used;
+  - route: playbook layout, ENV-2, Operate, polish light, motion none.
+  - Nothing was restyled.
+- **Reviewer (opus, checklist):** **PASS.**
+  - The diff meets FN-001, FN-002, FN-003, §6.1, §6.2, §6.4, DD-1, DD-2, DD-5 and the T02 block.
+  - Override b: no remaining user of the removed hooks, symbols or keys in `marlo-web/src`.
+  - Override d: the reversion is approved by DD-1 and DD-5, with the challenge recorded.
+  - The `e:` path is checked statically: an `e` part matches no branch in `parseSpecificityState`, serialize writes
+    only `s:`, `on:1` and `q:`, and `init()` rewrites the fragment.
+- **Spec tension (for the continue gate):** AC-003 expects 0 hits, but T02 requires the negative assertion
+  `no marloParameters.effect.`, whose literal matches the AC-003 grep. Both the Reviewer and the Leader propose
+  amending AC-003 to "= 1, the negative assertion in `MarloParametersTemplateParseTest`". The user's answer is
+  recorded here.
+- **Leader decision (cache-busting):**
+  - `cache-bust-check.sh` reports ok for both `marloParameters.ftl` references. It reports STALE for the 15 FTLs
+    that include `superadmin.css` with no param, and for one with `?20260723b`.
+  - Kept at this task's scope:
+    - the only CSS change removes `.spec-chips`, a rule used only on PTF Parameters;
+    - the three earlier specs on this branch bumped only `marloParameters.ftl`;
+    - the Reviewer classes it as advisory.
+- **ADVISORY (recorded, not acted on):**
+  - **Readability:** the T02 Scope bullet "the JSON are deleted" contradicts "The JSON file is deleted in T03". The
+    code follows T03. Fix the wording at archive.
+  - **Reliability:** the gate test's `texts()` keeps non-text items through `asText()`, where the old loader
+    filtered with `isTextual()`. This matters only for a malformed JSON, and only until T03.
+  - **Risk:** `SpecificityMigrationScanner.java:850, :854` name the JSON in failure messages, and T03's scope does
+    not name these strings. Forward pointer to T03: they must go, or AC-003 stays above its target.
+  - **Risk:** removing `role="group"` and the label changes the switch row's accessibility tree. DD-2 accepts this.
+    Forward pointer to T06: confirm in the keyboard and screen-reader pass that the switch is announced by its own
+    label.
+- **spawns:**
+  - Implementer: 29 calls, 143,562 tokens, ended complete.
+  - Reviewer: 17 calls, 87,369 tokens, ended complete.
+- **Running totals vs budget** (design §10 counts a deleted whole file as one line):
+  - Tasks: 2/6.
+  - LOC: T02 = 752 − 561 (3 deleted files) + 3 = 194 (estimate ~180). Total 532 / ~800.
+  - Review rounds: 2/10.
+  - Not over budget.
+  - Projection: the remaining estimates (T03 120, T04 230, T05 40, T06 60) would bring the total to about 982. That
+    would trip the ~800 tripwire during T04 or T06 unless they come in under their estimates. Reported at this gate.
+- **Gate decisions (user, 2026-12-16, "con lo recomendado"):**
+  - AC-003 is amended. It now reads "= 1, the negative assertion `no marloParameters.effect.` in
+    `MarloParametersTemplateParseTest`", in `requirements.md` and in the T03 Done criteria of `tasks.md`.
+    - This is an execute-time spec edit: it does not change the meaning of FN-003.
+    - It is carried to the T03 and T04 Reviewer briefs as a named conformance check.
+  - The budget stays at ~800 LOC. The tripwire stops the run if actual LOC passes it.
+  - T02 is committed as `♻️ refactor(parameters): Remove effects from the Specificities tab`.

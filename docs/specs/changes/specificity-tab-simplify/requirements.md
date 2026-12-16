@@ -215,7 +215,7 @@ data.
 |---|---|---|
 | AC-001 | FN-001 | Live: 0 effect buttons and 0 effect chips; switch, section chips, search, summary, clear all, empty state and expand / collapse all behave as before (new walkthrough) |
 | AC-002 | FN-002 | Live: an `e:` link opens with the rest applied, no console error, fragment rewritten without `e:`; JS test or walkthrough step |
-| AC-003 | FN-003 | Repo: the JSON, loader and model files are gone; `grep -rn "specificity-metadata\|SpecificityMetadata\|marloParameters.effect" marlo-web/src --exclude-dir=migrations` = 0 (71 at `4bcdab7535`; the applied migration `V2_6_0_20261215_1512__SeedParameterSections.sql:2` keeps its comment, because applied migrations are never edited) |
+| AC-003 | FN-003 | Repo: the JSON, loader and model files are gone; `grep -rn "specificity-metadata\|SpecificityMetadata\|marloParameters.effect" marlo-web/src --exclude-dir=migrations` = 1, the negative assertion `no marloParameters.effect.` in `MarloParametersTemplateParseTest` (amended 2026-12-16 at the T02 gate, user-approved: the T02-mandated assertion carries the literal) (71 at `4bcdab7535`; the applied migration `V2_6_0_20261215_1512__SeedParameterSections.sql:2` keeps its comment, because applied migrations are never edited) |
 | AC-004 | FN-004 | Test: preview keys come from category-2 keys and image pairs with mixed extensions; live: a preview shows for an existing key |
 | AC-005 | FN-005 | Test: guard cases for bad name, bad extension, unpaired, oversize, each red; the real directory passes |
 | AC-006 | FN-006 | Test: gate cases — no section passes; id fails; MIG-002, MIG-003, MIG-005 cases still red; no JSON case exists |

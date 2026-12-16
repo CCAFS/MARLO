@@ -1,6 +1,6 @@
 /*
  * ROOT CAUSE NOTE (CHG-SPECSECT-001 T09, FN-017): global.js runs $(window.location.hash) in its ready handler (to
- * scroll to an anchor). A fragment such as '#sf-45=s:projects;e:validation' is not a valid selector, so Sizzle throws
+ * scroll to an anchor). A fragment such as '#sf-45=s:projects;on:1' is not a valid selector, so Sizzle throws
  * there. With jQuery 1.12.4 an exception in a ready handler aborts every ready handler registered after it, so this
  * page's init() (events, restore) never ran when the page was opened or reloaded with a filter fragment.
  * This script is evaluated synchronously before DOM ready, so it takes the filter entries out of the URL right here
@@ -42,9 +42,9 @@ function attachEvents() {
   $('.removeParameter').on('click', removeParameter);
   $('.parameter-search').on('input', filterParametersBySearch);
   // CHG-SPECPREV-001: Specificities tab controls. Delegated, so they cover every Global Unit block.
-  // CHG-SPECSECT-001: the section chips, "All sections", the effect chips (aria-pressed), the switch (aria-checked),
+  // CHG-SPECSECT-001: the section chips, "All sections" (aria-pressed), the switch (aria-checked),
   // "Clear all" and "Expand all" / "Collapse all" all change the state object of their pane (T09).
-  $('.crps-list').on('click', '.spec-filter-section, .spec-filter-all-sections, .spec-filter-effect, '
+  $('.crps-list').on('click', '.spec-filter-section, .spec-filter-all-sections, '
       + '.spec-filter-only-enabled, .spec-filter-clear', onSpecificityFilterChange);
   $('.crps-list').on('click', '.spec-expand-all, .spec-collapse-all', onSpecificityExpandCollapseAll);
   // "Only enabled" is re-evaluated when a row's value changes (AC-003).
@@ -116,10 +116,9 @@ function filterParametersBySearch() {
 
 /*
  * CHG-SPECSECT-001 (FN-011..FN-014, DD-10): single visibility pass over the rows of $scope (a pane or a table).
- * The Specificities pane keeps one state object {sections, effects, onlyEnabled, q} (in $pane.data('specState')) and
+ * The Specificities pane keeps one state object {sections, onlyEnabled, q} (in $pane.data('specState')) and
  * the controls only mirror it. A row is visible when ALL of these hold (AND between filter types):
  *   - its section is one of the selected sections (OR within sections; no selection = every section),
- *   - it carries at least one of the selected effects (OR within effects; no selection = any),
  *   - "Only enabled" is off OR its checked radio is true,
  *   - the search term matches its key or description.
  * Settings and Roles have no filter bar, so for them this is the plain search they always had.
@@ -141,7 +140,7 @@ function applyParameterFilters($scope, searchTerm) {
     state.q = searchTerm;
   }
   var term = $.trim(state.q).toLowerCase();
-  var filterActive = term !== '' || state.effects.length > 0 || state.sections.length > 0 || state.onlyEnabled;
+  var filterActive = term !== '' || state.sections.length > 0 || state.onlyEnabled;
   var sectionCounts = {};
   var matchingOtherFilters = 0;
   var visibleTotal = 0;
@@ -153,15 +152,6 @@ function applyParameterFilters($scope, searchTerm) {
     var keyText = ($row.find('strong').text() || '').toLowerCase();
     var descText = ($row.find('small i').text() || '').toLowerCase();
     var matches = (keyText + ' ' + descText).indexOf(term) !== -1;
-
-    if(matches && state.effects.length) {
-      var rowEffects = $row.find('.spec-chip').map(function() {
-        return $(this).attr('data-effect');
-      }).get();
-      matches = state.effects.some(function(effect) {
-        return rowEffects.indexOf(effect) !== -1;
-      });
-    }
 
     if(matches && state.onlyEnabled) {
       matches = $row.find('input[type="radio"]:checked').val() === 'true';
@@ -215,9 +205,6 @@ function applyParameterFilters($scope, searchTerm) {
     var code = $(this).attr('data-section');
     $(this).attr('aria-pressed', state.sections.indexOf(code) !== -1 ? 'true' : 'false')
         .find('.spec-chip-count').text(sectionCounts[code] || 0);
-  });
-  $scope.find('.spec-filter-effect').each(function() {
-    $(this).attr('aria-pressed', state.effects.indexOf($(this).attr('data-effect')) !== -1 ? 'true' : 'false');
   });
   $scope.find('.spec-filter-only-enabled').attr('aria-checked', state.onlyEnabled ? 'true' : 'false');
 
@@ -293,7 +280,6 @@ function getSpecificityState($pane) {
 function emptySpecificityState() {
   return {
     sections: [],
-    effects: [],
     onlyEnabled: false,
     q: ''
   };
@@ -310,13 +296,6 @@ function buildSpecificitySummary($pane, state, visibleTotal, total) {
   if(state.sections.length) {
     groups.push($pane.find('.spec-filter-section').filter(function() {
       return state.sections.indexOf($(this).attr('data-section')) !== -1;
-    }).map(function() {
-      return chipLabel($(this));
-    }).get().join(', '));
-  }
-  if(state.effects.length) {
-    groups.push($pane.find('.spec-filter-effect').filter(function() {
-      return state.effects.indexOf($(this).attr('data-effect')) !== -1;
     }).map(function() {
       return chipLabel($(this));
     }).get().join(', '));
@@ -348,8 +327,6 @@ function onSpecificityFilterChange() {
     state.sections = [];
   } else if($control.hasClass('spec-filter-section')) {
     toggleInList(state.sections, $control.attr('data-section'));
-  } else if($control.hasClass('spec-filter-effect')) {
-    toggleInList(state.effects, $control.attr('data-effect'));
   } else if($control.is('[role="switch"]')) {
     state.onlyEnabled = !state.onlyEnabled;
   }
@@ -380,9 +357,10 @@ function onSpecificityExpandCollapseAll() {
 }
 
 /*
- * URL fragment (FN-017, DD-10): #sf-<globalUnitId>=s:<codes>;e:<effects>;on:1;q:<encoded>, one entry per pane that has
+ * URL fragment (FN-017, DD-10): #sf-<globalUnitId>=s:<codes>;on:1;q:<encoded>, one entry per pane that has
  * a non-empty state, joined by '&'. Written with replaceState so the Back button never steps through filter clicks.
- * Anything else in the fragment is kept as it is. An unknown pane, section code or effect is dropped without error.
+ * Anything else in the fragment is kept as it is. An unknown pane or section code is dropped without error, and so
+ * is an old 'e:' part (effects were removed): parse skips it, and the rewritten fragment no longer carries it.
  */
 function specificityPaneId($pane) {
   var match = /^type-\d+-(\d+)$/.exec($pane.attr('id') || '');
@@ -393,9 +371,6 @@ function serializeSpecificityState(state) {
   var parts = [];
   if(state.sections.length) {
     parts.push('s:' + state.sections.join(','));
-  }
-  if(state.effects.length) {
-    parts.push('e:' + state.effects.join(','));
   }
   if(state.onlyEnabled) {
     parts.push('on:1');
@@ -408,8 +383,7 @@ function serializeSpecificityState(state) {
 
 function parseSpecificityState($pane, text) {
   var requested = {
-    s: [],
-    e: []
+    s: []
   };
   var state = emptySpecificityState();
 
@@ -418,8 +392,8 @@ function parseSpecificityState($pane, text) {
     var key = colon === -1 ? part : part.substring(0, colon);
     var value = colon === -1 ? '' : part.substring(colon + 1);
 
-    if(key === 's' || key === 'e') {
-      requested[key] = value.split(',');
+    if(key === 's') {
+      requested.s = value.split(',');
     } else if(key === 'on') {
       state.onlyEnabled = value === '1';
     } else if(key === 'q') {
@@ -436,11 +410,6 @@ function parseSpecificityState($pane, text) {
     return $(this).attr('data-section');
   }).get().filter(function(code) {
     return requested.s.indexOf(code) !== -1;
-  });
-  state.effects = $pane.find('.spec-filter-effect').map(function() {
-    return $(this).attr('data-effect');
-  }).get().filter(function(code) {
-    return requested.e.indexOf(code) !== -1;
   });
   return state;
 }

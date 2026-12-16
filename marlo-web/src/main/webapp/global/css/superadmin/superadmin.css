@@ -680,14 +680,6 @@ width: 100% !important;
   overflow-x: auto;
 }
 
-/* Effect chips: the text label is always shown and the border carries the shape, so colour is never the only cue */
-.crpParameters .spec-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin-top: 6px;
-}
-
 .crpParameters .spec-chip {
   display: inline-block;
   padding: 1px 9px;

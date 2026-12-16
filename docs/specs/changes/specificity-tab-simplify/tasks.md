@@ -106,7 +106,7 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ### CHG-SPECSIMP-001-T02 — Remove effects
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01
+- **Status:** [x] · **Size:** M · **Depends on:** T01
 - **Requirements:**
   - FN-001: no effect filter or chips. The switch, section chips, search, summary, clear all, empty state and
     expand / collapse all keep working. BUT the shared chip styles are not removed or restyled.
@@ -221,7 +221,8 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
   - the suite is green;
   - the three falsifier reds are quoted;
   - `grep -rn "specificity-metadata\|SpecificityMetadata\|marloParameters.effect" marlo-web/src --exclude-dir=migrations`
-    = 0 is quoted (AC-003).
+    = 1 is quoted, the hit being the negative assertion in `MarloParametersTemplateParseTest` (AC-003 as amended
+    2026-12-16).
 
 ### CHG-SPECSIMP-001-T04 — Pencil control for the section
 

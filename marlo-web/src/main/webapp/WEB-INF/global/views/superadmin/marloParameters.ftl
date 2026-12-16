@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-2",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-3",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-4",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-5",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -147,11 +147,7 @@
                       [/#if]
                     [/#list]
                   </div>
-                  <div class="spec-filter-bar spec-filter-effects" role="group" aria-labelledby="spec-filter-label-${barKey}">
-                    <span class="spec-filter-label" id="spec-filter-label-${barKey}">[@s.text name="marloParameters.filter.label" /]</span>
-                    [#list action.specificityMetadata.effects as effectCode]
-                      <button type="button" class="spec-chip spec-filter-chip spec-filter-effect" data-effect="${effectCode}" aria-pressed="false">[@s.text name="marloParameters.effect.${effectCode}" /]</button>
-                    [/#list]
+                  <div class="spec-filter-bar spec-filter-toggles">
                     <button type="button" role="switch" class="spec-switch spec-filter-only-enabled" aria-checked="false"><span class="spec-switch-track" aria-hidden="true"><span class="spec-switch-thumb"></span></span><span class="spec-switch-label">[@s.text name="marloParameters.filter.onlyEnabled" /]</span></button>
                   </div>
                   <div class="spec-filter-summary" aria-live="polite" aria-atomic="true">
@@ -235,16 +231,11 @@
 
 [#macro parameterMacro element name index crpIndex=-1 isTemplate=false]
   [#local customName = "${name}[${index}]"]
-  [#-- CHG-SPECPREV-001: chips and preview are for Specificities rows only (category 2). Metadata and images are keyed by the STORED key. --]
+  [#-- CHG-SPECPREV-001: the preview is for Specificities rows only (category 2). Images are keyed by the STORED key. --]
   [#local isSpecificity = !isTemplate && ((element.parameter.category)!0) == 2]
   [#local storedKey = (element.parameter.key)!""]
-  [#local effectList = []]
   [#local hasPreview = false]
   [#if isSpecificity]
-    [#local rowMeta = action.specificityMetadata.find(storedKey)]
-    [#if rowMeta.isPresent()]
-      [#local effectList = rowMeta.get().effects]
-    [/#if]
     [#local previewPair = action.getSpecificityPreview(storedKey)]
     [#local hasPreview = previewPair.isPresent()]
   [/#if]
@@ -301,13 +292,6 @@
                 <option value="${inactiveSection.id?c}" selected="selected" disabled="disabled">${inactiveSection.name!""} [@s.text name="marloParameters.section.inactive" /]</option>
               [/#if]
             </select>
-          </div>
-        [/#if]
-        [#if effectList?has_content]
-          <div class="spec-chips">
-            [#list effectList as effectCode]
-              <span class="spec-chip" data-effect="${effectCode}">[@s.text name="marloParameters.effect.${effectCode}" /]</span>
-            [/#list]
           </div>
         [/#if]
         [#if hasPreview]

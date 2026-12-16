@@ -221,11 +221,9 @@ public class MarloParametersTemplateParseTest {
   @Test
   public void theFilterBarUsesPressedButtonsAndASwitchInsteadOfCheckboxes() throws IOException {
     String source = withoutComments();
-    assertFalse("the effect and Only enabled checkboxes are retired (FN-012)", source.contains("type=\"checkbox\""));
-    Matcher effect = Pattern.compile("<button[^>]*spec-filter-effect[^>]*>").matcher(source);
-    assertTrue("the effect chip is a button", effect.find());
-    assertTrue("the effect chip exposes aria-pressed: " + effect.group(), effect.group().contains("aria-pressed=\""));
-    assertTrue("the effect chip is a plain button, not a submit", effect.group().contains("type=\"button\""));
+    assertFalse("the Only enabled checkbox is retired (FN-012)", source.contains("type=\"checkbox\""));
+    assertFalse("no effect filter button remains (CHG-SPECSIMP-001 FN-001)", source.contains("spec-filter-effect"));
+    assertFalse("no effect message is read by the template (FN-003)", source.contains("marloParameters.effect."));
     Matcher toggle = Pattern.compile("<button[^>]*spec-filter-only-enabled[^>]*>").matcher(source);
     assertTrue("Only enabled is a button", toggle.find());
     assertTrue("Only enabled is a switch: " + toggle.group(), toggle.group().contains("role=\"switch\""));

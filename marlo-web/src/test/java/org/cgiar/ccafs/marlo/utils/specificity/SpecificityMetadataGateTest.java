@@ -27,12 +27,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -96,17 +99,33 @@ public class SpecificityMetadataGateTest {
     return declared;
   }
 
-  private static SpecificityMetadata realMetadata() throws IOException {
+  /** The real metadata file, read here until the file is removed (CHG-SPECSIMP-001 T03). */
+  private static JsonNode realMetadata() throws IOException {
     try (InputStream in = Files.newInputStream(REAL_JSON)) {
-      return SpecificityMetadataLoader.load(in, REAL_JSON.toString());
+      return new ObjectMapper().readTree(in);
     }
   }
 
+  private static List<String> texts(JsonNode array) {
+    List<String> values = new ArrayList<>();
+    for (JsonNode item : array) {
+      values.add(item.asText());
+    }
+    return values;
+  }
+
+  /** The allowed effect codes of the real metadata. */
+  private static Set<String> realEffects(JsonNode metadata) {
+    return new LinkedHashSet<>(texts(metadata.path("effects")));
+  }
+
   /** The declared effects of the real metadata, key by key, unknown values included. */
-  private static Map<String, List<String>> realDeclared(SpecificityMetadata metadata) {
+  private static Map<String, List<String>> realDeclared(JsonNode metadata) {
     Map<String, List<String>> declared = new LinkedHashMap<>();
-    for (String key : metadata.getKeys()) {
-      declared.put(key, metadata.find(key).get().getDeclaredEffects());
+    Iterator<Map.Entry<String, JsonNode>> fields = metadata.path("specificities").fields();
+    while (fields.hasNext()) {
+      Map.Entry<String, JsonNode> field = fields.next();
+      declared.put(field.getKey(), texts(field.getValue().path("effects")));
     }
     return declared;
   }
@@ -147,11 +166,11 @@ public class SpecificityMetadataGateTest {
 
   @Test
   public void realRunPassesOnTheRealFolderAndTheRealMetadata() throws IOException {
-    SpecificityMetadata metadata = realMetadata();
-    assertFalse("the real metadata file has no specificities", metadata.getKeys().isEmpty());
+    JsonNode metadata = realMetadata();
+    assertFalse("the real metadata file has no specificities", realDeclared(metadata).isEmpty());
     assertTrue("the baseline is not in " + MIGRATIONS.toAbsolutePath(), Files.exists(MIGRATIONS.resolve(BASELINE)));
     assertEquals(Collections.<String>emptyList(), SpecificityMigrationScanner.gate(MIGRATIONS, BASELINE, EXEMPTIONS,
-      realDeclared(metadata), metadata.getEffects()));
+      realDeclared(metadata), realEffects(metadata)));
   }
 
   /** I-8: a migration merged from staging between the old baseline and the seed would otherwise go ungated. */
@@ -165,9 +184,9 @@ public class SpecificityMetadataGateTest {
   /** The seed is the one file allowed to move sections (MIG-002), and only because it is the baseline. */
   @Test
   public void theSeedWouldFailTheGateWereItGatedBecauseItUpdatesSections() throws IOException {
-    SpecificityMetadata metadata = realMetadata();
+    JsonNode metadata = realMetadata();
     List<String> failures = SpecificityMigrationScanner.gate(MIGRATIONS, SECTIONS_DDL, EXEMPTIONS,
-      realDeclared(metadata), metadata.getEffects());
+      realDeclared(metadata), realEffects(metadata));
     assertFalse("the seed gates clean, so its UPDATEs are no longer seen", failures.isEmpty());
     for (String failure : failures) {
       assertTrue(failure, failure.startsWith(BASELINE + ": an UPDATE on parameters sets section_id for '"));
@@ -188,7 +207,7 @@ public class SpecificityMetadataGateTest {
    */
   @Test
   public void realRunCanFailWhenAKeyIsMissingFromTheMetadata() throws IOException {
-    SpecificityMetadata metadata = realMetadata();
+    JsonNode metadata = realMetadata();
     String fixture = "V2_6_0_20261215_1600__Fixture.sql";
     String key = "oicr_alliance_alignment_active";
     Path copy = folder.newFolder("real").toPath();
@@ -201,9 +220,9 @@ public class SpecificityMetadataGateTest {
       .getBytes(StandardCharsets.UTF_8));
     Map<String, List<String>> declared = realDeclared(metadata);
     assertEquals(Collections.<String>emptyList(),
-      SpecificityMigrationScanner.gate(copy, BASELINE, EXEMPTIONS, declared, metadata.getEffects()));
+      SpecificityMigrationScanner.gate(copy, BASELINE, EXEMPTIONS, declared, realEffects(metadata)));
     declared.remove(key);
-    assertOneFailure(SpecificityMigrationScanner.gate(copy, BASELINE, EXEMPTIONS, declared, metadata.getEffects()),
+    assertOneFailure(SpecificityMigrationScanner.gate(copy, BASELINE, EXEMPTIONS, declared, realEffects(metadata)),
       key, fixture, "add it");
   }
 
