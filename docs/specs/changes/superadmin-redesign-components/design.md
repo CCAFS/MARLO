@@ -1,7 +1,7 @@
 # Redesign Components On The Specificity Screens — Design
 
 **Spec ID:** CHG-SUPREDES-001
-**Status:** Draft
+**Status:** Implemented (validated 2026-12-16)
 **Last Updated:** 2026-12-16
 **Requirements:** `requirements.md` (UI-001…UI-006, NF-001…NF-005, AC-001…AC-009)
 

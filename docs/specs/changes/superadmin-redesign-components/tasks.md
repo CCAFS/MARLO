@@ -1,7 +1,7 @@
 # Redesign Components On The Specificity Screens — Tasks
 
 **Spec ID:** CHG-SUPREDES-001
-**Status:** Draft
+**Status:** Done (validated 2026-12-16)
 **Owner:** IBD Team — Kenji Tanaka
 **Last Updated:** 2026-12-16
 **Implements design:** docs/specs/changes/superadmin-redesign-components/design.md

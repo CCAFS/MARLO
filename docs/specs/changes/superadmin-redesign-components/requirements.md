@@ -1,7 +1,7 @@
 # Redesign Components On The Specificity Screens — Requirements
 
 **Spec ID:** CHG-SUPREDES-001
-**Status:** Draft
+**Status:** Implemented (validated 2026-12-16)
 **Owner:** IBD Team — Kenji Tanaka
 **Reviewers:** IBD team lead, Tech lead
 **Last Updated:** 2026-12-16
@@ -29,6 +29,7 @@
 | Source | `proposal.md` (approved 2026-12-16, commit `60d057f8ea`): Option A; OQ-1 other superadmin screens stay legacy; OQ-2 texts as proposed; OQ-3 code-led, no mockup |
 | Depends on | `changes/specificity-sections` (12/12 done, `cc197acb36`) |
 | Amendment | **Pivot 2026-12-16 (owner):** at the T03 screen review the owner asked for the whole *PTF Parameters* screen in the new design, for consistency. UI-004 is replaced (Settings, Roles, the Global Unit blocks, the tabs and the value controls are restyled), UI-006 adds the sticky save bar with save state to *PTF Parameters* (the legacy floating Save is retired there), AC-004 changes from "markup identical" to "posted fields identical", AC-009 is added. Recorded in `execution.md` → *Pivot Record: T03* |
+| Superseded later on this branch | Three clauses held when this spec closed and were replaced afterwards by CHG-SPECSIMP-001 (`changes/specificity-tab-simplify`, owner decisions 2026-12-16); the text below is kept as written. (1) UI-003 BUT "the effect chips": effects were removed from the Specificities tab (SPECSIMP FN-001). (2) UI-006 "dirty after … a section select": a section change now marks the form dirty only on the pencil's Confirm (SPECSIMP DD-7). (3) AC-004 baseline `12e6e2b231d0d6e1`: the branch baseline is `f39d3699b5c9db3b`, 1,707 controls, re-taken because a T03 section move changed the row order in the DB (SPECSIMP P-14). Recorded at validation (R1) |
 
 ## Glossary
 

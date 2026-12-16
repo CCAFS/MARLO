@@ -411,4 +411,4 @@ The edit was applied to `design.md` §10 and `tasks.md` §6. The forward sweep f
 | Accepted gap | No server path marks a PTF value in error (`CrpParametersAction` has no validation); the danger border is verified at the DOM layer only |
 | Follow-ups (owner, not in this spec) | F-1 save state after a refused save on Specificity sections; PTF search box and sort headers off the brand focus ring; PTF value-column width at 1024; the position-bound form risk (peer R11) for `changes/specificity-tab-simplify`; 16 superadmin FTLs with stale `superadmin.css` cache-busting |
 | Verification | compile + 1,872 tests (0 failures, 6 skipped) on the T01d tree; Checkstyle delta 0; cache-bust ok; i18n reviewed; live evidence in `probes/t03-live-verification.md` |
-| Commits | pending owner approval; no push |
+| Commits | `db72e73caa`, `2b243e3151`, `847d04e06b` (code) and `4bcdab7535` (docs); not pushed |
