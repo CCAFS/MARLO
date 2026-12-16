@@ -213,6 +213,10 @@ URL), `shared-state` (the `locations` section status is read and written by seve
 ~25–30, and the migration header and the resolver's javadoc and catch block added ~10 production lines. Scope is
 unchanged. See `execution.md` → T02 budget block.
 
+**Amended again 2026-12-16 after the T04 tripwire (owner decision):** final actuals accepted — Production LOC ~90 and
+Test LOC ~840. Cause: the menu render test needed a fake action for every property `menu-projects.ftl` reads (260
+lines against ~100). No code remains; scope is unchanged. See `execution.md` → T04 budget block.
+
 ## 14. Open Risks
 
 | Risk | Mitigation |

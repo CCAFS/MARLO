@@ -30,10 +30,10 @@ every row.
 
 | Measure | Budget (design §13, amended 2026-12-16 after the T02 tripwire) | Running total |
 |---|---|---|
-| Tasks | 4 | 3 (T01, T02, T03) |
-| Production LOC | ~85 (was ~60) | ~89 — **over by ~4 (T03; 6 of the 16 lines are javadoc and spec tags)** |
-| Test LOC | ~690 (was ~300–380) | 580 |
-| Review rounds | 6 | 4 |
+| Tasks | 4 | 3 closed (T01–T03); T04 automated part PASS, manual acceptance pending |
+| Production LOC | ~85 (was ~60) | ~90 — **over by ~5** |
+| Test LOC | ~690 (was ~300–380) | 840 — **over by ~150 (tripwire, T04)** |
+| Review rounds | 6 | 5 |
 
 ## Task Execution History
 
@@ -296,4 +296,66 @@ every row.
 - Reported to the owner at the T03 gate; not auto-approved.
 
 **Final verification:** PASS.
+
+### CHG-LOCSPEC-001-T04 — Menu, docs and manual acceptance
+
+- **Status:** automated part **PASS**; task stays `[~]` until the manual acceptance table passes or is handed off
+  (Done criteria).
+- **Date:** 2026-12-16
+- **Requirements covered (automated):** LOCSPEC-FN-002, NF-001; AC-1 (menu half), AC-2 (menu half).
+  Pending manual: AC-2 (submit half), AC-6, AC-7, AC-8 (toggle half), AC-9 (manual half) / P-4.
+- **Implementer attempts:** 1 (sonnet, effort low; skills `marlo-verify`, `cognitive-doc-design`)
+- **Files changed:**
+  - `marlo-web/src/main/webapp/WEB-INF/crp/views/projects/menu-projects.ftl` (+1/−1): Locations item gains
+    `'show': !((action.projectLocationsSectionHidden)!false)`. 0 CR before and after.
+  - `marlo-web/src/test/java/org/cgiar/ccafs/marlo/ftl/MenuProjectsLocationsRenderTest.java` (new, 260 lines, 2 tests).
+  - `docs/specs/domain/projects/agent-context.md` (+5): single-gate note; Activities menu-only gap as a follow-up.
+  - `docs/specs/domain/projects/requirements.md` (+2/−1): FN-002 qualifier.
+- **P-16 settled:** the real `menu-projects.ftl` renders under a FreeMarker `Configuration` (square-bracket syntax)
+  with a fake bean action and project and stubbed includes (`urlGlobalParams.ftl`, `discardChangesPopup.ftl`). No
+  parse-only fallback. Template errors are collected and must be empty, so the render test is also the FreeMarker
+  parse gate.
+- **Implementer verification:** clean compile exit 0; `MenuProjectsLocationsRenderTest` +
+  `ProjectStudiesProjectIdRenderTest` 4 run, 0 failures; Checkstyle new file HEAD=0 tree=0; hygiene ok.
+- **Red run (greenfield, observed in T04), each mutation restored (`cmp`):**
+  - `show` expression removed → `flagOnHidesTheLocationsItemAndItsCheck`:
+    `java.lang.AssertionError: the Locations item must be gone` (Failures: 1 of 2).
+  - `'show': false` hard-coded → `flagOffKeepsTheLocationsItemAndItsCheck`:
+    `java.lang.AssertionError: the Locations item must be there` (Failures: 1 of 2).
+- **Disqualifier:** met — the flag-on test asserts `menu-description` and `menu-partners` present, `id="menu-locations"`
+  absent, and the `#sectionsForChecking` text without `locations` but with `description` and `partners`, on one output.
+- **Closure sweep (KZ-…auth-flow-1):** `grep -niE "locations"` → `agent-context.md` 1 hit (table row, kept, note
+  added); domain `requirements.md` 2 hits (line 16 kept, FN-002 amended); domain `design.md` + `tasks.md` 4 hits
+  (routing and data, still true, kept); `grep -rniE "locations" reports/ai-context/` → 0 hits.
+- **Implementer assumption (verbatim):** the fake `action` stubs only what the template reads (specificity keys,
+  status, draft, submit permissions and similar). The `s.fielderror`, `s.property` and similar tags are no-ops, so the
+  test does not exercise the macros in `forms.ftl`.
+- **Evidence re-run (Leader-inline, non-author): VERIFIED.** Clean compile exit 0; the same 4 tests 0 failures;
+  Checkstyle delta 0; FTL 0 CR.
+- **Reviewer verdict:** **PASS** (opus, checklist; spawned under override (b), DOM hook `menu-locations`). Confirmed
+  at source that `[#if (item.show)!true]` (`menu-projects.ftl:129`) wraps the `<li id="menu-…">` (`:135`), the
+  `sectionsForChecking` append (`:144-147`) and the `trackedTotal` count (`:130-134`), so a hidden item leaves the menu,
+  the completeness list and the "X of Y" count. The Activities follow-up claim is backed by `proposal.md` C11 and
+  line 98, the spec's `requirements.md:82` and `design.md` P-17 and its risk table.
+- **ADVISORY:** none.
+- **runtime events:** none.
+- **spawns:** Implementer 17 calls, 108,667 tokens, ended complete; Reviewer 5 calls, 53,119 tokens, ended complete.
+
+**Budget (running totals after T04 automated part): TRIPWIRE FIRED.**
+
+| Measure | Budget (amended) | After T04 | Status |
+|---|---|---|---|
+| Tasks | 4 | 4 (T04 manual pending) | ok |
+| Production LOC | ~85 | ~90 (89 + 1) | over by ~5 |
+| Test LOC | ~690 | 840 (580 + 260) | **over by ~150 (+22 %)** |
+| Review rounds | 6 | 5 | ok |
+
+- **Cause:** the menu render test needed a fake action exposing every property `menu-projects.ftl` reads, plus stub
+  includes and an error collector: 260 lines against the ~100 projected from `ProjectStudiesProjectIdRenderTest`
+  (183 lines for a smaller template).
+- **No more code is planned:** the rest of T04 is the manual acceptance table. Escalated to the owner; not
+  auto-approved.
+- **Owner decision (2026-12-16):** accept the test overrun (final ~90 production, ~840 test; no scope change), commit
+  the automated part, and have the Leader run the manual acceptance table on the local instance. Recorded in
+  `design.md` §13.
 
