@@ -30,7 +30,7 @@
 
 - [x] `requirements.md`, `design.md` approved (pre-approved mode; judgment round 2 APPROVED).
 - [ ] Worktree clean except this spec folder; HEAD = `b5c2bf87dc`.
-- [ ] **Baseline (blocks T04):** the Leader captures, read-only on `aiccradb`, the per-(OICR, phase) binary distinct-value
+- [x] **Baseline (blocks T04):** the Leader captures, read-only on `aiccradb`, the per-(OICR, phase) binary distinct-value
       counts and the surplus count (P-8 query) into `execution.md`. Expected: 22,748 rows, 18,201 surplus, 2,371 groups,
       100 OICRs.
 
@@ -126,13 +126,14 @@
 
 ### BUG-OICR-QUANT-001-T04 — Backup-first cleanup migration
 
+- **Status:** [x] — PASS 2026-12-16 (see `execution.md`; P-11 settled, P-15 stays an owner check at deploy)
 - **Depends on:** Pre-flight baseline (independent of T01–T03 code)
 - **Module:** marlo-web (resources)
 - **Files touched:** `marlo-web/src/main/resources/database/migrations/V2_6_0_<YYYYMMDD>_<HHMM>__RemoveDuplicateStudyQuantifications.sql` (new; name from `~/.claude/skills/marlo-migration/scripts/new-migration.sh`)
 - **Requirements:** MIG-001, MIG-002, MIG-003, NF-002
 - **Design refs:** §3, §14, DD-4, DD-5; P-6, P-8, P-11, P-15, P-16
 - **Scope:** the three statements of design §3 (CREATE TABLE IF NOT EXISTS … LIKE; INSERT … SELECT with the binary
-  key and `b.id < a.id`, excluding ids already backed up; multi-table self-join DELETE restricted to backed-up ids).
+  key and `b.id < a.id`, excluding ids already backed up; multi-table self-join DELETE restricted to rows whose backup copy is identical in every column).
   No `$[`, no hardcoded ids or global units.
 - **First step (settles P-11, P-15):** on a throwaway copy, as the application DB user: `SHOW CREATE TABLE` of the
   backup table → no `FOREIGN KEY`; the CREATE succeeds. Outcome recorded in Done.
@@ -145,7 +146,7 @@
   3. Empty-table copy: succeeds, 0/0.
   4. Restore round trip: `INSERT … SELECT` backup rows not in source → 22,748 rows, distinct counts equal to baseline.
   5. Case check: insert two rows differing only by case ("Trained"/"trained") on the copy → both survive.
-- **Falsifier:** drop `BINARY` from the key → check 5 red (one of the two rows deleted); change `b.id < a.id` to
+- **Falsifier:** drop the binary cast from the key → check 5 red (one of the two rows deleted); change `b.id < a.id` to
   `b.id <> a.id` → every row of a group deleted, distinct counts drop (check 1 red).
 - **Red run:** predicted — greenfield artifact (observed in T04): both mutations run on a fresh throwaway copy and the
   red counts quoted in `execution.md`.
@@ -158,6 +159,8 @@
 
 ### BUG-OICR-QUANT-001-T05 — Live verification (blocking) and ai-context line
 
+- **Status:** [x] — PASS 2026-12-16 (live steps 1–4 and falsifier, see `execution.md`; item 6 fixed to the Reviewer's
+  text, committed on the owner's decision without a tenth round)
 - **Depends on:** T03, T04
 - **Module:** marlo-web (runtime) + `reports/ai-context/persistence-replication-managerimpl.md`
 - **Requirements:** FN-001..FN-004 end to end; confirms P-3 (Low) and P-14

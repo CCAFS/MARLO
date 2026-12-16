@@ -167,3 +167,149 @@ set in memory) and premise P-17 (`Phases.hbm.xml:543-545`, inverse, no cascade, 
   review rounds 5 of 7. **Budget tripwire fired on test LOC** — escalated to the owner (not auto-approved).
 - **Tripwire decision 2026-12-16:** owner accepted the test-LOC overrun (448) and approved the T01-T03 commit
   ("sí, acepta el exceso y haz el commit").
+
+## Pre-flight baseline (blocks T04) — 2026-12-16
+
+Captured by the Leader, read-only, on local `aiccradb` (queries in the P-8 shape, binary key incl. `quantification_type_id`):
+
+| Reading | Value |
+|---|---|
+| Total rows | 22,748 |
+| Surplus rows (older identical row exists) / OICRs | 18,201 / 100 |
+| Duplicate groups | 2,371 |
+| (OICR, phase) pairs / distinct values | 2,052 / 4,547 |
+| Fingerprint `MD5(GROUP_CONCAT(expected_id:id_phase:n ORDER BY expected_id,id_phase))` over the binary distinct-value counts | `9eb2c4b4736e6fe5abde2189a2b77770` |
+
+Matches the spec expectations (22,748 / 18,201 / 2,371 / 100); 22,748 − 18,201 = 4,547.
+
+### BUG-OICR-QUANT-001-T04 — Backup-first cleanup migration — Implementer report (awaiting Reviewer)
+
+- Date: 2026-12-16. Skills: `marlo-migration`. Effort: high. Review: full.
+- File created: `marlo-web/src/main/resources/database/migrations/V2_6_0_20261216_1312__RemoveDuplicateStudyQuantifications.sql`
+  (name from `new-migration.sh`, real clock; `V2_6_0` is the prefix of the newest existing migration).
+- Statements (design §3, in order): `CREATE TABLE IF NOT EXISTS …_bkp_a2841 LIKE …`; `INSERT … SELECT a.*` of every row
+  with an older identical row (key: `expected_id`, `id_phase`, `number`, `quantification_type_id` with `<=>`;
+  `type_quantification`, `target_unit`, `comments` with `BINARY … <=> BINARY …`) and not already backed up; multi-table
+  `DELETE a FROM source a JOIN backup k ON k.id = a.id JOIN source b ON b.id < a.id AND <same key>`. No `$[`, no ids,
+  no global units, no line over 120 characters. `SELECT a.*` is safe: `LIKE` preserves column order, and the source
+  table has no generated columns (`SHOW CREATE TABLE`: 8 plain columns).
+- Environment: throwaway databases `aiccradb_a2841_*` built from `aiccradb` after the baseline (the table plus its three
+  parent tables `phases`, `project_expected_studies`, `quantification_types`, loaded with `FOREIGN_KEY_CHECKS=0` only for
+  the load; foreign keys enforced afterwards). Copy baseline equals the Leader baseline: 22,748 / 18,201 / 100 / 2,371 /
+  2,052 / 4,547 / `9eb2c4b4736e6fe5abde2189a2b77770`.
+
+| # | Check | Result |
+|---|---|---|
+| 0 | P-11: `SHOW CREATE TABLE` of the backup table after the migration ran as the application DB user | no `FOREIGN KEY`; only `PRIMARY KEY` and the three plain `KEY` lines; `information_schema.table_constraints` FOREIGN KEY count for the backup table = 0. P-11 confirmed |
+| 0 | P-15: CREATE as the application DB user | succeeded, but `CURRENT_USER()` is `root@localhost` (the local `mysql.user`), so this proves nothing about a restricted user on shared environments; stays an owner check at deploy |
+| 1 | Run 1 on `_m` | backup 18,201; surplus 0 (OICRs 0); dup groups 0; total 4,547; pairs 2,052 / distinct 4,547; fingerprint `9eb2c4b4736e6fe5abde2189a2b77770` (binary key) |
+| 2 | Run 2 on `_m`, same file | `ROW_COUNT()` 0 after each of the three statements; source 4,547 → 4,547, backup 18,201 → 18,201; fingerprint unchanged |
+| 3 | Empty-table copy `_e` | succeeds; `ROW_COUNT()` 0 / 0 / 0; source 0, backup 0 |
+| 4 | Restore on `_m` (`INSERT … SELECT * FROM backup WHERE id NOT IN (source)`, foreign keys enforced) | 18,201 rows restored; total 22,748; surplus 18,201 / 100; dup groups 2,371; distinct 4,547; fingerprint `9eb2c4b4736e6fe5abde2189a2b77770` |
+| 5 | Case rows ("Trained" / "trained", same OICR, phase, number 987654.32, unit, comments) added to a fresh copy `_c` (total 22,750) | after the migration both survive (`Trained,trained`), total 4,549 = 4,547 + 2. Meaningful: `COUNT(DISTINCT type_quantification)` under the default collation = 1, `COUNT(DISTINCT BINARY …)` = 2 |
+| F1 | Mutated copy: every `BINARY` removed from the key (INSERT and DELETE), fresh copy `_f1` | RED: case rows 2 → 1 (only `Trained` left), binary distinct 2 → 1, total 4,548 (check 5 fails) |
+| F2 | Mutated copy: `b.id < a.id` → `b.id <> a.id` in INSERT and DELETE, fresh copy `_f2` | RED: backup 20,572; total 2,178; distinct values 2,178 (expected 4,547); pairs 1,232 (expected 2,052); fingerprint `7b2d4e5d83edea0ee0a51f5e3c46eb9a` (expected `9eb2…`). Every group of 2 or more rows was deleted whole; only singleton rows survived. (Copy included the 2 case rows, so 22,750 start rows) |
+
+- Deviations/notes: the "app user" locally is `root` (see P-15 above). An attempt to also show a parent `DELETE` is not
+  blocked by the backup table hit the unrelated `phases.next_phase` self-FK (error 1451), so it was dropped as a proof;
+  P-11 rests on the `SHOW CREATE TABLE` and the `information_schema` count. The mutated SQL lived only in `/tmp`.
+- Throwaway databases created and dropped (name checked against `aiccradb_a2841_` first): `_m`, `_e`, `_c`, `_f1`,
+  `_f2`, `_p`. `SHOW DATABASES LIKE 'aiccradb_a2841%'` → empty. No other schema touched; no Maven run; nothing committed.
+- **Leader evidence re-run (non-author, 2026-12-16):** fresh copy `aiccradb_a2841_leader` of the 4 tables dumped from
+  `aiccradb` by the Leader (FKs on during runs). Before = baseline (fingerprint `9eb2c4b4…`). Run 1: 4,547 rows, surplus 0,
+  groups 0, 2,052 pairs / 4,547 distinct, fingerprint unchanged, backup 18,201, FOREIGN KEY constraints on the backup
+  table 0. Run 2: src 4,547, bkp 18,201. Kept rows whose id is not the MIN(id) of their group in `aiccradb`: 0.
+  Restore round trip: 22,748 rows; MD5 over every column (HEX, ordered by id) = `f477a5d26d5c6204aaecb570e0b50fbd` on
+  the restored copy and on `aiccradb` — byte-exact. Copy dropped (name checked); no `aiccradb_a2841_*` left.
+- **Reviewer (full, opus):** PASS. Advisories, not gating: (1) the DELETE joins the backup by `id` only — a re-run after
+  an in-place edit between attempts could delete a row whose backup holds older values; (2) `BINARY expr` is deprecated
+  since MySQL 8.0.27 (warning 1287 only; local server 8.0.43 raises it, the statement runs); (3) triggers not covered by
+  P-6 — Leader checked: 0 triggers on the table in `aiccradb`.
+- **Running totals vs budget:** tasks 4 of 5; migration 35 lines; review rounds 6 of 7.
+
+### BUG-OICR-QUANT-001-T04 rework (Reviewer advisories 1–2) — Implementer report (awaiting Reviewer)
+
+- Date: 2026-12-16. Effort: xhigh (one above the first attempt). Same file name; the SQL was changed in place.
+- Advisory 1: the DELETE joins the backup row on the full row — `k.id = a.id` plus the other seven columns of the table
+  (`expected_id`, `id_phase`, `type_quantification`, `number`, `target_unit`, `comments`, `quantification_type_id`; 8
+  columns in `SHOW CREATE TABLE`), `<=>`, text columns as `CAST(x AS BINARY)`. A row is deleted only when its backup
+  copy is identical.
+- Advisory 2: every `BINARY x` became `CAST(x AS BINARY)`, same semantics. Header comment updated (case and trailing
+  spaces both count; DELETE needs an identical backup copy). No `$[`, no line over 120 characters.
+- Environment: fresh dump of `aiccradb` (table plus `phases`, `project_expected_studies`, `quantification_types`), loaded
+  with `FOREIGN_KEY_CHECKS=0` for the load only; copy baseline equals the Leader baseline.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Run 1 (`ROW_COUNT()` per statement) | 0 / 18,201 copied / 18,201 deleted; backup 18,201; total 4,547; surplus 0; groups 0; 2,052 pairs / 4,547 distinct; fingerprint `9eb2c4b4736e6fe5abde2189a2b77770` |
+| 2 | Run 2 | 0 / 0 / 0; source 4,547, backup 18,201 |
+| 3 | Empty table | succeeds, 0 / 0 / 0; source 0, backup 0 |
+| 4 | Restore round trip | 18,201 restored; 22,748 rows; surplus 18,201 / 100; groups 2,371; distinct 4,547; fingerprint equal to baseline |
+| 5 | Case rows "Trained" / "trained" | both survive, total 4,549 = 4,547 + 2 |
+| W | `SHOW WARNINGS` after each statement | run 1: none; run 2: only Note 1050 (table already exists, from `IF NOT EXISTS`). No 1287. Control: the old syntax `BINARY comments <=> BINARY 'x'` on the same server returns `Warning 1287 'BINARY expr' is deprecated…`, so the check can see it |
+| F1 | casts removed from the a-vs-b key (6 lines, INSERT and DELETE) | RED: case rows 2 → 1 (only `Trained`), total 4,548 |
+| F2 | `b.id <> a.id` (INSERT and DELETE) | RED: backup 20,572; total 2,178; distinct 2,178 (expected 4,547); pairs 1,232; fingerprint `7b2d4e5d83edea0ee0a51f5e3c46eb9a` |
+| F3 | run statements 1+2, then set `comments` of backup row id 84 to a stale value, then DELETE | new full-row DELETE: that row survives, source 4,548, backup 18,201. Mutated id-only DELETE: row deleted, source 4,547. RED for the old form |
+
+- First F1 attempt with a sed expression failed to parse and ran an empty file (case rows stayed 2, total 22,750); it was
+  discarded and redone with perl, which is the reading above.
+- Throwaway databases created and dropped, names checked against `aiccradb_a2841_`: `_m`, `_e`, `_r`, `_c`, `_f1`, `_f2`,
+  `_gnew`, `_gold`. `SHOW DATABASES LIKE 'aiccradb_a2841%'` → empty. No Maven, no commit, `tasks.md` untouched.
+- **Leader evidence re-run of the rework (non-author, 2026-12-16):** fresh dump of the 4 tables from `aiccradb` into
+  `aiccradb_a2841_leader2`. Run 1 with `--show-warnings`: no warnings; 4,547 rows, surplus 0, groups 0, 2,052 pairs /
+  4,547 distinct, fingerprint `9eb2c4b4…` = baseline, backup 18,201; kept rows not the MIN(id) of their original group:
+  0. Run 2: src 4,547, bkp 18,201. Restore round trip: 22,748 rows, full-row MD5 `f477a5d26d5c6204aaecb570e0b50fbd`
+  = `aiccradb`. Copy dropped (name checked).
+- **Safety sweep (Leader, `marlo-migration` §4, read-only):** 0 foreign keys reference the table in any of 18 local
+  schemas (incl. a production copy); 0 triggers, views or routines reference it; the table has the same 8 columns and
+  `latin1_swedish_ci` in all 18; it is created by a 2019 migration, so it exists on any database the migration reaches.
+- **Reviewer round 2 (full, opus):** PASS — rework is exactly advisories 1–2; no remaining way to delete a row without an
+  identical backup, the oldest of a group, or a distinct value; re-run after a failed attempt converges. Spec synced:
+  design §3 rows 2–3 and DD-4, tasks §T04 scope and falsifier now describe `CAST(… AS BINARY)` and the full-row join.
+- **Running totals vs budget:** tasks 4 of 5; review rounds 7 of 7 (budget reached; T05 needs one more — will flag).
+- **Tripwire decision 2026-12-16:** migration 48 lines vs ~35 and review rounds 7 of 7 with T05 pending; owner accepted
+  both and approved T05 ("sí, acepta el exceso y sigue con T05"). Budget amended: migration ~50, review rounds 8.
+
+## BUG-OICR-QUANT-001-T05 — Live verification (Leader, 2026-12-16)
+
+- **Setup:** full copy of `aiccradb` into `aiccradb_a2841_live` (623 tables, 19 functions + 12 procedures, functions
+  replayed with `READS SQL DATA`); worktree properties pointed at it with their own autosave folder; port 8080 was taken
+  by another worktree, so cargo ran on 8081 (pom ports edited under `skip-worktree`, reverted afterwards); clean
+  package build (marlo-data 2429, marlo-web 1073, tests 181 files). Phase 429 set editable on the copy only.
+- **Flyway at startup (deploy path):** 9 pending migrations applied, ours included: `Migrating … to version
+  2.6.0.20261216.1312 - RemoveDuplicateStudyQuantifications`, `schema_version.success = 1`, `execution_time = 10939` ms.
+  After it: 4,547 rows, surplus 0, groups 0, 2,052 pairs / 4,547 distinct, fingerprint `9eb2c4b4…` = baseline, backup
+  18,201. OICR 3577 shows 6 rows per phase: six genuinely distinct values (two `569 trained` rows differ in comments by
+  one byte, 64 vs 63 characters — kept apart on purpose, as Java does).
+- **Browser (Playwright, isolated context; Save clicked after page init):** OICR 3577, phase 429 (Planning 2026).
+
+| Step | Action | Rows per phase 429 / 430–443 | Result |
+|---|---|---|---|
+| — | Before | 6 / 6 each (control OICR 3600: 2 / 2 each) | — |
+| 1 | Save unchanged, twice (2 `auditlog` entries) | 6 / 6 each | PASS (FN-001) |
+| 2 | Add two identical rows (1500, `people a2841`, `live check A2-2841`), save | 8 / 7 each — exactly one `1500` row in each of 430–443 | PASS (FN-002 amended; P-3 confirmed live) |
+| 3 | Edit row 16768 569→600, save | 8 / 7 each; every later phase holds `600` and the other (distinct) `569`; the edited 569 is gone | PASS (FN-003; P-14 flush confirmed) |
+| 4 | Add `0`, `zero a2841`, empty comments → replicated once to each of 430–443; then remove it in 429 and save | 9 / 8 → 8 / 7 each; 0 `zero a2841` rows left; surplus in 430–443 = 0 | PASS (FN-004) |
+| — | OICR 3600 (control) throughout | 2 / 2 each | unchanged |
+
+  A row with number 0 and every text field empty is dropped by the action before saving (`isBlankQuantification`,
+  `ProjectExpectedStudiesAction.java:5075`), as on `staging`; step 4 therefore used a non-blank zero row.
+- **Falsifier (red, re-observed because the copy differs from the proposal's):** a build of `b5c2bf87dc` in a temporary
+  detached worktree on the same copy (Flyway: version 2.6.0.20261216.1312 newer than the latest local, no migration
+  run). One unchanged save of OICR 3577 in phase 429: 430–443 went 7 → 15 each (+112 rows); control OICR 3600 stayed
+  2 each. The fixed build kept them at 7.
+- **Teardown:** both instances stopped by PID; temporary worktree removed; `marlo-web/pom.xml` and the properties file
+  restored; `aiccradb_a2841_live` dropped (name checked), `SHOW DATABASES LIKE 'aiccradb_a2841%'` empty; no
+  `Exception occurred` in either log, so 0 error emails.
+- **Premises:** P-3 settled as *outcome independent of refresh* (Hibernate's refresh itself not observed; FN-002 held
+  live, DD-7); P-14 confirmed live (edit and delete persisted). Ledger rows P-3 and P-11 updated in design §18.
+- **Reviewer round 1 (checklist, opus):** FAIL — P-3 row not updated in the ledger (Done criterion); advisory: the
+  cache reason applies to `Long`/`Integer` only. Fixed: P-3 settled and P-11 verified in design §18 (header now
+  verified 15, `UNVERIFIED` 2, both Low); ai-context item 6 reworded by the Implementer.
+- **Budget:** review rounds 8 of 8 used; the re-review is round 9 — escalated; owner accepted it and the commit on 2026-12-16 ("sí, acepta la ronda y haz el commit").
+- **Reviewer round 2 (round 9 overall, scoped):** FAIL — P-3/P-11 fix confirmed; the reworded item 6 added a false
+  clause ("`==` on any boxed type also fails on null"; the clause came from the Leader's brief, not the Implementer).
+  Fixed to the Reviewer's option 2 verbatim: only (`Long`, `Integer`), clause dropped. A tenth round escalated to the
+  owner.
+- **Owner decision 2026-12-16:** commit without a tenth review round ("sí, haz el commit ya"); the item-6 text equals the
+  Reviewer's option 2 verbatim (diff checked by the Leader, all lines ≤ 120 chars).
