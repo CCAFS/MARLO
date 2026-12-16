@@ -30,10 +30,10 @@ every row.
 
 | Measure | Budget (design §13, amended 2026-12-16 after the T02 tripwire) | Running total |
 |---|---|---|
-| Tasks | 4 | 2 (T01, T02) |
-| Production LOC | ~85 (was ~60) | ~73 |
-| Test LOC | ~690 (was ~300–380) | 469 |
-| Review rounds | 6 | 3 |
+| Tasks | 4 | 3 (T01, T02, T03) |
+| Production LOC | ~85 (was ~60) | ~89 — **over by ~4 (T03; 6 of the 16 lines are javadoc and spec tags)** |
+| Test LOC | ~690 (was ~300–380) | 580 |
+| Review rounds | 6 | 4 |
 
 ## Task Execution History
 
@@ -233,3 +233,67 @@ every row.
   render gate) and pausing.
 
 **Final verification:** PASS.
+
+### CHG-LOCSPEC-001-T03 — Direct access to the Locations section
+
+- **Final status:** PASS
+- **Date:** 2026-12-16
+- **Requirements covered:** LOCSPEC-SEC-001, LOCSPEC-NF-001; AC-6 (including its AND IT MUST)
+- **Implementer attempts:** 1 (sonnet, effort medium; skills `marlo-verify`, `error-handling-patterns`)
+- **Files changed:**
+  - `marlo-web/src/main/java/org/cgiar/ccafs/marlo/action/projects/ProjectLocationAction.java` (+16, −0): new
+    `execute()` override returning `NOT_AUTHORIZED` when the resolver is `true`, else `super.execute()`; early return
+    as the first statement of `validate()` when the resolver is `true`. File is LF (0 CR); targeted edit.
+  - `marlo-web/src/test/java/org/cgiar/ccafs/marlo/action/projects/ProjectLocationActionHiddenSectionTest.java` (new,
+    111 lines, 4 tests).
+- **Implementer verification:** clean compile exit 0; `ProjectLocationActionHiddenSectionTest` +
+  `ProjectLocationsPreservedInputsTest` 8 run, 0 failures; Checkstyle HEAD=1 tree=1 delta 0 (pre-existing
+  `MethodLength` at `ProjectLocationAction.java:538`); hygiene check ok.
+- **Red run (greenfield, observed in T03), each mutation applied to the post-change code and restored (`cmp`):**
+  - M1, `validate()` guard deleted → `aHiddenSectionIsNotValidatedOnSave`:
+    `java.lang.AssertionError: expected:<0> but was:<1>`; the other three green.
+  - M2, `execute()` override deleted → `aHiddenSectionRefusesWithoutFlags`:
+    `org.junit.ComparisonFailure: expected:<[403]> but was:<[input]>`; `aHiddenSectionIsNotValidatedOnSave` errored
+    `java.lang.NullPointerException: Cannot invoke "org.cgiar.ccafs.marlo.security.BaseSecurityContext.hasPermission(String)" because "this.securityContext" is null`
+    (`save()` dispatched with null collaborators — caused by the mutation, so it counts under the Disqualifier).
+  - M3, both resolver checks inverted → all four red: `expected:<0> but was:<1>`, `expected:<[input]> but was:<[403]>`,
+    `expected:<1> but was:<0>`, `expected:<[403]> but was:<[input]>`.
+- **Not Done / Assumptions (verbatim, assumptions only — no owed item, no continuation):**
+  - The task's test for "flag on + save = true" also asserts `validate()` leaves the stub unrecorded and `execute()`
+    returns "403". I put both in one test, `aHiddenSectionIsNotValidatedOnSave`.
+  - In the flag-off save test I set the CSV specificity to "true" in the session. This makes `validate()` read
+    `getProjecInfoPhase(...).getActivitiesCSVFile()`, so the NF-001 path with null `activitiesCSV` actually runs.
+- **Evidence re-run (Leader-inline, non-author): VERIFIED.** Clean compile (wiped target dirs) exit 0; 23 tests
+  across 5 classes (`ProjectLocationActionHiddenSectionTest` 4, `ProjectLocationsPreservedInputsTest` 4,
+  `BaseActionProjectLocationsSectionHiddenTest` 9, `ValidateProjectSectionActionLocationsHiddenTest` 3,
+  `ProjectLeaderEditActionLocationsHiddenTest` 3), 0 failures; Checkstyle HEAD=1 tree=1 delta 0.
+- **Reviewer verdict:** **PASS** (opus, lens checklist). Checked at source: `NOT_AUTHORIZED = "403"`
+  (`BaseAction.java:181`); `{crp}/locations` (`struts-projects.xml:629`) is in package `projects` extending
+  `marlo-default`, whose global `403` result is at `struts.xml:602`; `BaseAction.execute()` (`:2016-2032`) dispatches
+  save/delete/cancel/next/add/submit, so the override blocks all six; no prior `execute()` override; flag-off path
+  unchanged; the resolver read (`CustomParameterManagerImpl.java:78`) is not `@Transactional`.
+- **ADVISORY (not gating):**
+  - Reliability: on a shown section the resolver reads the parameter twice per request (`validate()` and
+    `execute()`); correct, could be cached per instance if more gates appear.
+  - Risk: with the flag on, `cancel`/`next`/`submit` also return 403, as LOCSPEC-SEC-001 requires. T04's manual
+    check should confirm an old bookmark lands on the standard 403 page.
+  - Risk: `prepare()` still runs before the guards; nothing persists because `save()` never runs and the hidden
+    path of `validate()` calls nothing `@Transactional`. Keep it that way if that early return grows.
+- **runtime events:** none.
+- **spawns:** Implementer 12 calls, 104,878 tokens, ended complete; Reviewer 10 calls, 57,160 tokens, ended complete.
+- **Decisions made:** none beyond the budget amendment recorded in the T02 entry and `design.md` §13.
+
+**Budget (running totals after T03):**
+
+| Measure | Budget (amended) | After T03 | Status |
+|---|---|---|---|
+| Tasks | 4 | 3 | ok |
+| Production LOC | ~85 | ~89 (73 + 16) | **over by ~4 (+5 %)** — 10 code lines, as projected; the rest is javadoc and `@akili-spec` tags |
+| Test LOC | ~690 | 580 (469 + 111) | ok |
+| Review rounds | 6 | 4 | ok |
+
+- T04 projection: ~1 production line (FTL) and ~100 test lines → final ~90 production, ~680 test.
+- Reported to the owner at the T03 gate; not auto-approved.
+
+**Final verification:** PASS.
+

@@ -148,7 +148,7 @@
 
 ### CHG-LOCSPEC-001-T03 — Direct access to the Locations section
 
-- **Status:** [ ]
+- **Status:** [x] PASS 2026-12-16 (execution.md)
 - **Depends on:** T01
 - **Module:** marlo-web
 - **Requirements:** LOCSPEC-SEC-001, NF-001; AC-6 (including its AND IT MUST)
