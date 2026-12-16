@@ -1,3 +1,13 @@
+/*
+ * ROOT CAUSE NOTE (CHG-SPECSECT-001 T09, FN-017): global.js runs $(window.location.hash) in its ready handler (to
+ * scroll to an anchor). A fragment such as '#sf-45=s:projects;e:validation' is not a valid selector, so Sizzle throws
+ * there. With jQuery 1.12.4 an exception in a ready handler aborts every ready handler registered after it, so this
+ * page's init() (events, restore) never ran when the page was opened or reloaded with a filter fragment.
+ * This script is evaluated synchronously before DOM ready, so it takes the filter entries out of the URL right here
+ * (kept in specificityInitialFragment) and init() puts them back once the page has finished loading.
+ */
+var specificityInitialFragment = takeSpecificityFragmentFromUrl();
+
 $(document).ready(init);
 
 function init() {
@@ -18,6 +28,12 @@ function init() {
   /* Declaring Events */
   attachEvents();
 
+  // CHG-SPECSECT-001 (FN-017): restore the filter state kept in the URL fragment (taken out of the URL at script load,
+  // see the note above), write it back, and follow a fragment that is edited by hand later.
+  restoreSpecificityFilters(specificityInitialFragment);
+  writeSpecificityFragment();
+  $(window).on('hashchange', onSpecificityHashChange);
+
 }
 
 function attachEvents() {
@@ -26,8 +42,11 @@ function attachEvents() {
   $('.removeParameter').on('click', removeParameter);
   $('.parameter-search').on('input', filterParametersBySearch);
   // CHG-SPECPREV-001: Specificities tab controls. Delegated, so they cover every Global Unit block.
-  // CHG-SPECSECT-001 T08: the effect chips (aria-pressed) and the switch (aria-checked) replaced the checkboxes.
-  $('.crps-list').on('click', '.spec-filter-effect, .spec-filter-only-enabled', onSpecificityFilterChange);
+  // CHG-SPECSECT-001: the section chips, "All sections", the effect chips (aria-pressed), the switch (aria-checked),
+  // "Clear all" and "Expand all" / "Collapse all" all change the state object of their pane (T09).
+  $('.crps-list').on('click', '.spec-filter-section, .spec-filter-all-sections, .spec-filter-effect, '
+      + '.spec-filter-only-enabled, .spec-filter-clear', onSpecificityFilterChange);
+  $('.crps-list').on('click', '.spec-expand-all, .spec-collapse-all', onSpecificityExpandCollapseAll);
   // "Only enabled" is re-evaluated when a row's value changes (AC-003).
   $('.crps-list').on('change', 'tr.parameter input[type="radio"]', onSpecificityValueChange);
   $('.crps-list').on('click', '.spec-group-toggle', toggleSpecificityGroup);
@@ -71,49 +90,75 @@ function filterParametersBySearch() {
     return;
   }
 
-  applyParameterFilters($target, ($(this).val() || '').toLowerCase());
+  applyParameterFilters($target, $(this).val() || '');
+  // Only the Specificities pane (it has the filter bar) keeps its state in the URL.
+  if($target.find('.spec-filterbar').length) {
+    writeSpecificityFragment();
+  }
 }
 
 /*
- * CHG-SPECPREV-001: single visibility pass over the rows of $scope (a pane or a table).
- * A row is visible when the search term matches AND it carries every selected effect AND ("Only enabled" is off
- * OR its checked radio is true). Settings and Roles have no filter controls, so for them this is the plain
- * search they always had.
+ * CHG-SPECSECT-001 (FN-011..FN-014, DD-10): single visibility pass over the rows of $scope (a pane or a table).
+ * The Specificities pane keeps one state object {sections, effects, onlyEnabled, q} (in $pane.data('specState')) and
+ * the controls only mirror it. A row is visible when ALL of these hold (AND between filter types):
+ *   - its section is one of the selected sections (OR within sections; no selection = every section),
+ *   - it carries at least one of the selected effects (OR within effects; no selection = any),
+ *   - "Only enabled" is off OR its checked radio is true,
+ *   - the search term matches its key or description.
+ * Settings and Roles have no filter bar, so for them this is the plain search they always had.
  *
  * IMPORTANT (developers): rows, group sections and previews are only ever shown or hidden here, never removed,
  * detached, emptied or cloned. A hidden row still submits its inputs, and CrpParametersAction.save() deletes
  * every custom parameter missing from the submitted list (see the note on initializeParametersTables).
- * When searchTerm is omitted it is read from the search box of the pane.
+ * When searchTerm is given it becomes the search text of the pane (any case); otherwise the stored one is used.
  */
 function applyParameterFilters($scope, searchTerm) {
-  if(searchTerm === undefined) {
-    searchTerm = ($scope.find('.parameter-search').first().val() || '').toLowerCase();
+  if(!$scope.find('.spec-filterbar').length) {
+    applyPlainSearch($scope, searchTerm === undefined
+        ? ($scope.find('.parameter-search').first().val() || '') : searchTerm);
+    return;
   }
 
-  var effects = $scope.find('.spec-filter-effect[aria-pressed="true"]').map(function() {
-    return $(this).attr('data-effect');
-  }).get();
-  var onlyEnabled = $scope.find('.spec-filter-only-enabled').attr('aria-checked') === 'true';
-  var filterActive = searchTerm !== '' || effects.length > 0 || onlyEnabled;
+  var state = getSpecificityState($scope);
+  if(searchTerm !== undefined) {
+    state.q = searchTerm;
+  }
+  var term = $.trim(state.q).toLowerCase();
+  var filterActive = term !== '' || state.effects.length > 0 || state.sections.length > 0 || state.onlyEnabled;
+  var sectionCounts = {};
+  var matchingOtherFilters = 0;
+  var visibleTotal = 0;
+  var $rows = $scope.find('tbody tr.parameter');
 
-  $scope.find('tbody tr.parameter').each(function() {
+  $rows.each(function() {
     var $row = $(this);
+    var section = $row.closest('.spec-group').attr('data-section');
     var keyText = ($row.find('strong').text() || '').toLowerCase();
     var descText = ($row.find('small i').text() || '').toLowerCase();
-    var fullText = (keyText + ' ' + descText).trim();
-    var visible = fullText.indexOf(searchTerm) !== -1;
+    var matches = (keyText + ' ' + descText).indexOf(term) !== -1;
 
-    if(visible && effects.length) {
+    if(matches && state.effects.length) {
       var rowEffects = $row.find('.spec-chip').map(function() {
         return $(this).attr('data-effect');
       }).get();
-      visible = effects.every(function(effect) {
+      matches = state.effects.some(function(effect) {
         return rowEffects.indexOf(effect) !== -1;
       });
     }
 
-    if(visible && onlyEnabled) {
-      visible = $row.find('input[type="radio"]:checked').val() === 'true';
+    if(matches && state.onlyEnabled) {
+      matches = $row.find('input[type="radio"]:checked').val() === 'true';
+    }
+
+    // The chip counts say how many rows each section would show, so the section filter itself is not applied to them.
+    if(matches) {
+      matchingOtherFilters++;
+      sectionCounts[section] = (sectionCounts[section] || 0) + 1;
+    }
+
+    var visible = matches && (!state.sections.length || state.sections.indexOf(section) !== -1);
+    if(visible) {
+      visibleTotal++;
     }
 
     // Remembered for the group counts: a collapsed group has no :visible rows to count.
@@ -141,14 +186,339 @@ function applyParameterFilters($scope, searchTerm) {
       $group.show();
     }
   });
+
+  // Controls mirror the state; the section chips show how many rows they would leave.
+  var $search = $scope.find('.parameter-search').first();
+  if($search.val() !== state.q) {
+    $search.val(state.q);
+  }
+  $scope.find('.spec-filter-all-sections').attr('aria-pressed', state.sections.length ? 'false' : 'true')
+      .find('.spec-chip-count').text(matchingOtherFilters);
+  $scope.find('.spec-filter-section').each(function() {
+    var code = $(this).attr('data-section');
+    $(this).attr('aria-pressed', state.sections.indexOf(code) !== -1 ? 'true' : 'false')
+        .find('.spec-chip-count').text(sectionCounts[code] || 0);
+  });
+  $scope.find('.spec-filter-effect').each(function() {
+    $(this).attr('aria-pressed', state.effects.indexOf($(this).attr('data-effect')) !== -1 ? 'true' : 'false');
+  });
+  $scope.find('.spec-filter-only-enabled').attr('aria-checked', state.onlyEnabled ? 'true' : 'false');
+
+  // One announcing region only (UI-002): the summary (aria-live) carries the filters and the result count, including
+  // "0 of N" when nothing matches. The empty-state block is visible text without a live role, so it is not read twice.
+  $scope.find('.spec-empty').prop('hidden', !(filterActive && visibleTotal === 0));
+  scheduleSpecificitySummary($scope, state, filterActive, visibleTotal, $rows.length, searchTerm !== undefined);
 }
 
+/*
+ * The summary text is the only thing screen readers are told about a result-count change (UI-002). While typing it is
+ * written 300 ms after the last keystroke (the rows are filtered at once); every other control writes it at once.
+ * When the last filter goes away the summary body is hidden, so the restored count is written to the visually hidden
+ * .spec-filter-announce node of the same live region instead, and cleared again when the body shows again.
+ */
+function scheduleSpecificitySummary($scope, state, filterActive, visibleTotal, total, delayed) {
+  var timer = $scope.data('specSummaryTimer');
+  if(timer) {
+    window.clearTimeout(timer);
+    $scope.removeData('specSummaryTimer');
+  }
+  var write = function() {
+    $scope.removeData('specSummaryTimer');
+    writeSpecificitySummary($scope, state, filterActive, visibleTotal, total);
+  };
+  if(delayed) {
+    $scope.data('specSummaryTimer', window.setTimeout(write, 300));
+  } else {
+    write();
+  }
+}
+
+function writeSpecificitySummary($scope, state, filterActive, visibleTotal, total) {
+  var $body = $scope.find('.spec-filter-summary-body');
+  var $announce = $scope.find('.spec-filter-announce');
+  var wasActive = $scope.data('specSummaryActive') === true;
+
+  $body.prop('hidden', !filterActive);
+  if(filterActive) {
+    $announce.text('');
+    $scope.find('.spec-filter-summary-text').text(buildSpecificitySummary($scope, state, visibleTotal, total));
+  } else if(wasActive) {
+    var $text = $scope.find('.spec-filter-summary-text');
+    var pattern = $text.attr('data-pattern') || '{0} of {1}';
+    $announce.text(pattern.split('{0}').join(visibleTotal).split('{1}').join(total));
+  }
+  $scope.data('specSummaryActive', filterActive);
+}
+
+function applyPlainSearch($scope, searchTerm) {
+  var term = searchTerm.toLowerCase();
+  $scope.find('tbody tr.parameter').each(function() {
+    var $row = $(this);
+    var keyText = ($row.find('strong').text() || '').toLowerCase();
+    var descText = ($row.find('small i').text() || '').toLowerCase();
+    if((keyText + ' ' + descText).trim().indexOf(term) !== -1) {
+      $row.show();
+    } else {
+      $row.hide();
+    }
+  });
+}
+
+function getSpecificityState($pane) {
+  var state = $pane.data('specState');
+  if(!state) {
+    state = emptySpecificityState();
+    $pane.data('specState', state);
+  }
+  return state;
+}
+
+function emptySpecificityState() {
+  return {
+    sections: [],
+    effects: [],
+    onlyEnabled: false,
+    q: ''
+  };
+}
+
+function chipLabel($chip) {
+  // The chip text without its count badge.
+  return $.trim($chip.clone().children().remove().end().text());
+}
+
+function buildSpecificitySummary($pane, state, visibleTotal, total) {
+  var $text = $pane.find('.spec-filter-summary-text');
+  var groups = [];
+  if(state.sections.length) {
+    groups.push($pane.find('.spec-filter-section').filter(function() {
+      return state.sections.indexOf($(this).attr('data-section')) !== -1;
+    }).map(function() {
+      return chipLabel($(this));
+    }).get().join(', '));
+  }
+  if(state.effects.length) {
+    groups.push($pane.find('.spec-filter-effect').filter(function() {
+      return state.effects.indexOf($(this).attr('data-effect')) !== -1;
+    }).map(function() {
+      return chipLabel($(this));
+    }).get().join(', '));
+  }
+  if(state.onlyEnabled) {
+    groups.push($.trim($pane.find('.spec-filter-only-enabled .spec-switch-label').text()));
+  }
+  if($.trim(state.q) !== '') {
+    groups.push('"' + $.trim(state.q) + '"');
+  }
+  var pattern = $text.attr('data-pattern') || '{0} of {1}';
+  var count = pattern.split('{0}').join(visibleTotal).split('{1}').join(total);
+  return ($text.attr('data-prefix') || '') + ' ' + groups.join(' · ') + ' (' + count + ')';
+}
+
+/*
+ * One handler for every bar control; the pane's state object is the single source of truth (FN-011..FN-014).
+ * Chips and the switch are native buttons, so Space/Enter come for free.
+ */
 function onSpecificityFilterChange() {
-  // Chips toggle aria-pressed, the switch toggles aria-checked. Native buttons give Space/Enter for free.
   var $control = $(this);
-  var attribute = $control.is('[role="switch"]') ? 'aria-checked' : 'aria-pressed';
-  $control.attr(attribute, $control.attr(attribute) === 'true' ? 'false' : 'true');
-  applyParameterFilters($(this).closest('.tab-pane'));
+  var $pane = $control.closest('.tab-pane');
+  var state = getSpecificityState($pane);
+
+  if($control.hasClass('spec-filter-clear')) {
+    $pane.data('specState', emptySpecificityState());
+  } else if($control.hasClass('spec-filter-all-sections')) {
+    // "All sections" is pressed when no section is selected; pressing it clears the selection.
+    state.sections = [];
+  } else if($control.hasClass('spec-filter-section')) {
+    toggleInList(state.sections, $control.attr('data-section'));
+  } else if($control.hasClass('spec-filter-effect')) {
+    toggleInList(state.effects, $control.attr('data-effect'));
+  } else if($control.is('[role="switch"]')) {
+    state.onlyEnabled = !state.onlyEnabled;
+  }
+
+  applyParameterFilters($pane);
+  writeSpecificityFragment();
+
+  if($control.hasClass('spec-filter-clear')) {
+    // The "Clear all" button disappears with the summary: keep the keyboard focus on the bar.
+    $pane.find('.parameter-search').first().focus();
+  }
+}
+
+function toggleInList(list, value) {
+  var position = list.indexOf(value);
+  if(position === -1) {
+    list.push(value);
+  } else {
+    list.splice(position, 1);
+  }
+}
+
+function onSpecificityExpandCollapseAll() {
+  var expand = $(this).hasClass('spec-expand-all');
+  $(this).closest('.tab-pane').find('.spec-group-toggle').each(function() {
+    setSpecificityGroupExpanded($(this), expand);
+  });
+}
+
+/*
+ * URL fragment (FN-017, DD-10): #sf-<globalUnitId>=s:<codes>;e:<effects>;on:1;q:<encoded>, one entry per pane that has
+ * a non-empty state, joined by '&'. Written with replaceState so the Back button never steps through filter clicks.
+ * Anything else in the fragment is kept as it is. An unknown pane, section code or effect is dropped without error.
+ */
+function specificityPaneId($pane) {
+  var match = /^type-\d+-(\d+)$/.exec($pane.attr('id') || '');
+  return match ? match[1] : null;
+}
+
+function serializeSpecificityState(state) {
+  var parts = [];
+  if(state.sections.length) {
+    parts.push('s:' + state.sections.join(','));
+  }
+  if(state.effects.length) {
+    parts.push('e:' + state.effects.join(','));
+  }
+  if(state.onlyEnabled) {
+    parts.push('on:1');
+  }
+  if(state.q !== '') {
+    parts.push('q:' + encodeURIComponent(state.q));
+  }
+  return parts.join(';');
+}
+
+function parseSpecificityState($pane, text) {
+  var requested = {
+    s: [],
+    e: []
+  };
+  var state = emptySpecificityState();
+
+  $.each((text || '').split(';'), function(i, part) {
+    var colon = part.indexOf(':');
+    var key = colon === -1 ? part : part.substring(0, colon);
+    var value = colon === -1 ? '' : part.substring(colon + 1);
+
+    if(key === 's' || key === 'e') {
+      requested[key] = value.split(',');
+    } else if(key === 'on') {
+      state.onlyEnabled = value === '1';
+    } else if(key === 'q') {
+      try {
+        state.q = decodeURIComponent(value);
+      } catch(e) {
+        state.q = '';
+      }
+    }
+  });
+
+  // Kept in the order of the chips; a code with no chip in this pane is dropped silently.
+  state.sections = $pane.find('.spec-filter-section').map(function() {
+    return $(this).attr('data-section');
+  }).get().filter(function(code) {
+    return requested.s.indexOf(code) !== -1;
+  });
+  state.effects = $pane.find('.spec-filter-effect').map(function() {
+    return $(this).attr('data-effect');
+  }).get().filter(function(code) {
+    return requested.e.indexOf(code) !== -1;
+  });
+  return state;
+}
+
+function specificityFilterPanes() {
+  return $('.crps-list .tab-pane').filter(function() {
+    return $(this).find('.spec-filterbar').length > 0 && specificityPaneId($(this)) !== null;
+  });
+}
+
+function writeSpecificityFragment() {
+  if(!window.history || !window.history.replaceState) {
+    return;
+  }
+  var segments = [];
+  $.each(fragmentSegments(window.location.hash), function(i, segment) {
+    if(segment.indexOf('sf-') !== 0) {
+      segments.push(segment);
+    }
+  });
+  specificityFilterPanes().each(function() {
+    var serialized = serializeSpecificityState(getSpecificityState($(this)));
+    if(serialized !== '') {
+      segments.push('sf-' + specificityPaneId($(this)) + '=' + serialized);
+    }
+  });
+  try {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search
+        + (segments.length ? '#' + segments.join('&') : ''));
+  } catch(e) {
+    // A browser that refuses to rewrite the URL just keeps the filters in the page.
+  }
+}
+
+// Splits a fragment into its '&' segments, without the leading '#'.
+function fragmentSegments(fragment) {
+  var segments = [];
+  $.each((fragment || '').replace(/^#/, '').split('&'), function(i, segment) {
+    if(segment !== '') {
+      segments.push(segment);
+    }
+  });
+  return segments;
+}
+
+function takeSpecificityFragmentFromUrl() {
+  var own = [];
+  var others = [];
+  $.each(fragmentSegments(window.location.hash), function(i, segment) {
+    (segment.indexOf('sf-') === 0 ? own : others).push(segment);
+  });
+  if(own.length && window.history && window.history.replaceState) {
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search
+          + (others.length ? '#' + others.join('&') : ''));
+    } catch(e) {
+      // The URL is left as it is; the filters are still restored from the copy taken here.
+    }
+  }
+  return own.join('&');
+}
+
+function onSpecificityHashChange() {
+  // A fragment edited by hand or a shared link pasted in the same tab. One without filter entries is not ours.
+  var hasEntries = false;
+  $.each(fragmentSegments(window.location.hash), function(i, segment) {
+    if(segment.indexOf('sf-') === 0) {
+      hasEntries = true;
+    }
+  });
+  if(hasEntries) {
+    restoreSpecificityFilters(window.location.hash);
+  }
+}
+
+function restoreSpecificityFilters(fragment) {
+  var entries = {};
+  $.each(fragmentSegments(fragment), function(i, segment) {
+    var match = /^sf-(\d+)=(.*)$/.exec(segment);
+    if(match) {
+      entries[match[1]] = match[2];
+    }
+  });
+
+  specificityFilterPanes().each(function() {
+    var $pane = $(this);
+    var text = entries[specificityPaneId($pane)];
+    var previous = serializeSpecificityState(getSpecificityState($pane));
+    var state = text === undefined ? emptySpecificityState() : parseSpecificityState($pane, text);
+    // Untouched panes are not re-filtered on load: only a restored or a changed pane is.
+    if(serializeSpecificityState(state) !== '' || previous !== '') {
+      $pane.data('specState', state);
+      applyParameterFilters($pane);
+    }
+  });
 }
 
 function onSpecificityValueChange() {
@@ -194,17 +564,20 @@ function onSpecificitySectionChange() {
 
 function toggleSpecificityGroup() {
   var $button = $(this);
-  var $body = $('#' + $button.attr('aria-controls'));
-  var expanded = $button.attr('aria-expanded') === 'true';
+  setSpecificityGroupExpanded($button, $button.attr('aria-expanded') !== 'true');
+}
 
-  if(expanded) {
-    $body.hide();
-  } else {
+function setSpecificityGroupExpanded($button, expand) {
+  var $body = $('#' + $button.attr('aria-controls'));
+
+  if(expand) {
     $body.show();
+  } else {
+    $body.hide();
   }
-  $button.attr('aria-expanded', expanded ? 'false' : 'true');
-  $button.find('.spec-group-icon').toggleClass('glyphicon-chevron-down', !expanded)
-      .toggleClass('glyphicon-chevron-right', expanded);
+  $button.attr('aria-expanded', expand ? 'true' : 'false');
+  $button.find('.spec-group-icon').toggleClass('glyphicon-chevron-down', expand)
+      .toggleClass('glyphicon-chevron-right', !expand);
 }
 
 function toggleSpecificityPreview() {

@@ -420,27 +420,9 @@ width: 100% !important;
   color: var(--marlo-ink);
 }
 
-.crpParameters .spec-filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0;
-  font-weight: 400;
-  color: var(--marlo-text);
-  cursor: pointer;
-}
-
-.crpParameters .spec-filter-toggle input {
-  margin: 0;
-}
-
-.crpParameters .spec-filter-toggle input:focus-visible {
-  outline: 2px solid var(--marlo-brand-dark);
-  outline-offset: 2px;
-}
-
 /* Filter bar (CHG-SPECSECT-001 T08, FN-011..FN-016): sticky, chips, switch. Scoped under .crpParameters like the rules above.
-   The sticky offset is --spec-filterbar-top, set by the script from the measured page header (T09); 0 until then. */
+   Sticky offset (P-17, measured at 1366x768 and 1024x768): the MARLO page header is position: static and scrolls away, no
+   ancestor scrolls, so the bar pins at the viewport top and the offset stays 0. --spec-filterbar-top is only a hook. */
 .crpParameters .spec-filterbar {
   position: sticky;
   top: var(--spec-filterbar-top, 0);
@@ -513,7 +495,7 @@ width: 100% !important;
   background: var(--marlo-brand-tint-hover);
 }
 
-/* Pressed chips also change border weight and show the pressed fill, so state is not colour alone */
+/* Pressed chips change colour and fill (dark brand fill, light text); the chip also exposes aria-pressed */
 .crpParameters .spec-chip.spec-filter-chip[aria-pressed="true"] {
   border-color: var(--marlo-brand-dark);
   background: var(--marlo-brand-dark);

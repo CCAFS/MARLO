@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261215-1",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261215-3",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-4",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-5",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -98,10 +98,10 @@
                   [#local sectionByIndex = sectionByIndex + [action.getSectionCodeOf(crpParameter.parameter)]]
                 [/#list]
                 [#--
-                  CHG-SPECSECT-001 T08: filter bar markup only. The chips and the switch are buttons that expose their state with
-                  aria-pressed / aria-checked; the section chips, the summary, "Clear all", the empty state and "Expand all" /
-                  "Collapse all" are wired by T09. The effect chips and the switch keep the classes the old checkboxes had
-                  (spec-filter-effect, spec-filter-only-enabled) because the page script reads them.
+                  CHG-SPECSECT-001: filter bar markup. The chips and the switch are buttons that expose their state with
+                  aria-pressed / aria-checked; the page script (T09) wires them to one state object per pane. The summary
+                  (aria-live) is the single announcing region: it carries the filters and the result count. The empty-state block is
+                  plain visible text on purpose, without a live role, so the result is not announced twice.
                 --]
                 [#local sectionTotals = []]
                 [#local paneTotal = 0]
@@ -146,8 +146,9 @@
                     <button type="button" role="switch" class="spec-switch spec-filter-only-enabled" aria-checked="false"><span class="spec-switch-track" aria-hidden="true"><span class="spec-switch-thumb"></span></span><span class="spec-switch-label">[@s.text name="marloParameters.filter.onlyEnabled" /]</span></button>
                   </div>
                   <div class="spec-filter-summary" aria-live="polite" aria-atomic="true">
+                    <span class="spec-filter-announce sr-only"></span>
                     <div class="spec-filter-summary-body" hidden>
-                      <span class="spec-filter-summary-text"></span>
+                      <span class="spec-filter-summary-text" data-prefix="[@s.text name="marloParameters.filter.activeFilters" /]" data-pattern="[@s.text name="marloParameters.group.count"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]"></span>
                       <button type="button" class="spec-filter-action spec-filter-clear">[@s.text name="marloParameters.filter.clearAll" /]</button>
                     </div>
                   </div>
@@ -190,7 +191,7 @@
                     </section>
                   [/#if]
                 [/#list]
-                <div class="spec-empty" role="status" hidden>[@s.text name="marloParameters.filter.empty" /]</div>
+                <div class="spec-empty" hidden>[@s.text name="marloParameters.filter.empty" /]</div>
               [#else]
               <div class="parameter-search-wrap">
                 <input type="text" class="form-control parameter-search" placeholder="Search parameter..." data-target="table-${type_index}-${element.id}" />

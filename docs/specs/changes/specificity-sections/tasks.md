@@ -350,7 +350,7 @@
 
 ### CHG-SPECSECT-001-T09 — Filter logic and URL fragment
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T08
+- **Status:** [x] · **Size:** M · **Depends on:** T08
 - **Requirements:** FN-011…FN-017 (incl. AND between types, OR within; empty groups hidden; unknown code ignored),
   DA-005 (show/hide only), UI-002 (state toggling, live announcement)
 - **Design:** §8.1, DD-10; P-17

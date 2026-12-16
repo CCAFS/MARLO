@@ -488,3 +488,90 @@
   complete.
 - **Running budget (since `b950127a5c`, excluding docs):** tasks 8/12; LOC +4,476 of ≈ 6,000 (firm cap); review
   rounds 18 of 18–24. Remaining: T09–T12.
+
+### CHG-SPECSECT-001-T09 — attempt 1 record (in progress)
+
+- **P-17 settled (Leader, live, before the spawn):** same-origin iframes at exactly 1366×768 and 1024×768 (the
+  browser window ignores resize); MARLO `HEADER.clearfix` is `position: static` (121 px) and scrolls away; no
+  fixed or sticky product header (only the dev-only Debug Panel, `ui-draggable`, fixed, 144 px); no overflow
+  ancestor; after scrolling to the last group the bar's `getBoundingClientRect().top` = 0 at both widths (bar
+  height 145 / 173 px). Sticky offset = 0.
+- **Runtime event:** the Implementer's guard found `cargo:run` still up (the Leader stopped it seconds after the
+  spawn — Leader sequencing error) and stopped before any edit → resume-by-message (rung 3) once cargo was down.
+- **Implementer (attempt 1):** JS per-pane state, OR within sections and effects (FN-013 verbatim; the archived
+  CHG-SPECPREV-001 AND-within-effects behaviour is replaced as the requirement says), counts, summary, Clear all,
+  expand/collapse, fragment with `replaceState`, `hashchange` restore; `.spec-empty` lost `role=status`; dead
+  `.spec-filter-toggle*` CSS removed; probe `probes/t09-filter-walkthrough.js`.
+- **Evidence re-run (Leader): VERIFIED** — clean install exit 0, 2442 / 1081 / 184, 1,834 run, 0 failures,
+  6 skipped; `node --check` ok (JS and probe); cache-bust `?20261215-5` / `?20261215-2`; probe scrubbed.
+- **Live walkthrough (Leader, AICCRA pane `type-1-45`, 87 rows): FAIL on AC-007.** Clicking works: Projects → 25
+  rows, + Validation → 9, fragment written. After `location.reload()` with `#sf-45=s:projects;e:validation` in the
+  URL: 87 rows, nothing pressed (fragment intact). Calling `restoreSpecificityFiltersFromUrl()` by hand on that page
+  → 9 rows, no error. Probe stage 2: `FAIL E1 (AC-007 reload) after reload 87 rows shown, 0 before, of 87`;
+  `FAIL E2`; `FAIL E3 unknown codes: 87 rows … console errors 0`. (Stage 1's AC-006 combination
+  projects+deliverables / validation / "gender" left 0 rows — INCONCLUSIVE data, not a code fault.)
+- **Reviewer (lens checklist, effort high): FAIL** — UI-002: when the last active filter goes away the result-count
+  change is not announced (summary body hidden, no text written to the only live region). ADVISORY: empty
+  `hashchange` wipes filters; per-keystroke announcements (debounce); whitespace-only search reads as an active
+  filter; probe E2/E3 order-sensitive compare, E1 FAIL instead of INCONCLUSIVE when B1 expected 0, E3 does not
+  observe load-time console errors, B7 reads only `aria-expanded`; P-17 row still `UNVERIFIED` in design.md.
+- **Leader adjudication:** both failures in scope (FN-017/AC-007 and UI-002) → attempt 2 at effort xhigh.
+- **Attempt 2 (effort xhigh, resume-by-message to the same Implementer):** root cause of A — `global.js:127-128`
+  runs `$(window.location.hash)` in a ready handler; `#sf-45=…` is not a valid selector, Sizzle throws, and under
+  jQuery 1.12.4 the exception aborts every later ready handler, so `marloParameters.js` `init()` never ran on a page
+  opened with a filter fragment. Fix (in `marloParameters.js` only): at script evaluation, before DOM ready, the
+  `sf-` segments are taken out of the URL with `replaceState` and kept; `init()` restores from that copy and writes
+  the fragment back. B — a visually hidden `span.spec-filter-announce.sr-only` inside the live region, outside the
+  hidden body, gets "N of N" when the last filter goes away. Advisory items done: no-`sf-` `hashchange` ignored,
+  300 ms debounce on the announcement for search, search trimmed, probe made order-insensitive and
+  self-selecting a conclusive combination (new D2, E1b). Implementer proved A in a headless jQuery 1.12.4 harness
+  outside the repo (attempt 1 reproduced, attempt 2 fixed).
+- **Evidence re-run (Leader): VERIFIED** — clean install exit 0, 2442 / 1081 / 184, 1,834 run, 0 failures,
+  6 skipped; `node --check` ok (JS, probe); cache-bust JS `?20261215-3`, CSS `?20261215-5`; probe scrubbed.
+- **Live walkthrough (Leader, AICCRA pane `type-1-45`, 87 rows): PASS.**
+  - Opening `…/marloParameters.do?edit=true#sf-45=s:projects;e:validation` → 9 rows, Projects + Validation
+    pressed, summary `Active filters: Projects · Validation (9 of 87) Clear all`, fragment kept, 0 console errors.
+  - `hashchange` to `s:deliverables` → 13 rows; a non-`sf-` hash → filters kept (13); unknown codes
+    `s:noSuchSection,projects;e:noSuchEffect,validation` → 9 rows, valid codes applied.
+  - Clear all → 87 rows, "All sections" pressed, announce span `87 of 87`, summary body hidden, focus on the
+    search box (block open). Zero-match search → 0 rows, empty state shown, 0 groups visible, summary
+    `(0 of 87)`; emptying the search → 87, announce `87 of 87`.
+  - Collapse all → 12/12 groups `aria-expanded=false`, 0 bodies visible; Expand all → 12/12 `true`.
+  - Probe stage 1 (iframe at 1366×768; auto combination projects+deliverables / screen / "system"): A1 25/25;
+    A2 (F1) two sections 38 = n(S1)+n(S2) 38; A3 effects union 74/74; B1 combined 25 = expected 25, alone:
+    sections 38, effects 74, search 45, all 87 (disqualifier met); B2 empty groups hidden (0 wrong); B3 summary
+    `(25 of 87)`; B4 chip counts; B5 fragment; B6 empty state; B7 all 12 groups; C1 (F2) 0 `pushState`; C2 history
+    45 → 45 — all PASS (output truncated at D1; Clear all and the announcement were checked by hand above).
+    Stage 2 (reload): E1 25/25, E2, E1b fragment back after load, E3 unknown codes 25 rows, 0 console errors —
+    all PASS.
+- **Reviewer (attempt 2, xhigh, rework): PASS** — A and B fixed; FN-011…017, DA-005, UI-002, UI-003 intact;
+  `.sr-only` from Bootstrap 3; script loaded only by `marloParameters.ftl`. ADVISORY: fragment `q:` written from the
+  untrimmed state (spaces-only search → `q:%20`); if an earlier ready handler throws, the stripped fragment is lost
+  until the original link is reopened; `replaceState(null, …)` could pass `history.state`;
+  `specificityInitialFragment` is a page global; **follow-up candidate (out of scope, not a task):** the
+  `global.js:128` crash affects any page whose hash is not a valid selector.
+- **Execute-time spec edit:** `design.md` Premise Ledger P-17 row settled with the measurement (citation, verified
+  at 7ddab9576f, settled by T09/Leader) — a premise settlement, no requirement meaning changed.
+
+### CHG-SPECSECT-001-T09 — Filter logic and URL fragment — PASS (2026-12-15, attempt 2)
+
+- **Attempts:** 2 (attempt 1: Leader live AC-007 failure + Reviewer UI-002 FAIL; attempt 2 PASS). Effort high →
+  xhigh. Skills: `impeccable-bridge`, `marlo-verify`.
+- **Files changed:** `marloParameters.js`, `marloParameters.ftl`, `superadmin.css`, `global.properties`
+  (`marloParameters.filter.activeFilters`), new `probes/t09-filter-walkthrough.js`.
+- **Design route:** `impeccable-bridge`, page mode Operate (admin data screen), platform web, ENV-2 (same evidence as
+  T06/T08), code-led; engine and detector not run.
+- **Behaviour change (spec-mandated):** effects now combine with OR within the effect filter (FN-013 verbatim),
+  replacing the AND of the archived CHG-SPECPREV-001; reported to the owner at the T09 gate.
+- **Requirements covered:** FN-011, FN-012, FN-013, FN-014, FN-015, FN-016 (P-17 settled, offset 0), FN-017,
+  DA-005, UI-002 (toggling, announcements, single live region), AC-006, AC-007 (walkthrough prepared and run live;
+  T12 re-runs it).
+- **runtime events:** guard stop (cargo up, Leader sequencing) ×1 → rung 3 resume-by-message.
+- **spawns:** implementer#1 (attempts 1+2, one context) 6 + 21 + 26 calls, 88,269 + 143,939 + 187,034 tokens as
+  reported per turn, ended complete; reviewer#1 12 calls, 88,151 tokens, ended fail; reviewer#2 18 calls,
+  93,639 tokens, ended complete.
+- **Kaizen candidates:** a shared ready handler that throws (`global.js` `$(location.hash)`) silently disables a
+  screen's init — fragment-based state needs a load-time live check, a code review alone passed it; the Leader
+  must stop local servers before spawning a building worker, not after.
+- **Running budget (since `b950127a5c`, excluding docs):** tasks 9/12; LOC +4,865 of ≈ 6,000 (firm cap); review
+  rounds 20 of 18–24. Remaining: T10, T11, T12.
