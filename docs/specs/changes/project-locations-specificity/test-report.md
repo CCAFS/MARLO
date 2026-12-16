@@ -1,8 +1,9 @@
 # Projects Locations section per Global Unit — Test Report
 
 **Overall status: PASS.** The full `marlo-web` suite is green (1,774 run, 0 failures, 0 errors, 6 skipped). Every
-automatable requirement clause has a test that goes red when its guard is removed. One clause, AC-2's submit half, is
-an accepted gap handed off to the owner.
+automatable requirement clause has a test that goes red when its guard is removed. AC-2's submit half, first handed
+off, is now proved at the menu decision (two render tests, R2 follow-up 2026-12-16); only an optional live click-through
+by a non-superadmin remains with the owner.
 
 ## 1. Document Control
 
@@ -25,9 +26,9 @@ an accepted gap handed off to the owner.
 | Author tests cited | 5 files from `/akili-execute` (T01–T04), each with a red run quoted in `execution.md` |
 | New tests | 5, in `ProjectLocationsSpecificityGapTest` (268 lines), each with an executed falsifier |
 | Product bugs | 0 |
-| Spec tests | 32 run, 0 failures, 0 errors (Tester and Leader re-run) |
+| Spec tests | 32 run, 0 failures, 0 errors (Tester and Leader re-run); 33 after the validation fix R1; 35 after the R2 follow-up (Leader re-run) |
 | Full suite | `mvn -o -pl marlo-web -am test`: 1,774 run, 0 failures, 0 errors, 6 skipped, exit 0 |
-| Accepted gaps | AC-2 submit half (handed off); AC-7, AC-8 toggle half verified manually only |
+| Accepted gaps | AC-2 live submit click-through (optional, owner); AC-7, AC-8 toggle half verified manually only |
 | Skills | `marlo-verify`, `tdd` (Tester) |
 
 **Lookup note from the Tester:** the Leader's brief said the T01 test held migration static checks; it does not
@@ -38,10 +39,10 @@ an accepted gap handed off to the owner.
 | Test class | Origin | Tests | Result |
 |---|---|---|---|
 | `action/BaseActionProjectLocationsSectionHiddenTest` | T01 | 9 | PASS |
-| `action/json/project/ValidateProjectSectionActionLocationsHiddenTest` | T02 | 3 | PASS |
+| `action/json/project/ValidateProjectSectionActionLocationsHiddenTest` | T02 (+1 at validation, R1) | 4 | PASS |
 | `action/json/project/ProjectLeaderEditActionLocationsHiddenTest` | T02 | 3 | PASS |
 | `action/projects/ProjectLocationActionHiddenSectionTest` | T03 | 4 | PASS |
-| `ftl/MenuProjectsLocationsRenderTest` (real `menu-projects.ftl`; also the FreeMarker parse gate) | T04 | 2 | PASS |
+| `ftl/MenuProjectsLocationsRenderTest` (real `menu-projects.ftl`; also the FreeMarker parse gate) | T04, R2 follow-up | 4 | PASS |
 | `action/ProjectLocationsSpecificityGapTest` | `/akili-test` | 5 | PASS |
 | `ProjectLocationsPreservedInputsTest`, `ProjectStudiesProjectIdRenderTest` | consumers | 6 | PASS |
 
@@ -87,9 +88,10 @@ Short names: **BA**, **VPS**, **PLE**, **PLA**, **MENU**, **GAP** = the classes 
 | AC-1 | Entry in the menu and counts toward completeness | render + manual | MENU#flagOffKeepsTheLocationsItemAndItsCheck; T04 row "NF-001 baseline" | PASS | |
 | AC-1 | BUT it must NOT be hidden because the row is missing | unit | BA#withoutARowTheSectionIsShown | PASS | |
 | FN-002 / AC-2 | No Locations entry; not in sections-for-checking | render + manual | MENU#flagOnHidesTheLocationsItemAndItsCheck; T04 row "AC-2 (menu, completeness)" | PASS | |
-| FN-002 / AC-2 | Completeness drops Locations | unit + manual | BA#aHiddenSectionIsCompleteWithoutConsultingTheStoredStatus; T04 (8 → 7 sections) | PASS | |
-| AC-2 | AND an otherwise-complete project can be submitted | manual | T04 row "AC-2 (submit half)" | **Handed off** | §9 gap 1 |
+| FN-002 / AC-2 | Completeness drops Locations | render + manual | MENU#flagOnHidesTheLocationsItemAndItsCheck (`sectionsForChecking` without `locations`); T04 (8 → 7 sections) | PASS | Corrected at validation (R9): BA#aHiddenSectionIsComplete… proves the status turns green, not the count drop |
+| AC-2 | AND an otherwise-complete project can be submitted | render + code read | MENU#flagOnLetsACompleteClusterBeSubmittedWithoutLocations, MENU#flagOffKeepsTheSubmitLinkHiddenWhileLocationsIsIncomplete; `ProjectSubmissionAction.execute()` checks only upkeep and the `submitProject` permission | PASS | Live click-through optional (§9 gap 1) |
 | FN-003 / AC-3 | No validation, no missing fields, no status read or written | unit | VPS#aHiddenLocationsSectionIsCompleteWithoutValidatingOrReadingTheStatus | PASS | Status fake: 0 calls |
+| FN-003 / AC-3 | Hidden section matched in any case (`sectionName=Locations`) | unit | VPS#aHiddenLocationsSectionIsMatchedRegardlessOfTheSectionNameCase | PASS | Added at validation (R1) |
 | AC-3 | BUT other sections unchanged | unit | VPS#aHiddenLocationsFlagDoesNotAffectAnotherSection | PASS | |
 | FN-004 / AC-4 | Other sections validated, BUT Locations not | unit | PLE#aHiddenLocationsSectionIsNotValidated, #everyOtherSectionIsValidatedAsWhenLocationsIsShown | PASS | Through `validateSection()` |
 | FN-004 / AC-4 | Same clause through `execute()` | unit | GAP#openingForProjectLeadersSkipsOnlyAHiddenLocationsSection, #openingForProjectLeadersStillValidatesAShownLocationsSection | PASS | New |
@@ -117,7 +119,7 @@ The new test file `ProjectLocationsSpecificityGapTest.java` must be committed wi
 
 | # | Gap | Why not automated | Covered instead by |
 |---|---|---|---|
-| 1 | AC-2: an otherwise-complete project can be submitted with Locations hidden | The submit decision lives in the menu FTL status card with live data. Project 102077 is already submitted for Reporting 2026, and AICCRA's Submit is a superadmin-only override | **Handed off to the owner (2026-12-16):** needs an unsubmitted, otherwise-complete project and a non-superadmin user. The completeness half is proved (BA, MENU, T04) |
+| 1 | AC-2: an otherwise-complete project can be submitted with Locations hidden | The live click-through needs an unsubmitted, otherwise-complete project and a non-superadmin user; project 102077 is already submitted for Reporting 2026 | **Narrowed (2026-12-16):** the submit decision is proved by two render tests of the real `menu-projects.ftl` (flag on: Submit shown with Locations never filled; flag off: Submit hidden and the check offered), with a falsifier red; the server side (`ProjectSubmissionAction.execute()`) has no completeness check. Only the optional live click-through remains with the owner |
 | 2 | AC-7 / DA-001: stored rows unchanged across toggles | No in-memory database or Hibernate harness | T04 manual checksums, identical to the pre-flight baseline; no code path writes location rows on the hidden path |
 | 3 | AC-8 toggle half | Runs through the Superadmin Parameters screen, which this spec did not change | T04 manual row |
 | 4 | "No status written" (AC-4) and "nothing persisted" (AC-6) proved indirectly | The only writers (the validator, `save()`) are never reached; a direct write assertion would need a manager harness | Unit tests proving the writers are not reached, plus the T04 checksums |

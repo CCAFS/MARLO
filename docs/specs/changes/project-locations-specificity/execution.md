@@ -28,11 +28,11 @@ every row.
 
 ## Budget Tracking
 
-| Measure | Budget (design §13, amended 2026-12-16 after the T02 tripwire) | Running total |
+| Measure | Budget (design §13, amended after the T02 tripwire and accepted again after T04, 2026-12-16) | Running total |
 |---|---|---|
 | Tasks | 4 | 4 closed (T01–T04) |
-| Production LOC | ~85 (was ~60) | ~90 — **over by ~5** |
-| Test LOC | ~690 (was ~300–380) | 840 — **over by ~150 (tripwire, T04)** |
+| Production LOC | ~85 (was ~60); actual ~90 accepted by the owner after T04 | ~90 |
+| Test LOC | ~690 (was ~300–380); actual ~840 accepted by the owner after T04 | 840 (+268 from `/akili-test` = 1,108) |
 | Review rounds | 6 | 5 |
 
 ## Task Execution History
@@ -393,3 +393,51 @@ Routes carry the `/projects` namespace (`/marlo-web/projects/AICCRA/…`).
 **T04 final status:** PASS — automated part PASS (Reviewer), manual table PASS with AC-2's submit half handed off
 (owner, 2026-12-16), per the Done criteria.
 
+### Validation remediation R1 — case-insensitive Locations guard in "Check for missing fields"
+
+- **Final status:** PASS
+- **Date:** 2026-12-16
+- **Origin:** `validation-report.md` R1 (FN-003 / AC-3 edge case), fix approved by the owner. Not a new task: it
+  completes T02's guard against the requirement it already owned.
+- **Requirements covered:** LOCSPEC-FN-003, AC-3 ("MUST NOT write a `locations` section status").
+- **Implementer attempts:** 1 (sonnet, effort low; skill `marlo-verify`)
+- **Files changed:**
+  - `ValidateProjectSectionAction.java` (+2/−1): the guard now reads
+    `ProjectSectionStatusEnum.value(sectionName) == ProjectSectionStatusEnum.LOCATIONS`, the same case-insensitive
+    lookup as `validSection` (`ProjectSectionStatusEnum.java:35-43`, `equalsIgnoreCase`). CRLF kept (808/808).
+  - `ValidateProjectSectionActionLocationsHiddenTest.java` (+10): `aHiddenLocationsSectionIsMatchedRegardlessOfTheSectionNameCase`.
+- **Red run:** guard reverted to `.equals` → `aHiddenLocationsSectionIsMatchedRegardlessOfTheSectionNameCase`:
+  `org.junit.ComparisonFailure: expected:<[]> but was:<[empty]>` (the validator path ran); the other 4 tests green.
+- **Evidence re-run (Leader-inline): VERIFIED.** Clean compile exit 0; 33 spec and consumer tests, 0 failures;
+  Checkstyle HEAD=1 tree=1 delta 0.
+- **Reviewer verdict:** **PASS** (opus, checklist). Null-safe (`existProject && validSection` short-circuit first, and
+  `value()` returns null for unknown names); flag-off path unchanged; downstream switch unchanged.
+- **runtime events:** none.
+- **spawns:** Implementer 11 calls, 85,805 tokens, ended complete; Reviewer 4 calls, 43,603 tokens, ended complete.
+- **Budget:** +2 production, +10 test lines; final ~92 production, ~1,118 test (owner-accepted actuals plus this fix).
+
+
+### Validation follow-up R2 — AC-2 submit half proved at the menu decision
+
+- **Final status:** PASS
+- **Date:** 2026-12-16
+- **Origin:** owner question "can a fully filled cluster be submitted?" (`validation-report.md` R2, AC-2 submit half).
+- **Path read (no production change):** the non-superadmin Submit link shows when
+  `canSubmit && !submission && completed` (`menu-projects.ftl` status card); `completed` counts only the items in
+  `sectionsForChecking`, which the hidden Locations item leaves (T04). `projectSubmit.js` validates the same list and
+  reveals `#submitProject-<id>` when every listed section passes. `ProjectSubmissionAction.execute()` checks only
+  `!upkeepPhase && hasPermission("submitProject")` and existing submissions — no completeness or Locations check.
+  `ProjectLeaderEditAction` is the only server-side code that iterates every section, and it skips hidden Locations (T02).
+- **Files changed:** `MenuProjectsLocationsRenderTest.java` (+57/−1): `CompleteExceptLocationsAction` (every section
+  complete except Locations, submit permission, not superadmin); tests
+  `flagOnLetsACompleteClusterBeSubmittedWithoutLocations` and `flagOffKeepsTheSubmitLinkHiddenWhileLocationsIsIncomplete`;
+  the harness now sets `number_format=0.####` as `src/main/resources/freemarker.properties` does (without it the id
+  rendered as `102,079`).
+- **Red run:** Locations item's `'show'` forced to `true` in `menu-projects.ftl` (restored after) →
+  `java.lang.AssertionError: the submit link must be shown: <a id="submitProject-102079" class="projectSubmitButton clusterMenu-status__submit" style="display:none" href="/url"`
+  (and `the Locations item must be gone`).
+- **Verification (Leader-inline):** `MenuProjectsLocationsRenderTest` with `-am`: 4 run, 0 failures. Checkstyle
+  `--baseline`: HEAD=0 tree=0 delta 0.
+- **Authorship note:** test-only change written by the Leader; no Reviewer spawned.
+- **Remaining:** an optional live click-through by a non-superadmin on an unsubmitted, otherwise-complete project.
+- **Budget:** +56 test lines; final ~92 production, ~1,174 test.

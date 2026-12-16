@@ -21,7 +21,7 @@
 
 - [x] `proposal.md` approved (2026-12-16); `requirements.md` and `design.md` presented and continued by the owner (2026-12-16).
 - [x] Branch `feature/project-locations-specificity` exists and is up to date with `origin/staging` `a07604d367`.
-- [ ] **Baseline for AC-7, taken before T01 starts (owner: the Leader, read-only).** On the local copy used for the
+- [x] **Baseline for AC-7, taken before T01 starts (owner: the Leader, read-only).** On the local copy used for the
   T04 check, pick one AICCRA project with stored locations. Record the row count and an ordered checksum of its
   `project_locations`, `project_location_element_types` and `locations` `section_statuses` rows. Record them in
   `execution.md`. This blocks T04's AC-7 row.
@@ -301,10 +301,11 @@ T02 and T03 touch different files and can run in either order after T01.
 
 ## 8. Definition of Done
 
-- [ ] T01–T04 Done, each with its falsifiers' reds quoted in `execution.md`.
-- [ ] Full `mvn -q -o -pl marlo-web -am test` green; clean compile; Checkstyle delta clean; FreeMarker parse clean.
-- [ ] Manual table passed (or handed off with the unrun rows listed).
-- [ ] `agent-context.md` and the domain `requirements.md` updated; `Status` set to Done in the `[SPEC:]` commit after the merge.
+- [x] T01–T04 Done, each with its falsifiers' reds quoted in `execution.md`.
+- [x] Full `mvn -q -o -pl marlo-web -am test` green; clean compile; Checkstyle delta clean; FreeMarker parse clean.
+- [x] Manual table passed (or handed off with the unrun rows listed): AC-2 submit half handed off (owner, 2026-12-16).
+- [x] `agent-context.md` and the domain `requirements.md` updated.
+- [ ] `Status` set to Done in the `[SPEC:]` commit after the merge.
 
 ## Coverage (scenario and clause level)
 
@@ -326,5 +327,7 @@ T02 and T03 touch different files and can run in either order after T01.
 | NF-001 | flag-off half of every task's tests + T04 manual flag off |
 | DA-002 "adds only parameters rows" | T01 Done criteria (0 `custom_parameters` rows) |
 
-**Estimated LOC:** about 60 production and 300–380 test (the menu render test is the largest). PR strategy: **single
+**Estimated LOC:** about 60 production and 300–380 test (the menu render test is the largest). **Actuals (accepted
+by the owner, `design.md` §13):** ~90 production and ~840 test through T04, plus 268 test lines from `/akili-test`
+(`ProjectLocationsSpecificityGapTest`), ~1,108 test lines in total. PR strategy: **single
 PR**. The change is one cohesive flag, and the production diff is small.

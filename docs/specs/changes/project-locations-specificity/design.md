@@ -35,7 +35,7 @@ Nothing else changes. The validators, the save chain and the stored data are unt
 | G2 | Section status (green check) | Reads the stored `locations` row (P-9) | Returns complete before any lookup |
 | G3 | "Check for missing fields" | Validates, stores, then reads the stored row back (P-6) | Returns early with `missingFields` empty; validator not called, nothing stored |
 | G4 | "Open for Project Leaders" | Validates every section, Locations included (P-7) | Skips the Locations case; every other case unchanged |
-| G5 | Direct URL (`{crp}/locations`) | Reachable for anyone passing `editProjectsStack` (P-8) | `validate()` skips the validator; `execute()` returns `NOT_AUTHORIZED` (403) |
+| G5 | Direct URL (`{crp}/locations`) | Reachable for anyone passing `editProjectsStack` (P-8) | `validate()` skips the validator; `execute()` returns `NOT_AUTHORIZED` (the global `403` result: a "Permission denied!" page, served with HTTP 200) |
 
 The resolver is the single source for G1–G5 (DD-1). G1 and G2 read it through `action` in FreeMarker or in
 `BaseAction`. G3, G4 and G5 call it in their own action classes.
@@ -78,7 +78,7 @@ The resolver is the single source for G1–G5 (DD-1). G1 and G2 read it through 
 
 | Surface | Change |
 |---|---|
-| `{crp}/locations` (Struts) | Same route and stack. Flag on → `403` global result (`struts.xml:602-604`) for GET and POST |
+| `{crp}/locations` (Struts) | Same route and stack. Flag on → `403` global result (`struts.xml:602-604`) for GET and POST: the "Permission denied!" page, served with HTTP 200 (T04 manual check) |
 | `validateProjectSection` (JSON) | Same contract. Flag on and `sectionName=locations` → `{sectionName: "locations", missingFields: ""}` |
 | `projectLeaderEdit` (JSON) | Same contract. Flag on → no `locations` status written |
 | Spring MVC `/api/*` | Not applicable |
@@ -136,8 +136,9 @@ The resolver is the single source for G1–G5 (DD-1). G1 and G2 read it through 
 - **Rejected:** (a) `hasSpecificities` plus a migration seeding explicit `false` rows for every unit by type. It
   contradicts the owner's no-seed choice, and units created later would still lack a row. (b) A session-only read.
   It carries the stale-key defect above.
-- **Cost:** one cached HQL lookup per call. The menu calls it once per render, and each JSON or Struts request at most
-  twice.
+- **Cost:** one cached HQL lookup per call. The menu calls it once per render when the section is hidden and twice when
+  it is shown (`show` and `getProjectSectionStatus`), and each JSON or Struts request at most twice. *Amended
+  2026-12-16 at validation (R4): was "once per render".*
 - **Deviation record:** written into `requirements.md` §9 Decision Log, as the constitution requires for a deviation.
 
 ### DD-2 — Hide-on-true key
@@ -171,7 +172,8 @@ The resolver is the single source for G1–G5 (DD-1). G1 and G2 read it through 
 
 ## 12. Premise Ledger
 
-**Count:** 15 verified, 2 `UNVERIFIED` (both Low).
+**Count:** 17 verified, 0 `UNVERIFIED`. *Synced 2026-12-16 at validation (R5): P-13 settled in T01, P-4 and P-16 in T04
+(`execution.md`).*
 **Blast-radius triggers:** `live-path` (the design names user actions: menu, Check, Open for Project Leaders, direct
 URL), `shared-state` (the `locations` section status is read and written by several components), `consumer` (the
 `getProjectSectionStatus`, `validateProjectLocations` and `ValidateProjectSectionAction` contracts).
@@ -181,7 +183,7 @@ URL), `shared-state` (the `locations` section status is read and written by seve
 | P-1 | `hasSpecificities` returns `false` when the key is not in the session | data-env | `BaseAction.java:6298-6306` | c3903983f1 | DD-2 polarity is wrong — High | — |
 | P-2 | A unit switch removes and re-puts only the keys the new unit has active rows for; login puts only active rows | data-env | `ValidSessionCrpInterceptor.java:96-117`; `LoginAction.java:455-461` | c3903983f1 | DD-1 unnecessary; a session read would do — Low | — |
 | P-3 | An uncached per-unit read through `CustomParameterManager` is an existing `BaseAction` pattern; the DAO returns only the active row | location | `BaseAction.java:7288-7305` (`isCrpClosed`); `CustomParameterMySQLDAO.java:84-96` (`cp.active = TRUE`) | c3903983f1 | DD-1 needs a new read path — Low | — |
-| P-4 | The DAO query is `setCacheable(true)`; a superadmin save through Hibernate invalidates that query cache, so a toggle shows on the next request | data-env | `CustomParameterMySQLDAO.java:90` shows the cacheable query. Invalidation: `UNVERIFIED — confirm at source before relying on it` | — | NF-002 "next request" weakens to "after cache expiry" — Low | Manual toggle check at the T04 HITL pause (owner) |
+| P-4 | The DAO query is `setCacheable(true)`; a superadmin save through Hibernate invalidates that query cache, so a toggle shows on the next request | data-env | `CustomParameterMySQLDAO.java:90` shows the cacheable query. Invalidation: T04 manual check — after saving `true` in Superadmin → Parameters, the next request in the same session hid Locations, and saving `false` showed it again (`execution.md` → T04 manual acceptance, row "AC-9 / P-4") | 716b7ffd50 | NF-002 "next request" weakens to "after cache expiry" — Low | — (settled at T04) |
 | P-5 | The menu adds an item to `sectionsForChecking` only when it is shown and active; `projectSubmit.js` validates only that list; `completed` compares it to the green count | live-path | `menu-projects.ftl:128` (`item.show`) → `:143-146` → `:161-162`; `projectSubmit.js:8` → `:261` (`validateProjectSection.do`) | c3903983f1 | G1 must also change the JS — High | — |
 | P-6 | Check path: `validateProjectSection` → `ValidateProjectSectionAction.execute` → switch `LOCATIONS` → `validateProjectLocations` → `ProjectLocationValidator.validate` → `saveMissingFields`; the second switch's default reads the stored row and reports `"empty"` when there is none | live-path | `struts-json.xml:590-591` → `ValidateProjectSectionAction.java:179`, `:192-193` → `ProjectSectionValidator.java:1871`, `:1903` → `ProjectLocationValidator.java:57`, `:76`; second switch `ValidateProjectSectionAction.java:610-622` | c3903983f1 | DD-3 placement is wrong — High | — |
 | P-7 | Open path: `projectLeaderEdit` → `ProjectLeaderEditAction.execute` saves `ProjectInfo`, then loops every `ProjectSectionStatusEnum`, calling `validateProjectLocations` for `LOCATIONS` unconditionally | live-path | `struts-json.xml:408-409` → `ProjectLeaderEditAction.java:77`, `:87`, `:94-98` | c3903983f1 | G4 is in another place — High | — |
@@ -190,14 +192,13 @@ URL), `shared-state` (the `locations` section status is read and written by seve
 | P-10 | `getProjectSectionStatus` has one caller (the menu); `validateProjectLocations` has two production callers and one test | consumer | `grep -rn "getProjectSectionStatus(" marlo-web/src/main --include='*.java' --include='*.ftl' --include='*.js'` → `menu-projects.ftl:123` only; `grep -rn "validateProjectLocations(" marlo-web/src --include='*.java'` → `ProjectLeaderEditAction.java:98`, `ValidateProjectSectionAction.java:193`, `ProjectSectionValidatorLoadersTest.java:234,243,274,282` | c3903983f1 | More call sites to guard — High | — |
 | P-11 | Superadmin → `marloParameters` lists every `parameters` row of an active MARLO unit's type, even without a `custom_parameters` row (prefilled with `default_value`), and `save()` creates the row | existence | `struts-superadmin.xml:101-104`; `CrpParametersAction.java:90-110`, `:150-157` | c3903983f1 | NF-002 needs a seed or a new screen — High | — |
 | P-12 | docs/prd.md constraint 6 names `BaseAction.hasSpecificities` as the backend read | other | `docs/prd.md:188` | c3903983f1 | No deviation record needed — Low | — |
-| P-13 | `parameters` has no unique index on `key`, so the insert must be guarded | data-env | `UNVERIFIED — confirm at source before relying on it` (secondary source only: the comment in `V2_6_0_20261130_1534__CreateOicrAlignmentSpecificities.sql:14`) | — | The guard is redundant but harmless — Low | T01 first step: `SHOW INDEX FROM parameters` on a local copy |
+| P-13 | `parameters` has no unique index on `key`, so the insert must be guarded | data-env | `SHOW INDEX FROM parameters` on `partroute_local` → only `PRIMARY(id)` and the non-unique `parameters_global_unit_id_fk(global_unit_type_id)` (`execution.md` → T01, P-13 settled) | c47b5f347d | The guard is redundant but harmless — Low | — (settled at T01) |
 | P-14 | `BaseAction.java` is already over the 3500-line Checkstyle limit at HEAD (9384 lines), so the FileLength violation pre-exists | other | `grep -c "" .../BaseAction.java` → 9384 | c3903983f1 | Checkstyle delta would flag a new violation — Low | — |
 | P-15 | The test classpath has no Mockito; tests stub by subclassing | existence | `grep -n "mockito" marlo-web/pom.xml marlo-parent/pom.xml` → 0 hits; `grep -rl "Mockito" marlo-web/src/test/java \| wc -l` → 0 | c3903983f1 | DD-5 extraction is optional — Low | — |
-| P-16 | `menu-projects.ftl` can be rendered by a unit test with a fake `action`, as `ProjectStudiesProjectIdRenderTest` does for `projectStudies.ftl` | data-env | `ProjectStudiesProjectIdRenderTest.java:46-120` (real template, `FakeAction`, `[@s.*]` stubs); that test *stubs* `menu-projects.ftl` itself (`:62`), so menu renderability is not yet shown | c3903983f1 (precedent) | T04 falls back to a parse test plus the manual check — Low | Covered by the precedent; T04's first step confirms it |
+| P-16 | `menu-projects.ftl` can be rendered by a unit test with a fake `action`, as `ProjectStudiesProjectIdRenderTest` does for `projectStudies.ftl` | data-env | `ProjectStudiesProjectIdRenderTest.java:46-120` (real template, `FakeAction`, `[@s.*]` stubs); that test *stubs* `menu-projects.ftl` itself (`:62`), T04 then rendered the real `menu-projects.ftl` (`MenuProjectsLocationsRenderTest`; `execution.md` → T04, P-16 settled) | 54bfb00e82 | T04 falls back to a parse test plus the manual check — Low | — (settled at T04) |
 | P-17 | Activities is hidden by its specificity in the menu only; its validators still run (the precedent gap, out of scope) | existence | `ProjectLeaderEditAction.java:103`; `ValidateProjectSectionAction.java:203`; `menu-projects.ftl` Activities block | c3903983f1 | Follow-up note only — Low | — |
 
-> P-16 counts as verified for the precedent. Its open half (whether the menu itself renders) is owned by T04's first
-> step, so it does not count as a third `UNVERIFIED` row.
+> P-16's open half (whether the menu itself renders) was settled by T04's first step: it renders, so no fallback.
 
 ## 13. Budget (tripwire for `/akili-execute`)
 
@@ -221,6 +222,6 @@ lines against ~100). No code remains; scope is unchanged. See `execution.md` →
 
 | Risk | Mitigation |
 |---|---|
-| P-4 (query cache not invalidated) | Manual toggle check at the T04 pause; worst case, the effect waits for cache expiry |
+| ~~P-4 (query cache not invalidated)~~ | Closed 2026-12-16: the T04 toggle took effect on the next request |
 | A future gate reads `locations` status without the resolver | P-9 enumerates all readers today; `agent-context.md` names the resolver as the single gate (T04 docs) |
 | The Activities menu-only gap stays | Recorded as a follow-up (P-17), out of scope |
