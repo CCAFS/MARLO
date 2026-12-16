@@ -396,3 +396,75 @@ owner.
   - LOC: T04 = 274 (estimate ~230). Total 1056 / ~1150.
   - Review rounds: 4/10.
   - Not over budget. T05 (~40) and T06 (~60) would bring the total to about 1156, at the limit. Flagged at this gate.
+
+### CHG-SPECSIMP-001-T05 — `agent-context.md` — PASS (2026-12-16)
+
+- **Attempts:** 2. **Skills:** `cognitive-doc-design`. **File:** `docs/specs/domain/parameters/agent-context.md` only.
+- **Red before the edit (HEAD `17ce6229e8`, Leader):**
+  `grep -n "specificity-metadata\|SpecificityMetadata\|effect" docs/specs/domain/parameters/agent-context.md` → 18
+  lines (`:260, :291, :295–299, :302, :307, :309, :316, :319, :320, :322, :337, :345, :347, :348`).
+  - The task scope named only `:260` and `:291–309`, but the Done criterion is a whole-file grep of 0.
+  - Leader decision: the brief also covered `:316`, `:319–322`, `:337` and `:345–348`, and asked for the archived gate
+    spec to be cited by change id (its folder path contains the banned word). This narrows the work to what the
+    task's own Done criterion requires; it adds no scope.
+- **Attempt 1 (effort medium):**
+  - The old `:291–349` was replaced by "Specificity migrations and previews (no metadata file)". It states three rules:
+    no JSON, section optional, and previews by name with a guard-limits table and the DD-11 gap.
+  - `:260` now names `SpecificityPreviewImagesTest`. The "add a specificity" steps drop the JSON step. The gate is
+    described under `SpecificityMigrationGateTest`. The archived spec is cited as "CHG-SPECGATE-001 (2026-12-15)".
+    The effects-only note bullets are removed.
+  - The Specificities-tab bullet describes the pencil. It carries two forward pointers: no section lands under
+    *Other* with no warning (T03), and switching browser tabs confirms (T04).
+  - Grep → 0. Implementer fact-check against the code: the pattern, `409600L`, `BASELINE`, `EXEMPTIONS`,
+    `PREVIEW_FOLDER`, the JS handlers, the `appearsIn` key and the CHG-SPECGATE-001 id.
+  - **Reviewer: FAIL.** The heading of rule 1 at `:301` read **"No JSON, no chips, no filter."**, and "their
+    `marloParameters.*` i18n labels are gone". Both are false as standalone rules: the section chips, the section
+    filter and their labels (`global.properties:2539–2550`) remain. Violated: FN-001 and its BUT clause, and
+    override a. Remediation: name exactly what is gone, and say the section chips and filter stay.
+- **Attempt 2 (effort high; the Reviewer report was passed verbatim):**
+  - The rule-1 heading now reads **"No JSON; the metadata-derived chips and filter are gone, the section chips and
+    filter stay."**
+  - The body says the labels those chips used are gone, and that the section chips, the section filter and their
+    labels (`marloParameters.filter.sections`, `marloParameters.section.*`) are unchanged.
+  - The literal word "effect" was avoided because the Falsifier grep bans it.
+  - Fact checks: `global.properties:2539–2551` still defines `filter.*` and `section.*`, and
+    `grep -c "marloParameters.effect" global.properties` → 0.
+- **Evidence re-run (Leader, non-author):** the grep returns 0 after each attempt. **VERIFIED.**
+- **Reviewer (opus, attempt 2): PASS.**
+  - Rules 1, 2 and 3, the pencil text and the DD-11 gap match FN-001, FN-003 to FN-007, NF-006, §5.1, §5.3,
+    §6.3 (as amended) and DD-11.
+  - The cited code lines were re-opened: `SpecificityMigrationGateTest.java:49` and `:57`;
+    `SpecificityPreviewImages.java:61` and `:63`.
+  - The Reviewer also ran a case-insensitive `JSON|metadata|chip` sweep and found no leftover claim.
+- **Spec tension (recorded, no rework):** the T05 Falsifier grep bans the word "effect", while FN-001 names the
+  removed chips "effect" chips. Leaving the word out does not make the text false, so the grep is only broader than
+  needed. To be decided at archive or validate.
+- **ADVISORY (recorded, not acted on):**
+  - The heading "Specificity metadata notes" (`:359`) is stale.
+  - The Reviewer suggested restoring the archive path in "Archived history". The Leader rejects this: the path
+    contains `specificity-metadata`, which the Falsifier grep bans.
+  - "Switching browser tabs while editing also confirms" is inferred from the focusout row of §6.3 and was not seen
+    live. Forward pointer to T06: exercise it, or reword it as "leaving the editor by any means confirms".
+- **spawns:**
+  - Implementer attempt 1: 13 calls, 99,918 tokens, ended complete.
+  - Reviewer: 20 calls, 76,863 tokens, ended fail.
+  - Implementer attempt 2: 4 calls, 76,990 tokens, ended complete.
+  - Reviewer: 9 calls, 60,608 tokens, ended complete.
+- **Running totals vs budget (~1150):**
+  - Tasks: 5/6.
+  - LOC: T05 = 126 (+70 −56; the estimate was ~40). **Total 1182, over ~1150 by 32.**
+  - Review rounds: 6/10.
+
+## Budget tripwire: after CHG-SPECSIMP-001-T05 (2026-12-16)
+
+- **Measured:** 1182 changed lines against the ~1150 budget raised at the T03 gate.
+  - Per task: T01 338, T02 194, T03 250, T04 274, T05 126.
+  - T06 is still to run, estimated at ~60 lines of probes plus its `execution.md` record.
+  - Review rounds 6/10 and tasks 5/6 are within budget.
+- **Cause:** T05 had to rewrite the whole stale specificity-metadata part of `agent-context.md` to reach its
+  whole-file grep of 0. The estimate assumed only `:260` and `:291–309` (~40 lines). The rest of the overrun comes
+  from T01 to T03, where test-side rewrites came in larger than estimated.
+- **Action:** stopped before T06 and escalated to the user. This stop is never auto-approved. Quoting the rule: "No
+  mandate widens pre-approval: an owner brief that says "never stop" or "treat every gate as approved"
+  pre-approves routine gates only."
+- **User decision (2026-12-16):** the budget is raised to ~1300 LOC in design §10. T05 is committed, and T06 follows.

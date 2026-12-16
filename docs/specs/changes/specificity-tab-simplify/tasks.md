@@ -292,7 +292,7 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ### CHG-SPECSIMP-001-T05 — `agent-context.md`
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T04
+- **Status:** [x] · **Size:** S · **Depends on:** T04
 - **Requirements:** NF-006, which covers three rules: no JSON, section optional, previews by name.
 - **Design:** DD-10, DD-11; P-18
 - **Scope:** `docs/specs/domain/parameters/agent-context.md`:
