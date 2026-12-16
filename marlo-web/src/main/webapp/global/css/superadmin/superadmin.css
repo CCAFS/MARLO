@@ -917,14 +917,59 @@ width: 100% !important;
   outline-offset: 2px;
 }
 
-.specificitySections .spsec-code-input[readonly] {
+.specificitySections .form-control.spsec-code-input,
+.specificitySections .form-control.spsec-name-input,
+.specificitySections .form-control.spsec-desc-input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--marlo-border-strong);
+  border-radius: var(--marlo-radius-md);
+  background: var(--marlo-surface);
+  box-shadow: none;
+  color: var(--marlo-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.specificitySections .form-control.spsec-code-input,
+.specificitySections .form-control.spsec-name-input {
+  height: 36px;
+  padding: 0 11px;
+}
+
+.specificitySections .form-control.spsec-desc-input {
+  height: auto;
+  padding: 9px 11px;
+  resize: vertical;
+}
+
+.specificitySections .form-control.spsec-code-input:focus,
+.specificitySections .form-control.spsec-name-input:focus,
+.specificitySections .form-control.spsec-desc-input:focus {
+  border-color: var(--marlo-brand);
+  box-shadow: none;
+  outline: none;
+}
+
+.specificitySections .form-control.spsec-code-input:focus-visible,
+.specificitySections .form-control.spsec-name-input:focus-visible,
+.specificitySections .form-control.spsec-desc-input:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+/* The customForm macro prints ul.fieldError before the input when the server marked the field in error */
+.specificitySections .fieldError ~ .form-control.spsec-code-input,
+.specificitySections .fieldError ~ .form-control.spsec-name-input {
+  border-color: var(--marlo-danger-solid);
+}
+
+.specificitySections .form-control.spsec-code-input[readonly] {
   background: var(--marlo-surface-alt);
   color: var(--marlo-text);
   cursor: default;
-}
-
-.specificitySections .spsec-desc-input {
-  resize: vertical;
 }
 
 .specificitySections .spsec-new-badge {
@@ -1102,4 +1147,346 @@ width: 100% !important;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
+}
+
+/* ---- PTF Parameters as a whole (CHG-SUPREDES-001 T01c, UI-004). Every rule is scoped under .crpParameters ---- */
+/* Global Unit card: div.crpParameters is the card, div.blockTitle the head, div.blockContent the body. Shape copied from .prq-card, on tokens */
+.crpParameters.borderBox,
+.crpParameters.borderBox:hover,
+.crpParameters.borderBox:active {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-xl);
+  background: var(--marlo-surface);
+  box-shadow: var(--marlo-shadow-card);
+  transition: none;
+}
+
+.crpParameters .blockTitle,
+.crpParameters .blockTitle.opened,
+.crpParameters .blockTitle.closed {
+  position: relative;
+  margin: 0;
+  padding: 11px 14px 11px 38px;
+  border-bottom: 1px solid var(--marlo-border);
+  border-radius: calc(var(--marlo-radius-xl) - 1px) calc(var(--marlo-radius-xl) - 1px) 0 0;
+  background: var(--marlo-surface-alt);
+  background-image: none;
+  color: var(--marlo-ink);
+  font-size: 14px;
+  opacity: 1;
+}
+
+/* A collapsed card shows only its head: no divider and a fully rounded head */
+.crpParameters .blockTitle.closed {
+  border-bottom: 0;
+  border-radius: calc(var(--marlo-radius-xl) - 1px);
+}
+
+.crpParameters .blockTitle:hover {
+  background: var(--marlo-brand-tint);
+}
+
+.crpParameters .blockTitle:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: -2px;
+}
+
+/* The chevron is drawn with borders so it follows the text colour; closed points down, opened points up */
+.crpParameters .blockTitle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 17px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--marlo-text);
+  border-bottom: 2px solid var(--marlo-text);
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.crpParameters .blockTitle.opened::before {
+  transform: translateY(-30%) rotate(225deg);
+}
+
+.crpParameters .blockTitle small {
+  margin-left: 4px;
+  color: var(--marlo-text);
+  font-weight: 400;
+}
+
+.crpParameters .blockContent {
+  padding: 12px 16px 16px;
+}
+
+/* The legacy divider between head and body is hidden here, not removed from the template */
+.crpParameters .blockContent > hr {
+  display: none;
+}
+
+/* Tabs: ink text, brand underline on the active tab, sunken hover. Bootstrap tab behaviour is untouched */
+.crpParameters .nav-tabs {
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--marlo-border);
+}
+
+.crpParameters .nav-tabs > li > a,
+.crpParameters .nav-tabs > li > a:hover,
+.crpParameters .nav-tabs > li > a:focus {
+  margin-right: 4px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--marlo-radius-md) var(--marlo-radius-md) 0 0;
+  background: transparent;
+  color: var(--marlo-text);
+  font-weight: 500;
+}
+
+.crpParameters .nav-tabs > li > a:hover {
+  background: var(--marlo-surface-sunken);
+  color: var(--marlo-ink);
+}
+
+.crpParameters .nav-tabs > li.active > a,
+.crpParameters .nav-tabs > li.active > a:hover,
+.crpParameters .nav-tabs > li.active > a:focus {
+  border: 0;
+  border-bottom: 2px solid var(--marlo-brand);
+  background: transparent;
+  color: var(--marlo-ink);
+  font-weight: 600;
+}
+
+.crpParameters .nav-tabs > li > a:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: -2px;
+}
+
+/* Settings / Roles / Specificities rows: no stripes, row borders on tokens, head on the alt surface */
+.crpParameters table.parametersTable.dataTable > thead > tr > th {
+  border-bottom: 1px solid var(--marlo-border);
+  background: var(--marlo-surface-alt);
+  color: var(--marlo-ink);
+  font-weight: 600;
+}
+
+.crpParameters table.parametersTable > tbody > tr,
+.crpParameters table.parametersTable.table-striped > tbody > tr:nth-of-type(odd) {
+  background: transparent;
+}
+
+.crpParameters table.parametersTable.table-hover > tbody > tr:hover {
+  background: var(--marlo-surface-sunken);
+}
+
+.crpParameters table.parametersTable > tbody > tr > td {
+  padding: 10px 8px;
+  border-top: 1px solid var(--marlo-border);
+  vertical-align: middle;
+}
+
+.crpParameters table.parametersTable > tbody > tr:first-child > td {
+  border-top: 0;
+}
+
+.crpParameters table.parametersTable > tbody > tr > td > strong {
+  color: var(--marlo-ink);
+}
+
+.crpParameters table.parametersTable > tbody > tr > td > small {
+  color: var(--marlo-text);
+}
+
+/* Value fields (text inputs and role selects rendered by customForm): the Fields treatment of the sections screen */
+.crpParameters .form-control.parameterValue {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--marlo-border-strong);
+  border-radius: var(--marlo-radius-md);
+  background-color: var(--marlo-surface);
+  box-shadow: none;
+  color: var(--marlo-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.crpParameters .form-control.parameterValue:focus {
+  border-color: var(--marlo-brand);
+  box-shadow: none;
+  outline: none;
+}
+
+.crpParameters .form-control.parameterValue:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+/* The customForm macro prints ul.fieldError before the input, and before div.selectList for a select */
+.crpParameters .fieldError ~ .form-control.parameterValue,
+.crpParameters .fieldError ~ .selectList .form-control.parameterValue {
+  border-color: var(--marlo-danger-solid);
+}
+
+/* Yes / No radios: the native radios stay in the markup; the labels become a two-option segmented pair */
+.crpParameters td:has(> .radioFlat) {
+  font-size: 0;
+  white-space: nowrap;
+}
+
+.crpParameters .radioFlat.radio-inline,
+.crpParameters .radioFlat.radio-inline + .radio-inline {
+  margin: 0;
+  padding: 0;
+}
+
+/* Bootstrap offsets a .radio-inline radio by -20px into the padding removed above: pin it back on its own label */
+.crpParameters .radioFlat.radio-inline input[type="radio"] {
+  top: 0;
+  left: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.crpParameters .radioFlat input[type="radio"] + .radio-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  height: 34px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--marlo-border-strong);
+  background: var(--marlo-surface);
+  color: var(--marlo-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.crpParameters .radioFlat input[type="radio"] + .radio-label::before {
+  display: none;
+}
+
+.crpParameters .radioFlat input[type="radio"] + .radio-label.radio-label-yes {
+  border-radius: var(--marlo-radius-md) 0 0 var(--marlo-radius-md);
+}
+
+.crpParameters .radioFlat input[type="radio"] + .radio-label.radio-label-no {
+  margin-left: -1px;
+  border-radius: 0 var(--marlo-radius-md) var(--marlo-radius-md) 0;
+}
+
+.crpParameters .radioFlat input[type="radio"]:hover + .radio-label {
+  color: var(--marlo-ink);
+}
+
+.crpParameters .radioFlat input[type="radio"]:checked + .radio-label {
+  position: relative;
+  border-color: var(--marlo-brand);
+  background: var(--marlo-brand);
+  color: var(--marlo-surface);
+  font-weight: 600;
+}
+
+.crpParameters .radioFlat input[type="radio"]:focus-visible + .radio-label {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+/*
+ * Save bar (UI-006, CHG-SUPREDES-001 T01d). It is a direct child of the form, outside the .crpParameters boxes, so
+ * it is scoped under the form class (NF-001). It is not inside .buttons, so global.js never floats it. The .button-save
+ * rules of global.css are reset at class weight (7-09).
+ */
+.crpParametersForm .crpp-saveBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 12px;
+  padding: 10px 12px 10px 18px;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-lg);
+  background: var(--marlo-surface);
+  box-shadow: var(--marlo-shadow-card);
+}
+
+.crpParametersForm .crpp-saveBar__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--marlo-ink);
+}
+
+.crpParametersForm .crpp-saveBar__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--marlo-success-solid);
+}
+
+.crpParametersForm .crpp-saveBar__state[data-crpp-save-state="dirty"] .crpp-saveBar__dot {
+  background: var(--marlo-warning);
+}
+
+.crpParametersForm .crpp-saveBar__actions {
+  flex: none;
+  margin-left: auto;
+}
+
+.crpParametersForm .crpp-saveBar .button-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--marlo-radius-md);
+  background: var(--marlo-brand);
+  color: var(--marlo-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.crpParametersForm .crpp-saveBar .button-save:hover {
+  background: var(--marlo-brand-dark);
+  color: var(--marlo-surface);
+}
+
+.crpParametersForm .crpp-saveBar .button-save:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.crpParametersForm .crpp-saveBar .button-save[disabled] {
+  border-color: var(--marlo-border);
+  background: var(--marlo-neutral-bg) !important;
+  color: var(--marlo-text-muted);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crpParametersForm .crpp-saveBar .button-save {
+    transition: none;
+  }
 }

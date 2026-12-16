@@ -52,6 +52,13 @@ function attachEvents() {
   $('.crps-list').on('click', '.spec-group-toggle', toggleSpecificityGroup);
   // CHG-SPECSECT-001: moving a specificity to another section (FN-008, FN-010).
   $('.crps-list').on('change', '.spec-section-select', onSpecificitySectionChange);
+  // CHG-SUPREDES-001 (UI-006, DD-3, DD-10): save state. A whitelist, not "every input": only a control that is posted
+  // (it has a name) or the section select (it has none, its change is what is posted) marks the form dirty. The
+  // search box, the chips, the switch, the expand / collapse controls, the tabs and the sort have no name, and the
+  // hidden sectionAssignments inputs written by script raise no event, so none of them is a trigger.
+  $('.crpParametersForm').on('change input', ':input[name]:not([type="hidden"]):not([type="submit"])'
+      + ':not([type="button"]):not(button)', markParametersDirty);
+  $('.crpParametersForm').on('change', '.spec-section-select', markParametersDirty);
   $('.crps-list').on('click', '.spec-preview-toggle', toggleSpecificityPreview);
   // The tables live inside collapsed blocks and hidden tabs, so each one is initialized the first time it
   // becomes visible instead of initializing every CRP table on page load.
@@ -59,13 +66,23 @@ function attachEvents() {
     initializeParametersTables($($(this).attr('href')));
   });
 
-  $('.blockTitle.closed').on('click', function() {
+  $('.blockTitle.closed').on('click keydown', function(event) {
+    // The head is a div with role="button": Enter and Space run the same handler as a click
+    if(event.type === 'keydown') {
+      if(event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') {
+        return;
+      }
+      event.preventDefault();
+      if(event.originalEvent && event.originalEvent.repeat) {
+        return;
+      }
+    }
     if($(this).hasClass('closed')) {
       $('.blockContent').slideUp();
-      $('.blockTitle').removeClass('opened').addClass('closed');
-      $(this).removeClass('closed').addClass('opened');
+      $('.blockTitle').removeClass('opened').addClass('closed').attr('aria-expanded', 'false');
+      $(this).removeClass('closed').addClass('opened').attr('aria-expanded', 'true');
     } else {
-      $(this).removeClass('opened').addClass('closed');
+      $(this).removeClass('opened').addClass('closed').attr('aria-expanded', 'false');
     }
     $(this).next().slideToggle('slow', function() {
       $(this).find('textarea').autoGrow();
@@ -699,4 +716,20 @@ function updateParametersIndexes() {
       $(parameter).setNameIndexes(2, j);
     });
   });
+}
+
+/*
+ * Save state (CHG-SUPREDES-001 UI-006, DD-3): clean when the page loads, dirty after the first edit, announced once
+ * through the live region. The texts are rendered by the server in the state element. A reload resets it, and an edit
+ * that is undone still reads dirty.
+ */
+function markParametersDirty() {
+  var $state = $('.crpParametersForm [data-crpp-save-state]');
+  if($state.length === 0 || $state.attr('data-crpp-save-state') === 'dirty') {
+    return;
+  }
+  var text = $state.attr('data-text-dirty') || '';
+  $state.attr('data-crpp-save-state', 'dirty');
+  $state.find('.crpp-saveBar__text').text(text);
+  $('.crpParametersForm .crpp-live').text(text);
 }

@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261215-3",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-2",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-1",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-4",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -35,7 +35,7 @@
         [#include "/WEB-INF/global/views/superadmin/menu-superadmin.ftl" /]
       </div>
       <div class="col-md-9">
-        [@s.form action=actionName enctype="multipart/form-data" ]
+        [@s.form action=actionName enctype="multipart/form-data" cssClass="crpParametersForm" ]
         
           [#-- MARLO CRPs--]
           <h4 class="sectionTitle">[@s.text name="marloParameters.title" /]</h4>
@@ -47,13 +47,22 @@
           [/#if]
           </div>
           
-          [#-- Section Buttons--]
-          <div class="buttons">
-            <div class="buttons-content">
+          [#-- Save bar: a direct child of the form, never inside .buttons, so global.js does not float a second save
+               control. The state texts are server rendered; the script only switches between them. The state and the
+               live region carry no name and are no form controls, so the Save stays the last posted control. --]
+          <div class="crpp-saveBar">
+            <span class="crpp-saveBar__state" data-crpp-save-state="clean"
+              data-text-clean="[@s.text name="marloParameters.saveState.clean" /]"
+              data-text-dirty="[@s.text name="marloParameters.saveState.dirty" /]">
+              <span class="crpp-saveBar__dot" aria-hidden="true"></span>
+              <span class="crpp-saveBar__text">[@s.text name="marloParameters.saveState.clean" /]</span>
+            </span>
+            <div class="crpp-live sr-only" role="status" aria-live="polite"></div>
+            <div class="crpp-saveBar__actions">
               [@s.submit type="button" name="save" cssClass="button-save"]<span class="glyphicon glyphicon-floppy-disk" aria-hidden="true"></span> [@s.text name="form.buttons.save" /][/@s.submit]
             </div>
           </div>
-          
+
         [/@s.form]
       </div>
     </div>
@@ -67,11 +76,11 @@
   <div id="crpParameters-${isTemplate?string('template',index)}" class="crpParameters borderBox" style="display:${isTemplate?string('none','block')}">
     [#local customName = "${name}[${index}]"]
     [#-- CRP Title --]
-    <div class="blockTitle closed">
+    <div class="blockTitle closed" tabindex="0" role="button" aria-expanded="false" aria-controls="crpParameters-content-${isTemplate?string('template',index)}">
       <strong>${(element.acronym?upper_case)!}</strong> - ${(element.name)!} <small>(Parameters: ${(element.parameters?size)!0})</small>
     </div>
      
-    <div class="blockContent" style="display:none">
+    <div class="blockContent" id="crpParameters-content-${isTemplate?string('template',index)}" style="display:none">
       <hr />
       [#if element.parameters??]
         [#-- Roles(1, "Roles"), Specificities(2, "Specificities"), Settings(3, "Settings"); --]

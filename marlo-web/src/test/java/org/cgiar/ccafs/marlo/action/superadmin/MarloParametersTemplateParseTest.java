@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -125,6 +126,26 @@ public class MarloParametersTemplateParseTest {
     }
     assertTrue("the Settings, Roles and Specificities rows are rendered through parameterMacro, found " + found,
       found >= 2);
+  }
+
+  // ---- CHG-SUPREDES-001-T01c: the Global Unit head is a keyboard-operable disclosure -----------------------------
+
+  @Test
+  public void theGlobalUnitHeadIsAKeyboardOperableDisclosureWiredToItsBody() throws IOException {
+    String source = withoutComments();
+    Matcher head = Pattern.compile("<div class=\"blockTitle closed\"[^>]*>").matcher(source);
+    assertTrue("the Global Unit head keeps the blockTitle closed hooks", head.find());
+    for (String attribute : new String[] {"tabindex=\"0\"", "role=\"button\"", "aria-expanded=\"false\""}) {
+      assertTrue("the head carries " + attribute + ": " + head.group(), head.group().contains(attribute));
+    }
+    Matcher controls = Pattern.compile("aria-controls=\"([^\"]+)\"").matcher(head.group());
+    assertTrue("the head carries aria-controls: " + head.group(), controls.find());
+    Matcher body = Pattern.compile("<div class=\"blockContent\"[^>]*>").matcher(source);
+    assertTrue("the body keeps the blockContent hook", body.find());
+    assertTrue("the body carries the id the head controls (" + controls.group(1) + "): " + body.group(),
+      body.group().contains("id=\"" + controls.group(1) + "\""));
+    assertTrue("the body still starts closed: " + body.group(), body.group().contains("display:none"));
+    assertFalse("only one head per block", head.find());
   }
 
   // ---- CHG-SPECSECT-001-T07: groups come from the database, the row select, the escaping ---------------------------
@@ -239,5 +260,72 @@ public class MarloParametersTemplateParseTest {
       assertTrue("missing message " + keys.group(), properties.contains("\n" + keys.group() + "="));
     }
     assertTrue("the template reads the filter messages", found >= 8);
+  }
+
+  // ---- CHG-SUPREDES-001-T01d: sticky save bar ------------------------------------------------------------------
+
+  /** The class attribute of every HTML element still open at the end of the given text, outermost first. */
+  private static List<String> openElementClasses(String html) {
+    List<String> open = new ArrayList<String>();
+    Matcher tag = Pattern.compile("<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>").matcher(html);
+    Pattern classAttribute = Pattern.compile("class=\"([^\"]*)\"");
+    while (tag.find()) {
+      String name = tag.group(2).toLowerCase();
+      if (" hr br input img meta link ".contains(" " + name + " ") || tag.group(3).endsWith("/")) {
+        continue;
+      }
+      if (tag.group(1).isEmpty()) {
+        Matcher cls = classAttribute.matcher(tag.group(3));
+        open.add(cls.find() ? cls.group(1) : "");
+      } else if (!open.isEmpty()) {
+        open.remove(open.size() - 1);
+      }
+    }
+    return open;
+  }
+
+  @Test
+  public void theSaveBarIsADirectChildOfTheFormAndNotInsideAButtonsWrapper() throws IOException {
+    String source = withoutComments();
+    assertTrue("the form carries the crpParametersForm class",
+      Pattern.compile("\\[@s\\.form[^\\]]*cssClass=\"crpParametersForm\"").matcher(source).find());
+    int bar = source.indexOf("class=\"crpp-saveBar\"");
+    assertTrue("the save bar must exist", bar >= 0);
+    int barTag = source.lastIndexOf('<', bar);
+    for (String classes : openElementClasses(source.substring(0, barTag))) {
+      assertFalse("the save bar must not sit inside an element with class buttons (global.js would float it): "
+        + classes, Arrays.asList(classes.trim().split("\\s+")).contains("buttons"));
+    }
+    int formOpen = source.lastIndexOf("[@s.form", barTag);
+    int formClose = source.indexOf("[/@s.form]", barTag);
+    assertTrue("the save bar must be inside the form", formOpen >= 0 && formClose > barTag);
+    assertEquals("the save bar must be a direct child of the form, but these elements are still open around it", 0,
+      openElementClasses(source.substring(formOpen, barTag)).size());
+    assertFalse("no div.buttons is left in the template", source.contains("class=\"buttons\""));
+  }
+
+  @Test
+  public void theSaveControlKeepsItsNameAndIsTheOnlyOne() throws IOException {
+    String source = withoutComments();
+    Matcher save = Pattern.compile("\\[@s\\.submit[^\\]]*\\]").matcher(source);
+    assertTrue("the Save control must be a s.submit", save.find());
+    assertTrue("Save keeps name=\"save\" and button-save: " + save.group(),
+      save.group().contains("name=\"save\"") && save.group().contains("cssClass=\"button-save\""));
+    assertFalse("there is one Save control only", save.find());
+  }
+
+  @Test
+  public void theLiveRegionAndTheSaveStateTextsAreInTheTemplateAndTheMessages() throws IOException {
+    String source = withoutComments();
+    assertTrue("the polite live region must exist",
+      Pattern.compile("class=\"crpp-live[^\"]*\"[^>]*aria-live=\"polite\"").matcher(source).find());
+    assertTrue("the state element must carry data-crpp-save-state=\"clean\"",
+      source.contains("data-crpp-save-state=\"clean\""));
+    String properties = new String(Files.readAllBytes(Paths.get("src/main/resources/global.properties")),
+      StandardCharsets.UTF_8);
+    for (String key : new String[] { "marloParameters.saveState.clean", "marloParameters.saveState.dirty" }) {
+      assertTrue("the template reads " + key, source.contains("name=\"" + key + "\""));
+      assertTrue("missing message " + key, properties.contains("\n" + key + "="));
+    }
   }
 }
