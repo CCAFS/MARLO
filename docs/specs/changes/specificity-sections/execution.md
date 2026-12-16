@@ -803,6 +803,8 @@ components to be listed. The file is constitutional, so the items are recorded h
   `d8bb4de9e5`.
 - **Budget:** LOC +5,667 of ≈ 6,000; review rounds 26 against a budget of 18–24, overrun to ~26 accepted by the owner
   on 2026-12-16.
-- **Open after execution:** joint QA and the merge decision (owner); the visual-alignment follow-up spec on this
-  branch; kaizen apply; the staging pending items 1–6 recorded at T11; the `CrpParametersAction:239` stale log text;
-  the `global.js:128` follow-up; cleanup of `zz_specprev` (incl. `zz_parity_cp_start`) and the worktree.
+- **Open after execution:** joint QA and the merge decision (owner); kaizen apply; the staging pending items 1–6
+  recorded at T11; the `global.js:128` follow-up; cleanup of `zz_specprev` (incl. `zz_parity_cp_start`) and the
+  worktree.
+- **Closed since (validation 2026-12-16, R4):** the visual-alignment follow-up was delivered as CHG-SUPREDES-001
+  (archived); the `CrpParametersAction:239` stale log text was removed with the metadata code by CHG-SPECSIMP-001.

@@ -16,7 +16,7 @@
 | Field | Value |
 |---|---|
 | Spec ID | CHG-SPECSECT-001 |
-| Status | Approved by the owner 2026-12-15 (judgment-day APPROVED after two scoped re-judgments) |
+| Status | Implemented (validated 2026-12-16). Approved by the owner 2026-12-15 (judgment-day APPROVED after two scoped re-judgments) |
 | Last Updated | 2026-12-15 |
 | Verified at | `32ecfac691` (`feature/specificity-previews`) |
 | Requirements | `requirements.md` (Phase 1 approved by the owner 2026-12-15) |
@@ -316,7 +316,7 @@ The environment class and engine state are recorded by the UI tasks (T08, T09) p
 | DD-2 | Section name shown as stored; seeded names in English | i18n label per code (rename becomes a no-op) | FN-007, UI-001 | Requirements D2 |
 | DD-3 | Dedicated insert-only `parameter_section_history` | `auditlog` through the listener: catalog updates are not audited unless phased or listed, and `id_phase` is NOT NULL (P-2). Changing the shared listener puts every audited entity at risk | OPS-001, OPS-002 | Answers requirements Q1 |
 | DD-4 | Reassignment updates each loaded `Parameter` entity in one `@Transactional` method | HQL bulk update: it cannot read the old code per row or unify a mixed key in the same pass. Relying on the request filter's transaction is the trap in P-4 | FN-009, DA-004 | ≤ 5 rows per key (P-3). The cache argument is weak, because every request evicts all regions (P-5, I-9) |
-| DD-5 | Reassignments posted in a separate `sectionAssignments` map, only for changed keys, mirrored across blocks | A field inside `crps[i].parameters[j].parameter` (the same key is posted once per block, so blocks can disagree and the last one wins; and `save()` ignores `parameter.*` except `id`, P-6) | FN-008, FN-010 | — |
+| DD-5 | Reassignments posted in a separate `sectionAssignments` map, only for changed keys, mirrored across blocks | A field inside `crps[i].parameters[j].parameter` (the same key is posted once per block, so blocks can disagree; and `save()` ignores `parameter.*` except `id`, P-6, so a row-bound section is discarded: the T07 falsifier at T12 observed the reassignment lost, 0 rows changed, because `CrpParametersAction.java:321` replaces each posted `Parameter` with the one read by id. Reason corrected at validation 2026-12-16 (R2); the earlier text said "the last one wins") | FN-008, FN-010 | — |
 | DD-6 | New list screen modelled on `customLocations`, but never deleting unposted rows, and with a Validator | Copying `deleteRemovedLocElementTypes` (P-11); editing sections inline on the Parameters screen (crowds an already dense form) | FN-004…006 | **Reversion challenge:** not a reversion; nothing shipped is removed |
 | DD-7 | Groups computed in the action from one catalog query, reading proxy ids only | FTL-side lookup per row | NF-001 | P-16 settled at T07 by counting queries |
 | DD-8 | JSON keeps effects; area removed | Keep area as a fallback (two sources again) | MIG-004, D1 | **Reversion challenge (Step 2.3):** "what does removing area break?" (1) the FTL `areaOrder` loop: replaced in T07/T08; the 13 i18n keys: retired in T03 with the test rewrite (R-1). (2) `SpecificityMetadataTest` area assertions: rewritten in T03. (3) FN-007 degradation: grouping no longer depends on the JSON, so a broken JSON now costs only chips. Nothing left unaddressed |

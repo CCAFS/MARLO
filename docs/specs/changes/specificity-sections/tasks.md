@@ -1,7 +1,7 @@
 # Specificity Sections Catalog — Tasks
 
 **Spec ID:** CHG-SPECSECT-001
-**Status:** Draft
+**Status:** Done (validated 2026-12-16)
 **Owner:** IBD Team — Kenji Tanaka
 **Last Updated:** 2026-12-15
 **Implements design:** docs/specs/changes/specificity-sections/design.md

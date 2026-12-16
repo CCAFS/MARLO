@@ -1,7 +1,7 @@
 # Specificity Sections Catalog — Requirements
 
 **Spec ID:** CHG-SPECSECT-001
-**Status:** Draft
+**Status:** Implemented (validated 2026-12-16)
 **Owner:** IBD Team — Kenji Tanaka
 **Reviewers:** IBD team lead, Tech lead
 **Last Updated:** 2026-12-15
@@ -29,6 +29,7 @@
 | Branch | `feature/specificity-previews` (worktree `../MARLO-specificity-previews`), with previews + gate, one QA cycle |
 | Source | `proposal.md` (approved 2026-12-15, commit `32ecfac691`) + owner decisions OQ-1…OQ-5 of 2026-12-15 |
 | Supersedes | CHG-SPECPREV-001 D1, DA-001, NF-001, FN-001 (area source), CT-001; CHG-SPECGATE-001 FN-001 (area part), FN-003 (UPDATE rule), FN-006 (fix message). Archived texts are not edited; this spec records the supersession (§10) |
+| Superseded later on this branch | Recorded at validation (R1); the clauses below keep their original text, which held when this spec closed. By CHG-SPECSIMP-001 (`changes/specificity-tab-simplify`, owner decisions 2026-12-16): FN-003 (effect chips in the row), FN-012, FN-013 and FN-017 (effect parts: effects removed from the tab), MIG-001 (a missing section no longer fails; a numeric id or an unknown code still does), MIG-004 (the JSON and its effects requirement removed), AC-006 (the *Validation* effect step) and AC-008 (a) and (e). The FN-008 control is now the pencil editor. By CHG-SUPREDES-001 (`changes/superadmin-redesign-components`, owner amendment 2026-12-16): UI-003 and the Settings / Roles clause of AC-012 (the whole *PTF Parameters* screen is restyled) |
 | Chunking | One spec, three task groups (catalog + migration + gate · admin screens · filter bar). Not split into a family: one branch, one QA cycle, and the groups share `CrpParametersAction`, the FTL and the gate |
 
 ## Glossary
