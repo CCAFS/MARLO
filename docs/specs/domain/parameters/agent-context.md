@@ -255,9 +255,11 @@ not whether the element is visible: for `homepage_hide_section_map`, ON hides th
 | `deliverable_melia_module_active` | 2026-12-15 | AICCRA (45) | Reporting 2026 (431) | super admin | real toggle, re-login | "Contribution" card of deliverable D24545 (cluster C102076) |
 
 Fixed overlays (chat widget, help button, cookie banner) were hidden before capture. All images are under
-200 KB, at least 600 px wide, and show no personal data. To add a preview: capture both states the same way,
-crop to the affected area, add `marloParameters.appearsIn.<storedKey>` to `global.properties`, and run
-`SpecificityPreviewImagesTest` (it fails on an unpaired image).
+200 KB (the recommended size; the guard's hard limit is 400 KB), at least 600 px wide, and show no personal data.
+To add a preview: capture both states the same way, crop to the affected area, name the files after the stored key
+(rule 3 below), optionally add `marloParameters.appearsIn.<storedKey>` to `global.properties`, and run
+`SpecificityPreviewImagesTest` (it fails on a bad name, an unpaired image, two files for one state, or a file over
+400 KB).
 
 ### Specificity Sections
 
