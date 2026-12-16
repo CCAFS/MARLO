@@ -1,7 +1,7 @@
 # Simplify The Specificities Tab — Tasks
 
 **Spec ID:** CHG-SPECSIMP-001
-**Status:** Draft
+**Status:** Done (validated 2026-12-16)
 **Owner:** IBD Team — Kenji Tanaka
 **Last Updated:** 2026-12-16
 **Implements design:** docs/specs/changes/specificity-tab-simplify/design.md
@@ -152,7 +152,8 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 - **Red run:**
   - The parse assertions: `predicted — greenfield artifact (observed in T02)`, quoted in `execution.md`.
   - Grep baseline as run at specify: AC-003 pattern (migrations excluded) → 71 hits; `spec-filter-effect|data-effect`
-    → FTL 3, JS 10. Post-change both are 0.
+    → FTL 3, JS 10. Post-change: `spec-filter-effect|data-effect` 0; the AC-003 pattern 6 after T02, then 1 after T03
+    (AC-003 as amended). Corrected at validation, 2026-12-16.
 - **Disqualifier:**
   - Greps and parse tests prove removal, not behaviour. The switch filtering, section chips, summary, clear all,
     the `e:` link and the console are proven live in T06 (AC-001, AC-002).
@@ -392,8 +393,8 @@ The tasks run in sequence, for three reasons:
 | FN-002 MUST: no console error | T06 AC-002 |
 | FN-003: JSON, loader, model, i18n keys, WARN removed | T02 (classes, keys, WARN), T03 (JSON); AC-003 grep in T03 |
 | FN-003: a key with no metadata shows like any row, no log line | T02 (WARN removed); T06 AC-001 (all rows render) |
-| FN-004: preview when both exist, png / jpg / webp, mixed | T01 contract cases; T06 AC-004 |
-| FN-004: "Appears in" optional | T01 (FTL unchanged at `:317–330`); T06 AC-004 |
+| FN-004: preview when both exist, png / jpg / webp, mixed | T01 contract cases (mixed extensions: unit test only); T06 AC-004 (the shipped `.png` pairs) |
+| FN-004: "Appears in" optional | T01 (FTL unchanged at `:317–330`), code only. T06 AC-004 saw previews but recorded no Appears-in reading (narrowed at validation, 2026-12-16) |
 | FN-004 BUT: one image gives no preview | T01 lone-off and lone-on cases |
 | FN-005: guard on name, extension, pairing, size, naming the file and the fix | T01 |
 | FN-005: the 8 shipped images pass | T01 real-folder guard |
@@ -412,6 +413,6 @@ The tasks run in sequence, for three reasons:
 
 | Measure | Value |
 |---|---|
-| LOC | ~800 changed lines (design §10) |
+| LOC | ~800 changed lines at specify; raised to ~1650 during execution (design §10) |
 | Review rounds | 10 |
 | PR strategy | One PR with the branch's other specs (one QA cycle), as for CHG-SUPREDES-001. If the owner wants it split: PR 1 = T01–T03 (Java, gate, removal), PR 2 = T04–T06 (pencil and verification) |

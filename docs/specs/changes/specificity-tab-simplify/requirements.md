@@ -1,7 +1,7 @@
 # Simplify The Specificities Tab — Requirements
 
 **Spec ID:** CHG-SPECSIMP-001
-**Status:** Draft
+**Status:** Implemented (validated 2026-12-16)
 **Owner:** IBD Team — Kenji Tanaka
 **Reviewers:** IBD team lead, Tech lead
 **Last Updated:** 2026-12-16
@@ -188,14 +188,14 @@ every Global Unit block).
 ### FN-008 — Posted field set unchanged
 
 No change in this spec SHALL add, remove, rename or reorder a named control of the form. The posted field set on
-a fresh load SHALL equal the CHG-SUPREDES-001 baseline (hash `12e6e2b231d0d6e1`, 1,707 controls) on the same
+a fresh load SHALL equal the baseline re-taken at pre-flight under P-14 (hash `f39d3699b5c9db3b`, 1,707 controls; the CHG-SUPREDES-001 value `12e6e2b231d0d6e1` was taken on an earlier DB state; amended at validation 2026-12-16, user-approved) on the same
 data.
 
 #### Scenario: Fresh load
 
 - GIVEN `zz_specprev` in the state the baseline was taken from
 - WHEN the posted field set is serialized
-- THEN its hash is `12e6e2b231d0d6e1`
+- THEN its hash is `f39d3699b5c9db3b` (the P-14 pre-flight baseline)
 - AND IT MUST be taken from a fresh load, never after an earlier save on the same page
 
 ## Non-Functional Requirements
@@ -216,11 +216,11 @@ data.
 | AC-001 | FN-001 | Live: 0 effect buttons and 0 effect chips; switch, section chips, search, summary, clear all, empty state and expand / collapse all behave as before (new walkthrough) |
 | AC-002 | FN-002 | Live: an `e:` link opens with the rest applied, no console error, fragment rewritten without `e:`; JS test or walkthrough step |
 | AC-003 | FN-003 | Repo: the JSON, loader and model files are gone; `grep -rn "specificity-metadata\|SpecificityMetadata\|marloParameters.effect" marlo-web/src --exclude-dir=migrations` = 1, the negative assertion `no marloParameters.effect.` in `MarloParametersTemplateParseTest` (amended 2026-12-16 at the T02 gate, user-approved: the T02-mandated assertion carries the literal) (71 at `4bcdab7535`; the applied migration `V2_6_0_20261215_1512__SeedParameterSections.sql:2` keeps its comment, because applied migrations are never edited) |
-| AC-004 | FN-004 | Test: preview keys come from category-2 keys and image pairs with mixed extensions; live: a preview shows for an existing key |
+| AC-004 | FN-004 | Test: the helper `SpecificityPreviewImages` pairs images by file name, with mixed extensions; category-2 scope comes from the template's `isSpecificity` guard (amended at validation 2026-12-16, user-approved: no action-level test was written); live: a preview shows for an existing key |
 | AC-005 | FN-005 | Test: guard cases for bad name, bad extension, unpaired, oversize, each red; the real directory passes |
 | AC-006 | FN-006 | Test: gate cases — no section passes; id fails; MIG-002, MIG-003, MIG-005 cases still red; no JSON case exists |
 | AC-007 | FN-007 | Live: cancel (Esc and button) restores and stays clean; confirm with Enter and with blur marks dirty; save persists by section code; DB hash check |
-| AC-008 | FN-008 | Live: posted field set hash `12e6e2b231d0d6e1` on a fresh load with the same data |
+| AC-008 | FN-008 | Live: posted field set hash `f39d3699b5c9db3b` (1,707 controls, the P-14 pre-flight baseline) on a fresh load with the same data |
 | AC-009 | NF-001…NF-006 | Diff greps, i18n review, keyboard and overflow readings at 1280 and 1024, cache-bust script, build gates, doc review |
 
 ## Defect Classes And Their Gates
@@ -231,7 +231,7 @@ data.
 | Template references a removed method (`specificityMetadata`) | FreeMarker parse test plus a live render | Parse yes; render live |
 | Shared chip styles removed with the effect styles | Live check of the section chips | Live |
 | "Only enabled" switch lost with the effect row | Parse test assertion plus live check | Partly |
-| Preview keys still read the JSON, or a key with an image misses its preview | Action test with mixed extensions | Yes |
+| Preview keys still read the JSON, or a key with an image misses its preview | Helper test with mixed extensions, plus the T06 live check (amended at validation) | Yes |
 | Guard accepts a bad image | Guard test cases, each red | Yes |
 | Image named for a misspelled key (paired, valid name) | None automated: accepted risk (design DD-11). Substitute: T06 live check that every shipped pair shows on its row | No — HITL |
 | Gate stops failing on a numeric id, or still fails on a missing section | Gate test cases | Yes |

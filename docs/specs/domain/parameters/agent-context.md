@@ -243,8 +243,8 @@ the catalog row breaks the screen's synthetic-default rendering for other units 
 <!-- @akili-spec changes/specificity-previews (T06) -->
 
 OFF / ON screenshots shown by the Preview control on the Specificities tab. They live in
-`marlo-web/src/main/webapp/global/images/specificities/` as `<storedKey>-off.png` and `<storedKey>-on.png`.
-A key gets a Preview control only when both files exist. "OFF" and "ON" name the flag value (`false` / `true`),
+`marlo-web/src/main/webapp/global/images/specificities/` as `<storedKey>-off.<ext>` and `<storedKey>-on.<ext>`, with
+`<ext>` one of `png`, `jpg` or `webp` (see the previews rule below). A key gets a Preview control only when both files exist. "OFF" and "ON" name the flag value (`false` / `true`),
 not whether the element is visible: for `homepage_hide_section_map`, ON hides the banner.
 
 | Key | Captured | Global Unit | Phase | Role | Method | Crop |
@@ -279,7 +279,7 @@ of CHG-SPECPREV-001 (its D1 / DA-001) and the area rule of CHG-SPECGATE-001.
   catalog once (`ParameterSectionManager.findAll()`) and builds the groups: active sections in `sort_order`, then
   *Other*. Each row shows its section name as text with a pencil button; the pencil opens the section select
   (`marloParameters.js`, `.spec-section-*`). Enter or leaving the editor confirms; Esc or Cancel restores the saved
-  value. Switching browser tabs while editing also confirms (the focus leaves the editor). A specificity with no
+  value. Leaving the editor by any means confirms. A specificity with no
   section lands under *Other* with no warning. The page posts only the rows whose value changed, as
   `sectionAssignments['<storedKey>']`. `save()` keeps the `custom_parameters` loop as is, then
   `applySectionAssignments` calls `ParameterManager.reassignSection(key, sectionId, user)`, which updates **every**
@@ -356,7 +356,7 @@ pair shows on its row.
 **Archived history.** The metadata-file gate and its runtime safety net are in the archived CHG-SPECGATE-001 spec
 (2026-12-15). The runtime WARN is gone with the file.
 
-### Specificity metadata notes
+### Notes on individual specificities
 
 - `crp_multiple_coa`: no code reader was found under its constant (P-11 search, 2026-12-15); the constant exists
   only in the two `APConstants.java` files. Its `projects` section rests on the parameter description only.

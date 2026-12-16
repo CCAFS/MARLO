@@ -557,3 +557,32 @@ owner.
 Totals: 6/6 tasks, about 1620 LOC against the final ~1650 budget, and 8/10 review rounds. The budget tripwire fired three
 times (T03, T05, T06), and the user raised the budget each time. Nothing is pushed. Next: `/akili-validate
 changes/specificity-tab-simplify`.
+
+## Validation corrections (2026-12-16)
+
+Appended after `/akili-validate`. The entries above are history and stay as written; this block corrects them.
+
+| Report item | Entry above | Correction |
+|---|---|---|
+| F4 (R3) | T02: "AC-003 pattern (migrations excluded): 70 → 6" | The pre-flight baseline was **71**, so the reading is 71 → 6. The 6 remaining hits are unchanged |
+| F7 (R3) | T04: two new tests | **One** new test: the parse test went from 15 to 16 methods, and the suite from 1865 to 1866 |
+| F8 (R3) | Summary: "The budget tripwire fired three times (T03, T05, T06)" | At T03 the Leader escalated **early**, at 782 of ~800. The tripwire itself fired twice, at T05 and at T06. The user raised the budget at all three stops |
+
+### Owner acceptances at the T06 HITL (R7)
+
+The owner approved T06 without a separate report on the open checks. That approval accepts these three limits, as
+recorded under "Known limits carried to the owner" in `probes/t06-live-verification.md`:
+
+- **Switch name.** The accessible name of the "Only enabled" switch is read from the DOM. No screen reader
+  (VoiceOver) check was made.
+- **Safari.** Save while the section editor is open was checked in Chrome only.
+- **Browser-tab switch.** Confirming the edit by switching browser tabs was not observed live. `agent-context.md` now
+  says "leaving the editor by any means confirms" instead of naming the browser-tab case.
+
+### Pending staging items (R8)
+
+These edits touch shared files and are applied on `staging`, never on this branch:
+
+- **`AGENTS.md`, Specificity Implementation Guide (about lines 89–128).** The migration template has no `section_id`,
+  still lists the `specificity-metadata.json` step, and does not say that the section is optional (a code sub-select;
+  a missing section shows the key under "Other"). This is a constitutional change.

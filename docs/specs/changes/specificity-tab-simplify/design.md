@@ -1,7 +1,7 @@
 # Simplify The Specificities Tab — Design
 
 **Spec ID:** CHG-SPECSIMP-001
-**Status:** Draft
+**Status:** Implemented (validated 2026-12-16)
 **Last Updated:** 2026-12-16
 **Requirements:** `requirements.md` (FN-001…FN-008, NF-001…NF-006, AC-001…AC-009)
 
@@ -187,7 +187,7 @@ The rules are scoped under `.crpParameters`, with tokens only.
 
 ## 8. Premise Ledger
 
-Verified 20, `UNVERIFIED` 3 (High 0, Low 3).
+Verified 20, `UNVERIFIED` 3 (High 0, Low 3) at specify. All three were settled during execution: P-14 refuted and the baseline re-taken, P-15 verified, P-16 settled (updated at validation, 2026-12-16).
 
 Blast-radius triggers:
 - `shared-state`: the dirty state and the section select are read by several handlers.
@@ -211,8 +211,8 @@ Blast-radius triggers:
 | P-11 | The row search reads only `strong` and `small i` | shared-state | `marloParameters.js:153–154` (filter) and `:275` (count) | `4bcdab7535` | Putting the section name in those tags would change search results — Low | — |
 | P-12 | The fragment format is `s:`, `e:`, `on:1`, `q:`, and the load path writes it back after restoring | location | `marloParameters.js:383` (format comment), `:392–399` (serialize), `:409–445` (parse), `:32–33` (restore then write) | `4bcdab7535` | FN-002's "rewritten without `e:`" needs a new write — Low | — |
 | P-13 | The form binds parameters by position, and the save deletes active custom parameters that were not posted | other | `marloParameters.ftl:237` `customName = "${name}[${index}]"`; `CrpParametersAction.java:306–312` (per CHG-SUPREDES-001 P-13 and the requirements) | `4bcdab7535` | FN-008 could be relaxed — High | — |
-| P-14 | `zz_specprev` still gives hash `12e6e2b231d0d6e1` on a fresh load at HEAD (the last live save in SUPREDES T03 was a no-change save) | data-env | `UNVERIFIED — confirm at source before relying on it` | — | If it differs, the baseline is re-taken at HEAD before any code change, and FN-008 compares against the new value — Low | Leader pre-flight before T01: fresh load at `4bcdab7535`, serialize, hash |
-| P-15 | `ServletContext.getResourcePaths("/global/images/specificities/")` lists the images on cargo's Tomcat 9 with the exploded WAR | data-env | `UNVERIFIED — confirm at source before relying on it` | — | §5.2 falls back to `getResource` per candidate (3 extensions × 2 states per key) — Low | T01, first step: a live check that a preview shows for the 4 shipped keys |
+| P-14 | `zz_specprev` still gives hash `12e6e2b231d0d6e1` on a fresh load at HEAD (the last live save in SUPREDES T03 was a no-change save) | data-env | Settled at pre-flight (2026-12-16): **refuted**. A fresh load gave `f39d3699b5c9db3b` with 1,707 controls, because a SUPREDES T03 section move changed the row order. The baseline was re-taken as provided. See execution.md Pre-flight | 4d983b0cb4 | If it differs, the baseline is re-taken at HEAD before any code change, and FN-008 compares against the new value — Low | Leader pre-flight before T01: fresh load at `4bcdab7535`, serialize, hash |
+| P-15 | `ServletContext.getResourcePaths("/global/images/specificities/")` lists the images on cargo's Tomcat 9 with the exploded WAR | data-env | Settled live after the T01 build (2026-12-16): **verified**. `getResourcePaths` lists the folder, and the 4 keys show their previews in each block. See execution.md T01 | c33472fc44 | §5.2 falls back to `getResource` per candidate (3 extensions × 2 states per key) — Low | T01, first step: a live check that a preview shows for the 4 shipped keys |
 | P-16 | Chrome on macOS fires `change` on a closed `<select>` for each arrow key, and Enter on a closed select reaches `keydown` | data-env | Settled live in T04 (2026-12-16, Chrome on macOS, real key events): ArrowDown fires `keydown` only, with no `change` (refuted, harmless); Enter fires `keydown` and `keypress`, and then the browser submits `crpParametersForm` through `save` (verified, with the addition recorded in §6.3). See execution.md T04 | fcf351f036 | No design change: `change` applies nothing, and focusout confirms if Enter never reaches the handler. Only AC-007's "confirm with Enter" path could need another key — Low | T04, live: arrow, Enter and Esc on the select in Chrome |
 | P-17 | The test readers of the changed surfaces are `SpecificityMetadataTest`, `SpecificityMetadataGateTest`, `SpecificityMigrationScannerTest` (through the scanner), and `MarloParametersTemplateParseTest:172–173` (select) and `:224–228` (effect button) | consumer | `find marlo-web/src/test -name "Specificity*" -o -name "MarloParametersTemplateParseTest.java"` → the files listed; `grep -n "spec-section-select\|effect\|spec-filter" MarloParametersTemplateParseTest.java` → `:172–173`, `:224–245` | `4bcdab7535` | A suite breaks unseen — Low | — |
 | P-18 | `agent-context.md` teaches the JSON step and the unpaired-image rule | consumer | `docs/specs/domain/parameters/agent-context.md:260,291–309` | `4bcdab7535` | T05 scope changes — Low | — |
@@ -230,7 +230,7 @@ Blast-radius triggers:
 | DD-2 | Keep the switch on its own row, `spec-filter-toggles`, with no group label | P-1. One switch with its own label needs no group (NF-003). **Rejected:** moving it into the section chip row, which would change that row's labelled group | FN-001 |
 | DD-3 | Previews come from one pure naming helper shared by the action and the guard, and the folder is listed once per action | One contract, so the guard and the page cannot disagree. **Rejected:** keeping the per-file `getResource` call, which needs 6 lookups per key; it remains the fallback if P-15 fails | FN-004, FN-005 |
 | DD-4 | Two files for the same key and state are a guard failure and give no preview | Otherwise the page would pick one at random. The guard says which to delete | FN-004, FN-005 |
-| DD-5 | Rename the gate test to `SpecificityMigrationGateTest`, and replace `SpecificityMetadataTest` with `SpecificityPreviewImagesTest` | AC-003 greps `SpecificityMetadata` across `marlo-web/src` (migrations excluded) and expects 0 | FN-003, FN-006 |
+| DD-5 | Rename the gate test to `SpecificityMigrationGateTest`, and replace `SpecificityMetadataTest` with `SpecificityPreviewImagesTest` | AC-003 greps `SpecificityMetadata` across `marlo-web/src` (migrations excluded) and expects 1, the negative assertion in `MarloParametersTemplateParseTest` (AC-003 as amended at the T02 gate) | FN-003, FN-006 |
 | DD-6 | Gate: drop MISSING and the effects; keep ID, MIG-002, MIG-003 and MIG-005 | Owner decision (OQ of the proposal). P-10: the *Other* group already exists | FN-006 |
 | DD-7 | The pencil hides the existing nameless select. A section change is applied only on Confirm. The `change` bindings at `js:54` and `js:61` are removed, and Confirm calls the mirroring logic and `markParametersDirty` | P-8 and P-9: with the current bindings, Restore could not be clean. Keeping the same select keeps its id, its `data-key`, its options and the posted field set (FN-008). **Rejected:** applying on `change` and undoing on Esc (Option B in the proposal), because it would mark the form dirty and write an input for a change the user then cancels | FN-007, FN-008 |
 | DD-8 | Leaving the editor confirms, and Cancel's mousedown keeps focus in the editor | OQ-2. Safari does not focus a button on click, so `relatedTarget` would be null and a Cancel click would read as a blur. `preventDefault` on mousedown covers that | FN-007 |
@@ -264,5 +264,5 @@ Checked and harmless (from the same answer):
 | LOC | ~1650 changed lines (raised from ~800 to ~1150 at the T03 gate, to ~1300 at the T05 tripwire and to ~1650 at the T06 tripwire, 2026-12-16, user-approved: T01–T05 ran 1182, mostly test rewrites and the full agent-context rewrite; T06 added ~440, the walkthrough and the evidence report) (added + removed, excluding deleted whole files). T01 ~170 (helper ~70, action ~30, FTL ~10, test ~60); T02 ~180 (FTL ~20, JS ~70, CSS ~15, i18n 6, Java tests ~70); T03 ~120; T04 ~230 (FTL ~30, JS ~110, CSS ~50, i18n 2, parse test ~40); T05 ~40; T06 probes ~60. Deleted whole files (JSON, 2 main classes, 1 test) are counted as one line each |
 | Review rounds | 10: 2 for T04 (keyboard and focus paths), 2 for T06, 1 each for T01, T02, T03 and T05, plus 2 in reserve |
 
-Depth check: Standard matches. Six tasks and about 800 lines are above Lite and below a Full split. There is no
+Depth check: Standard matches. Six tasks and about 800 lines at specify (about 1620 actual, budget raised to ~1650; see LOC above) are above Lite and below a Full split. There is no
 schema change, no API change and no change to the save path.
