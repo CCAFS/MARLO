@@ -78,4 +78,20 @@ public interface ProjectExpectedStudyQuantificationManager {
    */
   public ProjectExpectedStudyQuantification
     saveProjectExpectedStudyQuantification(ProjectExpectedStudyQuantification projectExpectedStudyQuantification);
+
+  /**
+   * This method saves the given projectExpectedStudyQuantification and replicates it forward, replacing the rows of
+   * the later phases that hold the previous values or the row's new values (an edit).
+   * 
+   * @param projectExpectedStudyQuantification - is the projectExpectedStudyQuantification object with the new
+   *        information to be added/updated.
+   * @param previousValues - the values the row held before the edit; the rows of the later phases equal to them, and
+   *        those already equal to the row's new values, are replaced by one row. It must be a separate object holding
+   *        the values before the edit: a second lookup by id in the same session returns the same managed, already
+   *        mutated object. When null, the row's own values are matched.
+   * @return the saved projectExpectedStudyQuantification.
+   */
+  public ProjectExpectedStudyQuantification saveProjectExpectedStudyQuantification(
+    ProjectExpectedStudyQuantification projectExpectedStudyQuantification,
+    ProjectExpectedStudyQuantification previousValues);
 }

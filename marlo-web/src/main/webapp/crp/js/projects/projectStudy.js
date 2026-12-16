@@ -748,6 +748,12 @@ function counterSharedCluster() {
 function updateAllianceTab() {
   var $selectCenters = $('div[listname="expectedStudy.centers"] select.elementType-institution');
 
+  // A read-only page lists the centers as text and draws no select, so the check below would always collapse the
+  // tab. The server already rendered the tab, the Alliance OICR ID field and the note for these centers, and they
+  // cannot change on this page: leave them as rendered (A2-2840).
+  if(!$selectCenters.length) {
+    return;
+  }
 
     setTimeout(() => {
       $option = $selectCenters.find('option[disabled]');

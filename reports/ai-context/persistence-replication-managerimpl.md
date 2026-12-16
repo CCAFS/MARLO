@@ -47,6 +47,9 @@ Document how save operations replicate across phases in manager implementation l
 3. Preserve duplicate filters when cloning.
 4. Validate publication or section-specific skip rules.
 5. Recheck downstream phase consistency after any manager change.
+6. Value-matched replication (finding the copy of a row in a later phase by its values) must compare boxed values
+   (`Long`, `Integer`) null-safely with `Objects.equals`, never `==`: the `Long`/`Integer` cache only covers -128..127
+   (A2-2841 duplicated OICR quantifications this way).
 
 ## Expected Behavior by Phase
 - Planning save: record replicated to all next phases.

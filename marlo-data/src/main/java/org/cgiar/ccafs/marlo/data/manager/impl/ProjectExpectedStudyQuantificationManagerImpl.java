@@ -23,6 +23,7 @@ import org.cgiar.ccafs.marlo.data.model.Phase;
 import org.cgiar.ccafs.marlo.data.model.ProjectExpectedStudyQuantification;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
@@ -85,20 +86,14 @@ public class ProjectExpectedStudyQuantificationManagerImpl implements ProjectExp
 
     List<ProjectExpectedStudyQuantification> projectExpectedStudyQuantifications =
       phase.getProjectExpectedStudyQuantifications().stream()
-        .filter(c -> c != null && c.isActive() && c.getProjectExpectedStudy() != null && expectedID != 0
-          && c.getProjectExpectedStudy().getId().longValue() == expectedID && c.getNumber() != null
-          && c.getNumber().equals(projectExpectedStudyQuantification.getNumber()) && c.getComments() != null
-          && c.getComments().equals(projectExpectedStudyQuantification.getComments()) && c.getTargetUnit() != null
-          && c.getTargetUnit().equals(projectExpectedStudyQuantification.getTargetUnit())
-          && c.getTypeQuantification() != null && c.getTypeQuantification() != null
-          && projectExpectedStudyQuantification != null
-          && projectExpectedStudyQuantification.getTypeQuantification() != null
-          && c.getTypeQuantification().equals(projectExpectedStudyQuantification.getTypeQuantification()))
+        .filter(c -> this.isSameQuantification(c, expectedID, projectExpectedStudyQuantification))
         .collect(Collectors.toList());
 
     for (ProjectExpectedStudyQuantification projectExpectedStudyQuantificationDB : projectExpectedStudyQuantifications) {
       projectExpectedStudyQuantificationDAO
         .deleteProjectExpectedStudyQuantification(projectExpectedStudyQuantificationDB.getId());
+      // Keep the phase's in-memory set in step with the delete (inverse set, no cascade: no SQL).
+      phase.getProjectExpectedStudyQuantifications().remove(projectExpectedStudyQuantificationDB);
     }
 
     if (phase.getNext() != null) {
@@ -137,68 +132,66 @@ public class ProjectExpectedStudyQuantificationManagerImpl implements ProjectExp
   }
 
   public void saveExpectedStudyQuantificationPhase(Phase next, long expectedID,
-    ProjectExpectedStudyQuantification projectExpectedStudyQuantification) {
+    ProjectExpectedStudyQuantification projectExpectedStudyQuantification,
+    ProjectExpectedStudyQuantification matchValues) {
     Phase phase = phaseDAO.find(next.getId());
 
-    List<ProjectExpectedStudyQuantification> projectExpectedStudyQuantifications = phase
-      .getProjectExpectedStudyQuantifications().stream()
-      .filter(c -> c.isActive() && expectedID != 0 && c.getProjectExpectedStudy() != null
-        && c.getProjectExpectedStudy().getId() != null && c.getProjectExpectedStudy().getId().longValue() == expectedID
-        && c.getNumber() != null && c.getNumber() != 0 && projectExpectedStudyQuantification != null
-        && projectExpectedStudyQuantification.getNumber() != null
-        && c.getNumber() == projectExpectedStudyQuantification.getNumber() && c.getComments() != null
-        && projectExpectedStudyQuantification.getComments() != null
-        && c.getComments().equals(projectExpectedStudyQuantification.getComments()) && c.getTargetUnit() != null
-        && projectExpectedStudyQuantification.getTargetUnit() != null
-        && c.getTargetUnit().equals(projectExpectedStudyQuantification.getTargetUnit())
-        && c.getTypeQuantification() != null && projectExpectedStudyQuantification.getTypeQuantification() != null
-        && c.getTypeQuantification().equals(projectExpectedStudyQuantification.getTypeQuantification()))
-      .collect(Collectors.toList());
+    // Collect first: deleting while iterating the live set fails when the DAO refreshes it. One pass over the phase
+    // matches the previous values and the row's own (new) values, so a row is collected, and deleted, once.
+    List<ProjectExpectedStudyQuantification> projectExpectedStudyQuantifications =
+      phase.getProjectExpectedStudyQuantifications().stream()
+        .filter(c -> this.isSameQuantification(c, expectedID, matchValues)
+          || this.isSameQuantification(c, expectedID, projectExpectedStudyQuantification))
+        .collect(Collectors.toList());
 
-    if (projectExpectedStudyQuantifications.isEmpty()) {
-      ProjectExpectedStudyQuantification projectExpectedStudyQuantificationAdd =
-        new ProjectExpectedStudyQuantification();
-      projectExpectedStudyQuantificationAdd
-        .setProjectExpectedStudy(projectExpectedStudyQuantification.getProjectExpectedStudy());
-      projectExpectedStudyQuantificationAdd.setPhase(phase);
-      projectExpectedStudyQuantificationAdd.setNumber(projectExpectedStudyQuantification.getNumber());
-      projectExpectedStudyQuantificationAdd.setComments(projectExpectedStudyQuantification.getComments());
-      projectExpectedStudyQuantificationAdd.setTargetUnit(projectExpectedStudyQuantification.getTargetUnit());
-      projectExpectedStudyQuantificationAdd
-        .setTypeQuantification(projectExpectedStudyQuantification.getTypeQuantification());
-      projectExpectedStudyQuantificationDAO.save(projectExpectedStudyQuantificationAdd);
-    } else {
-      for (ProjectExpectedStudyQuantification projectExpectedStudyQuantificationDel : projectExpectedStudyQuantifications) {
-        try {
-          projectExpectedStudyQuantificationDAO
-            .deleteProjectExpectedStudyQuantification(projectExpectedStudyQuantificationDel.getId());
-        } catch (Exception e) {
-          // TODO: handle exception
-        }
+    for (ProjectExpectedStudyQuantification projectExpectedStudyQuantificationDel : projectExpectedStudyQuantifications) {
+      try {
+        projectExpectedStudyQuantificationDAO
+          .deleteProjectExpectedStudyQuantification(projectExpectedStudyQuantificationDel.getId());
+        // Keep the phase's in-memory set in step with the delete (inverse set, no cascade: no SQL).
+        phase.getProjectExpectedStudyQuantifications().remove(projectExpectedStudyQuantificationDel);
+      } catch (Exception e) {
+        // The row stays in the phase; the walk goes on with the add below, as before.
       }
-      ProjectExpectedStudyQuantification projectExpectedStudyQuantificationAdd =
-        new ProjectExpectedStudyQuantification();
-      projectExpectedStudyQuantificationAdd
-        .setProjectExpectedStudy(projectExpectedStudyQuantification.getProjectExpectedStudy());
-      projectExpectedStudyQuantificationAdd.setPhase(phase);
-      projectExpectedStudyQuantificationAdd.setNumber(projectExpectedStudyQuantification.getNumber());
-      projectExpectedStudyQuantificationAdd.setComments(projectExpectedStudyQuantification.getComments());
-      projectExpectedStudyQuantificationAdd.setTargetUnit(projectExpectedStudyQuantification.getTargetUnit());
-      projectExpectedStudyQuantificationAdd
-        .setTypeQuantification(projectExpectedStudyQuantification.getTypeQuantification());
-      projectExpectedStudyQuantificationDAO.save(projectExpectedStudyQuantificationAdd);
     }
 
+    ProjectExpectedStudyQuantification projectExpectedStudyQuantificationAdd =
+      new ProjectExpectedStudyQuantification();
+    projectExpectedStudyQuantificationAdd
+      .setProjectExpectedStudy(projectExpectedStudyQuantification.getProjectExpectedStudy());
+    projectExpectedStudyQuantificationAdd.setPhase(phase);
+    projectExpectedStudyQuantificationAdd.setNumber(projectExpectedStudyQuantification.getNumber());
+    projectExpectedStudyQuantificationAdd.setComments(projectExpectedStudyQuantification.getComments());
+    projectExpectedStudyQuantificationAdd.setTargetUnit(projectExpectedStudyQuantification.getTargetUnit());
+    projectExpectedStudyQuantificationAdd
+      .setTypeQuantification(projectExpectedStudyQuantification.getTypeQuantification());
+    projectExpectedStudyQuantificationAdd
+      .setQuantificationType(projectExpectedStudyQuantification.getQuantificationType());
+    ProjectExpectedStudyQuantification saved =
+      projectExpectedStudyQuantificationDAO.save(projectExpectedStudyQuantificationAdd);
+    // Keep the phase's in-memory set in step with the add, after the id exists (equals/hashCode use the id).
+    phase.getProjectExpectedStudyQuantifications().add(saved != null ? saved : projectExpectedStudyQuantificationAdd);
 
     if (phase.getNext() != null) {
-      this.saveExpectedStudyQuantificationPhase(phase.getNext(), expectedID, projectExpectedStudyQuantification);
+      this.saveExpectedStudyQuantificationPhase(phase.getNext(), expectedID, projectExpectedStudyQuantification,
+        matchValues);
     }
   }
 
   @Override
   public ProjectExpectedStudyQuantification
     saveProjectExpectedStudyQuantification(ProjectExpectedStudyQuantification projectExpectedStudyQuantification) {
+    return this.saveProjectExpectedStudyQuantification(projectExpectedStudyQuantification,
+      projectExpectedStudyQuantification);
+  }
 
+  @Override
+  public ProjectExpectedStudyQuantification saveProjectExpectedStudyQuantification(
+    ProjectExpectedStudyQuantification projectExpectedStudyQuantification,
+    ProjectExpectedStudyQuantification previousValues) {
+
+    ProjectExpectedStudyQuantification matchValues =
+      previousValues != null ? previousValues : projectExpectedStudyQuantification;
     ProjectExpectedStudyQuantification projectExpectedStudyQuantificationResult =
       projectExpectedStudyQuantificationDAO.save(projectExpectedStudyQuantification);
     Phase currentPhase = projectExpectedStudyQuantificationResult.getPhase();
@@ -206,7 +199,8 @@ public class ProjectExpectedStudyQuantificationManagerImpl implements ProjectExp
     if (currentPhase.getDescription().equals(APConstants.PLANNING)) {
       if (currentPhase.getNext() != null) {
         this.saveExpectedStudyQuantificationPhase(currentPhase.getNext(),
-          projectExpectedStudyQuantification.getProjectExpectedStudy().getId(), projectExpectedStudyQuantification);
+          projectExpectedStudyQuantification.getProjectExpectedStudy().getId(), projectExpectedStudyQuantification,
+          matchValues);
       }
     }
 
@@ -215,7 +209,8 @@ public class ProjectExpectedStudyQuantificationManagerImpl implements ProjectExp
         Phase upkeepPhase = currentPhase.getNext().getNext();
         if (upkeepPhase != null) {
           this.saveExpectedStudyQuantificationPhase(upkeepPhase,
-            projectExpectedStudyQuantification.getProjectExpectedStudy().getId(), projectExpectedStudyQuantification);
+            projectExpectedStudyQuantification.getProjectExpectedStudy().getId(), projectExpectedStudyQuantification,
+            matchValues);
         }
       }
     }
@@ -223,5 +218,21 @@ public class ProjectExpectedStudyQuantificationManagerImpl implements ProjectExp
     return projectExpectedStudyQuantificationResult;
   }
 
+  // @akili-spec bugfix/oicr-quantification-duplicates
+  /**
+   * The single definition of "same quantification" for the save and delete walks: a row of the same OICR with equal
+   * quantification kind, number, target unit and comments. Null-safe and without exclusions: a 0 or an empty value
+   * is a value. The quantification type is copied by the save walk, never matched.
+   */
+  private boolean isSameQuantification(ProjectExpectedStudyQuantification candidate, long expectedID,
+    ProjectExpectedStudyQuantification values) {
+    return candidate != null && candidate.isActive() && values != null && candidate.getProjectExpectedStudy() != null
+      && candidate.getProjectExpectedStudy().getId() != null
+      && candidate.getProjectExpectedStudy().getId().longValue() == expectedID
+      && Objects.equals(candidate.getTypeQuantification(), values.getTypeQuantification())
+      && Objects.equals(candidate.getNumber(), values.getNumber())
+      && Objects.equals(candidate.getTargetUnit(), values.getTargetUnit())
+      && Objects.equals(candidate.getComments(), values.getComments());
+  }
 
 }

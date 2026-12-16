@@ -934,6 +934,13 @@ function updateAllianceTab() {
   // Calculate tab widths before showing/hiding
   updateWidthTab();
 
+  // A read-only page lists the centers as text and draws no select, so the check below would always hide the tab.
+  // The server already rendered it for these centers, which cannot change on this page: leave it as rendered, as
+  // updateBundleTab() does (A2-2840).
+  if (!$('div[listname="innovation.centers"] select.elementType-institution').length) {
+    return;
+  }
+
   setTimeout(function () {
     const $selectCenters = $('div[listname="innovation.centers"] select.elementType-institution');
     const $option = $selectCenters.find('option[disabled]');
