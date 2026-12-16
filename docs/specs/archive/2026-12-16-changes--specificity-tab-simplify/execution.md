@@ -583,6 +583,8 @@ recorded under "Known limits carried to the owner" in `probes/t06-live-verificat
 
 These edits touch shared files and are applied on `staging`, never on this branch:
 
-- **`AGENTS.md`, Specificity Implementation Guide (about lines 89–128).** The migration template has no `section_id`,
-  still lists the `specificity-metadata.json` step, and does not say that the section is optional (a code sub-select;
-  a missing section shows the key under "Other"). This is a constitutional change.
+- **`AGENTS.md`, Specificity Implementation Guide (about lines 89–128).** The migration template has no `section_id`
+  and does not say that the section is optional (a code sub-select; a missing section shows the key under "Other"),
+  nor that OFF/ON preview images are optional by file name. This is a constitutional change.
+  *Corrected at archive (2026-12-16): an earlier version of this bullet said the guide "still lists the
+  `specificity-metadata.json` step". `grep -n -i "metadata.json" AGENTS.md` returns 0 hits; the guide never had it.*
