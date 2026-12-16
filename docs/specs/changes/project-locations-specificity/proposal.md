@@ -75,7 +75,7 @@ Only AICCRA (45, last phase year 2030) and AICCRA_III (47, 2031) have them in cu
    `feedback_active` and `ai_section_active`. The `_hidden` suffix replaces `_active` because the flag is hide-on-true
    (C9). Existing identifiers that contain `crp` (the `{crp}` route segment, `crp_location_csv_activities`,
    `crp_other_locations`, `ValidSessionCrpInterceptor`) are cited as they are and are not renamed.
-3. **Menu**: the Locations item gets `show: !action.hasSpecificities(...)`. This also removes it from completeness and
+3. **Menu**: the Locations item gets `show` = not hidden *(amended at design 2026-12-16: read through the uncached resolver, not `hasSpecificities`, design.md DD-1)*. This also removes it from completeness and
    submission (C1, C2).
 4. **Validators**: skip `LOCATIONS` in `ProjectLeaderEditAction` (C6) and in `ValidateProjectSectionAction` (C5) when
    the flag is on. The skipped section reports no missing fields and writes no `section_statuses` row.
@@ -155,7 +155,7 @@ close the gaps that the Activities precedent left open (C11).
 | Q3 | Jira ticket? | None given (2026-12-16). Commits carry the `[SPEC:changes/project-locations-specificity]` prefix; a ticket can be linked later |
 | Q4 | Should the "Project Locations" block of the reporting PDF hide too? | Non-goal unless the owner asks |
 | R1 | A flag turned on mid-cycle leaves a red `locations` `section_statuses` row | Covered by Scope 5 (status reported green regardless) |
-| R2 | The session caches specificities; a toggle takes effect at the next session refresh | Same as every other specificity; documented in the description |
+| R2 | The session caches specificities; a toggle takes effect at the next session refresh | *Superseded at design 2026-12-16:* the flag is read uncached per unit, so a toggle applies on the next request and cannot carry over between units (design.md DD-1, P-2) |
 | R3 | Test budget overrun | Budget ~25–30 test LOC per gate case (KZ-changes--partner-request-routing-specificity-1): about 5 gates × 2 states ≈ 250–300 LOC |
 | R4 | Doc drift | Amend `agent-context.md` and `requirements.md` FN-002 in the same change (KZ-enhancement--homepage-schedule-1); sweep docs citing the Locations flow (KZ-…auth-flow-1) |
 
