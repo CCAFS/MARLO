@@ -328,6 +328,9 @@ gated file that exists. It is empty today.
 displayed `system_has_contact_point`). `CrpParametersAction.getSpecificityPreview(storedKey)` lists the folder once
 per action instance through `SpecificityPreviewImages`; a missing folder gives no previews and no error. The
 "Appears in" text stays optional: `marloParameters.appearsIn.<storedKey>` in `global.properties`.
+Clicking a thumbnail opens a native `<dialog class="spec-preview-viewer">` (rendered once, after the form, filled from the
+clicked thumbnail's own panel) with both images at full size; each thumbnail is also a link, so without JavaScript or
+with a modified click the file opens in a new tab (CHG-SPECVIEW-001).
 
 The guard is `SpecificityPreviewImagesTest` (rule in `SpecificityPreviewImages.java`, shared with the page). It
 fails, naming the file and the fix, on:

@@ -64,6 +64,12 @@ function attachEvents() {
   $('.crpParametersForm').on('change input', ':input[name]:not([type="hidden"]):not([type="submit"])'
       + ':not([type="button"]):not(button)', markParametersDirty);
   $('.crps-list').on('click', '.spec-preview-toggle', toggleSpecificityPreview);
+  // CHG-SPECVIEW-001 (FN-001, FN-002): one native dialog, outside the form, filled from the clicked thumbnail's panel.
+  $('.crps-list').on('click', '.spec-preview-zoom', openSpecificityViewer);
+  $('.spec-preview-viewer').on('click', '.spec-preview-viewer__close', closeSpecificityViewer);
+  $('.spec-preview-viewer').on('click', onSpecificityViewerBackdropClick);
+  $('.spec-preview-viewer').on('cancel', onSpecificityViewerCancel);
+  $('.spec-preview-viewer').on('close', onSpecificityViewerClosed);
   // The tables live inside collapsed blocks and hidden tabs, so each one is initialized the first time it
   // becomes visible instead of initializing every CRP table on page load.
   $('.crpParameters').on('shown.bs.tab', 'a[data-toggle="tab"]', function() {
@@ -669,6 +675,69 @@ function toggleSpecificityPreview() {
     $panel.show();
   }
   $button.attr('aria-expanded', expanded ? 'false' : 'true');
+}
+
+// The thumbnail link that opened the viewer: focus returns to it when the viewer closes (FN-002).
+var specPreviewOpener = null;
+
+function openSpecificityViewer(event) {
+  var dialog = $('.spec-preview-viewer')[0];
+  var $link = $(this);
+  var $figures;
+  var $slots;
+
+  // A modified or non-primary click, or a browser without <dialog>, follows the link to the image file (FN-003).
+  if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (event.button && event.button !== 0)
+      || !dialog || typeof dialog.showModal !== 'function') {
+    return;
+  }
+  event.preventDefault();
+  // The images come from the panel next to the clicked link, so another row's images cannot be shown (DD-3).
+  $figures = $link.closest('.spec-preview').find('.spec-preview-figure');
+  $slots = $(dialog).find('.spec-preview-viewer__figure');
+  $slots.each(function(index) {
+    var $figure = $figures.eq(index);
+    var $image = $figure.find('.spec-preview-img');
+
+    $(this).find('.spec-preview-viewer__caption').text($figure.find('.spec-preview-caption').text());
+    $(this).find('.spec-preview-viewer__img').attr({
+      'src': $image.attr('src'),
+      'alt': $image.attr('alt')
+    });
+  });
+  $(dialog).find('.spec-preview-viewer__name')
+      .text($.trim($link.closest('tr.parameter').find('strong').first().text()));
+  specPreviewOpener = $link[0];
+  $('body').addClass('spec-preview-viewer-open');
+  dialog.showModal();
+}
+
+function closeSpecificityViewer() {
+  var dialog = $('.spec-preview-viewer')[0];
+
+  if(dialog && dialog.open) {
+    dialog.close();
+  }
+}
+
+function onSpecificityViewerBackdropClick(event) {
+  // The dialog has no padding, so a click whose target is the dialog itself landed on the backdrop.
+  if(event.target === this) {
+    closeSpecificityViewer();
+  }
+}
+
+function onSpecificityViewerCancel(event) {
+  // Esc: the viewer closes and nothing else reacts to it (the section editor listens on its own element only).
+  event.preventDefault();
+  closeSpecificityViewer();
+}
+
+function onSpecificityViewerClosed() {
+  $('body').removeClass('spec-preview-viewer-open');
+  if(specPreviewOpener) {
+    specPreviewOpener.focus();
+  }
 }
 
 /*

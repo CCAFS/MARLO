@@ -23,7 +23,7 @@ SPECSECT, SUPREDES and SPECSIMP
 
 ### CHG-SPECVIEW-001-T01 — Thumbnail link and viewer
 
-- **Status:** [ ] · **Size:** M · **Depends on:** none
+- **Status:** [x] · **Size:** M · **Depends on:** none
 - **Requirements:** FN-001 (all clauses), FN-002 (all clauses), FN-003, FN-004 (BUT: no named control, no
   re-index — structural half), NF-001 to NF-006
 - **Design:** Architecture Overview, Flow, Frontend states; DD-1 to DD-5; P-1 to P-7

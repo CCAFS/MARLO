@@ -815,6 +815,119 @@ width: 100% !important;
   font-weight: 700;
 }
 
+/* ---- Preview viewer (CHG-SPECVIEW-001): thumbnail link, hint and one native dialog. Tokens only ---- */
+.crpParameters .spec-preview-zoom {
+  display: block;
+  cursor: zoom-in;
+  border-radius: 3px;
+}
+
+.crpParameters .spec-preview-zoom:focus-visible,
+.spec-preview-viewer__close:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.crpParameters .spec-preview-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--marlo-text);
+}
+
+body.spec-preview-viewer-open {
+  overflow: hidden;
+}
+
+/* No padding on the dialog itself: a click whose target is the dialog is a click on the backdrop */
+.spec-preview-viewer {
+  box-sizing: border-box;
+  max-width: 95vw;
+  max-height: 95vh;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-xs);
+  background: var(--marlo-surface);
+  color: var(--marlo-ink);
+  box-shadow: var(--marlo-shadow-popover);
+}
+
+.spec-preview-viewer::backdrop {
+  background: color-mix(in srgb, var(--marlo-ink) 60%, transparent);
+}
+
+.spec-preview-viewer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--marlo-border);
+}
+
+.spec-preview-viewer__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--marlo-ink);
+}
+
+.spec-preview-viewer__close {
+  padding: 4px 14px;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-xs);
+  background: var(--marlo-surface);
+  color: var(--marlo-ink);
+  cursor: pointer;
+}
+
+.spec-preview-viewer__close:hover {
+  border-color: var(--marlo-brand-dark);
+}
+
+.spec-preview-viewer__pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.spec-preview-viewer__figure {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.spec-preview-viewer__caption {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--marlo-ink);
+}
+
+/* Natural size, never beyond the viewport */
+.spec-preview-viewer__img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(85vh - 96px);
+  border: 1px solid var(--marlo-border);
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+@media (min-width: 768px) {
+  .spec-preview-viewer__pair {
+    flex-direction: row;
+  }
+
+  .spec-preview-viewer__figure {
+    flex: 0 1 auto;
+    max-width: calc(47.5vw - 20px);
+  }
+}
+
 /* ---- Specificity sections screen (CHG-SPECSECT-001). Every rule is scoped under .specificitySections ---- */
 /* Card (UI-001): head with the title and help text, body with the rows. Shape copied from .prq-card, on tokens */
 .specificitySections.borderBox,

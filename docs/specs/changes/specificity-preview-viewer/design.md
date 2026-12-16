@@ -103,7 +103,7 @@ so the thumbnail is reachable only through that toggle.
 | Measure | Expected |
 |---|---|
 | Tasks | 2 (T01 build, T02 live verification) |
-| LOC | ~300: FTL ~25, JS ~60, CSS ~70, properties 3, parse test ~15, `agent-context.md` ~3, viewer probe ~60 and evidence record ~60 (sized from the SPECSIMP T06 precedent: a 175-line walkthrough for nine ACs and a ~190-line report; this spec has five ACs on one control, KZ-changes--specificity-tab-simplify-1) |
+| LOC | ~380 (raised from ~300 at the T01 gate, user-approved 2026-12-16: T01 measured 242 and T02 is sized ~120). Original split ~300: FTL ~25, JS ~60, CSS ~70, properties 3, parse test ~15, `agent-context.md` ~3, viewer probe ~60 and evidence record ~60 (sized from the SPECSIMP T06 precedent: a 175-line walkthrough for nine ACs and a ~190-line report; this spec has five ACs on one control, KZ-changes--specificity-tab-simplify-1) |
 | Review rounds | 3 |
 
 Lite depth holds: two tasks, one screen, no backend.

@@ -298,6 +298,31 @@ public class MarloParametersTemplateParseTest {
     assertTrue("the template reads the filter messages", found >= 8);
   }
 
+  // ---- CHG-SPECVIEW-001-T01: every thumbnail is a link, and the viewer is rendered once, after the form -------------
+
+  @Test
+  public void everyThumbnailIsALinkToItsFileAndTheViewerIsRenderedOnceAfterTheForm() throws IOException {
+    String source = withoutComments();
+    Matcher image = Pattern.compile("<img class=\"spec-preview-img\"").matcher(source);
+    int images = 0;
+    while (image.find()) {
+      images++;
+      int link = source.lastIndexOf("<a ", image.start());
+      assertTrue("each thumbnail must sit inside an a.spec-preview-zoom link (FN-003)", link >= 0
+        && source.lastIndexOf("</a>", image.start()) < link);
+      String tag = source.substring(link, source.indexOf('>', link) + 1);
+      assertTrue("the thumbnail link carries the spec-preview-zoom class: " + tag,
+        tag.contains("class=\"spec-preview-zoom\""));
+      assertTrue("the thumbnail link opens the file in a new tab: " + tag, tag.contains("target=\"_blank\""));
+      assertTrue("the thumbnail link has an href: " + tag, tag.contains("href=\""));
+    }
+    assertEquals("the OFF and the ON thumbnail are the only preview images", 2, images);
+    String viewer = "<dialog class=\"spec-preview-viewer\"";
+    assertEquals("the viewer is rendered exactly once (DD-2)", 1, countOccurrences(source, viewer));
+    assertTrue("the viewer sits after the form, never inside it (FN-004)",
+      source.indexOf(viewer) > source.indexOf("[/@s.form]") && source.indexOf("[/@s.form]") > 0);
+  }
+
   // ---- CHG-SUPREDES-001-T01d: sticky save bar ------------------------------------------------------------------
 
   /** The class attribute of every HTML element still open at the end of the given text, outermost first. */

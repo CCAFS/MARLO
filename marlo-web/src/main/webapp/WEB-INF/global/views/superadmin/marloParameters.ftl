@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-4",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-5",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-6",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-7",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -64,6 +64,25 @@
           </div>
 
         [/@s.form]
+
+        [#-- CHG-SPECVIEW-001: the preview viewer is rendered once, outside the form: it adds no posted control and
+             the script fills it from the activated thumbnail's own panel. Its Close button has no name. --]
+        <dialog class="spec-preview-viewer" aria-labelledby="spec-preview-viewer-title">
+          <div class="spec-preview-viewer__head">
+            <h4 class="spec-preview-viewer__title" id="spec-preview-viewer-title">[@s.text name="marloParameters.preview.viewerTitle" /]: <span class="spec-preview-viewer__name"></span></h4>
+            <button type="button" class="spec-preview-viewer__close">[@s.text name="marloParameters.preview.close" /]</button>
+          </div>
+          <div class="spec-preview-viewer__pair">
+            <figure class="spec-preview-viewer__figure">
+              <figcaption class="spec-preview-viewer__caption"></figcaption>
+              <img class="spec-preview-viewer__img" alt="" />
+            </figure>
+            <figure class="spec-preview-viewer__figure">
+              <figcaption class="spec-preview-viewer__caption"></figcaption>
+              <img class="spec-preview-viewer__img" alt="" />
+            </figure>
+          </div>
+        </dialog>
       </div>
     </div>
   </div>
@@ -326,13 +345,15 @@
             <div class="spec-preview-pair">
               <figure class="spec-preview-figure spec-preview-off">
                 <figcaption class="spec-preview-caption">[@s.text name="marloParameters.preview.off" /]</figcaption>
-                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${previewPair.get().off}" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.off" /][/@s.param][/@s.text]" loading="lazy" />
+                <a class="spec-preview-zoom" href="${baseUrlCdn}/global/images/specificities/${previewPair.get().off}" target="_blank" rel="noopener"><img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${previewPair.get().off}" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.off" /][/@s.param][/@s.text]" loading="lazy" /></a>
               </figure>
               <figure class="spec-preview-figure spec-preview-on">
                 <figcaption class="spec-preview-caption">[@s.text name="marloParameters.preview.on" /]</figcaption>
-                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${previewPair.get().on}" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.on" /][/@s.param][/@s.text]" loading="lazy" />
+                <a class="spec-preview-zoom" href="${baseUrlCdn}/global/images/specificities/${previewPair.get().on}" target="_blank" rel="noopener"><img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${previewPair.get().on}" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.on" /][/@s.param][/@s.text]" loading="lazy" /></a>
               </figure>
             </div>
+            [#-- CHG-SPECVIEW-001: the hint sits outside strong and small i, which the row search reads. --]
+            <p class="spec-preview-hint"><span class="glyphicon glyphicon-zoom-in" aria-hidden="true"></span> [@s.text name="marloParameters.preview.enlarge" /]</p>
             [#if appearsIn?has_content]
               <p class="spec-preview-where"><span class="spec-preview-where-label">[@s.text name="marloParameters.preview.appearsIn" /]:</span> ${appearsIn}</p>
             [/#if]
