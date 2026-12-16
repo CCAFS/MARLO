@@ -428,7 +428,7 @@
 
 ### CHG-SPECSECT-001-T11 — Docs and supersession sweep
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T01–T10
+- **Status:** [x] · **Size:** S · **Depends on:** T01–T10
 - **Requirements:** OPS-003; the Decision Log supersession sweep (KZ-…auth-flow-1, KZ-…directory-abstraction-1,
   KZ-enhancement--homepage-schedule-1)
 - **Design:** §13

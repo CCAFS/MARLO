@@ -635,3 +635,60 @@
   fail; implementer#2 36 calls, 155,839 tokens, ended complete; reviewer#2 7 calls, 65,001 tokens, ended complete.
 - **Running budget (since `b950127a5c`, excluding docs):** tasks 10/12; LOC +5,594 of ≈ 6,000 (firm cap); review
   rounds 22 of 18–24. Remaining: T11 (docs), T12 (live HITL).
+
+## Pending Items For staging (T11)
+
+Recorded by the T11 docs sweep. None is applied on this spec branch: each site is a shared or constitutional file
+(`CLAUDE.md` "Default Branch & Shared-File Write Discipline"). Apply them on `staging`.
+
+| # | File | Stale text | Change to apply |
+|---|---|---|---|
+| 1 | `docs/trd/trd.md:950` (MO-1) | "Exactly 5 change sites, all enumerated in `AGENTS.md`: one Flyway migration, both `APConstants.java` copies, the `BaseAction.hasSpecificities` guard, the FTL condition" | A specificity's change sites gain "its migration assigns `section_id` by code" and "its entry in `specificity-metadata.json` (effects)". Supersedes the CHG-SPECGATE-001 wording "metadata entry with area" (design.md section 13) |
+| 2 | `AGENTS.md` "Specificity Implementation Guide" (lines 89-190: steps 1-6 and the step 6 checklist) | The guide has no metadata or section step | Add a step: "assign a section by code in the `parameters` INSERT (`(SELECT id FROM parameter_sections WHERE code = '<code>')`, never a numeric id; create a new section with `INSERT INTO parameter_sections` in an earlier migration); add an effects entry in `specificity-metadata.json`". Add the matching checklist line; step 1's INSERT template gains the `section_id` column |
+| 3 | Kaizen entry `docs/specs/kaizen/changes--specificity-metadata-gate.md:143` (pending apply item for `AGENTS.md`) | Proposes a guide step "Add the key to `specificity-metadata.json` with an existing `area` and its real `effects`" | When that kaizen item is applied on `staging`, use the sections wording of item 2 instead of "an existing `area`". Fold items 2 and 3 into one `AGENTS.md` edit |
+
+Other sites swept and found current (no pending edit): `CLAUDE.md` (only a pointer to the guide, line 31), `docs/prd.md`,
+`docs/ux-ui/design.md`, `docs/infrastructure.md`, `docs/akili.md`, `reports/ai-context/*` (no hit for area,
+metadata or sections of the Specificities tab).
+
+Code finding (not edited here, code is out of T11 scope): `CrpParametersAction.java:239` still logs "Specificities
+without metadata, shown under Other; ..." although a row without a JSON entry now stays in its section. The log
+text is stale; `agent-context.md` documents it as such. Candidate for a later one-line fix.
+
+## T11 — Docs and supersession sweep — PASS (2026-12-16, attempt 1)
+
+- **Status:** PASS · **Attempts:** 1 · **Effort:** medium · **Skills:** `cognitive-doc-design`
+- **Files changed:** `docs/specs/domain/parameters/agent-context.md`; `execution.md` (the "Pending Items For staging
+  (T11)" section above).
+- **Red run (before any edit):** `grep -n "area" docs/specs/domain/parameters/agent-context.md` → lines 248, 257,
+  258, 267, 270 (per-key `area`, `areas`, `marloParameters.area.<area>`, "pick an existing area"). After the edit:
+  259 (image crop, unrelated), 267 and 298 (supersession statements).
+- **Falsifier:** an appended `marloParameters.area.projects` line was listed by `grep -n "marloParameters\.area"`;
+  file restored, `cmp` identical to the backup.
+- **Sweeps (verbatim commands in the Implementer report; hit dispositions):**
+  - Forward `git grep -n -E "areaOrder|marloParameters\.area|existing area" -- . ':!docs/specs/archive'`: kept —
+    this spec's own docs (history), `V2_6_0_20261215_1512__SeedParameterSections.sql:3` (comment in an applied
+    migration; editing changes its checksum), `MarloParametersTemplateParseTest.java:143` (asserts the retired
+    tokens are gone), `agent-context.md:298` (supersession statement). No live reader remains.
+  - Code identifiers (`getArea|data-area|"area"|spec-group|…`) over `marlo-web`/`marlo-data`: unrelated uses kept
+    (`getAreaID`, POWB areas, innovations `data-area-*`, vendor libraries); `spec-group*` is the new section grouping.
+  - Paraphrases ("functional area", "by area", "area chip/filter/order", "existing area", …) over active docs,
+    `AGENTS.md`, `CLAUDE.md`, `reports/`: two unrelated hits only.
+  - Backward `SPECPREV-001|SPECGATE-001|DA-001|specificity-previews|specificity-metadata-gate`: active docs —
+    only `agent-context.md` (updated); `kaizen/changes--specificity-metadata-gate.md:143` stale → pending item 3;
+    code comments already current or accurate history.
+- **Evidence re-run (Leader-inline):** VERIFIED — `git diff --stat` (2 files, +96 / −28, no shared or constitutional
+  file), the forward grep (same 3 non-spec hits) and the backward grep (same hit list).
+- **Reviewer:** PASS — every code fact in `agent-context.md` checked against the worktree (DDL and seed names, FK,
+  validator pattern and reserved codes, seven history events, both actions and menu entries, POST-only writes, gate
+  baseline and rules, effects-only JSON); pending items match design §13.
+- **ADVISORY (not gating):** gate paragraph should add "or earlier in the same file" (the scanner accepts it);
+  say "no `section_id` (absent or NULL)"; rewrap one ~150-char line; when items 2 and 3 are applied on `staging`,
+  make sure the kaizen apply does not also write the old "existing `area`" wording.
+- **Requirements covered:** OPS-003; Decision Log supersession sweep (CHG-SPECPREV-001 D1 / DA-001, CHG-SPECGATE-001
+  area rule).
+- **Issues encountered:** stale log text at `CrpParametersAction.java:239` recorded as a code finding, not edited.
+- **spawns:** implementer#1 21 calls, 138,364 tokens, ended complete; reviewer#1 22 calls, 75,475 tokens, ended
+  complete.
+- **Running budget (since `b950127a5c`, excluding docs):** tasks 11/12; LOC +5,594 of ≈ 6,000 (firm cap, T11 is
+  docs only); review rounds 23 of 18–24. Remaining: T12 (live HITL).

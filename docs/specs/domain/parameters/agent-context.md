@@ -13,11 +13,14 @@ here — link to them.
 
 | Table | What it holds | Who writes it |
 |---|---|---|
-| `parameters` | The **catalog**: one row per (key, global unit type). Key, description, `format`, `default_value`, `category`. | **Flyway migrations only.** The screen never inserts, updates or deletes a row here. |
+| `parameters` | The **catalog**: one row per (key, global unit type). Key, description, `format`, `default_value`, `category`, and `section_id` (the section a specificity is grouped under; `NULL` = *Other*). | **Flyway migrations** create and define rows. The screen never inserts or deletes one; its only write here is the `section_id` reassignment described under "Specificity Sections". |
 | `custom_parameters` | The **value per Global Unit**: `parameter_id` + `global_unit_id` + `value`. | The screen (and migrations). |
+| `parameter_sections` | The **section catalog** that groups specificities on the Specificities tab (see "Specificity Sections"). | Flyway (DDL + seed) and the Super Admin sections screen. |
+| `parameter_section_history` | Insert-only audit of every section change and every key reassignment. | `ParameterSectionManagerImpl` and `ParameterManagerImpl` only. |
 
 So: **the Parameters screen assigns values, it does not define parameters.** Adding a new flag is always a migration
-(see AGENTS.md); the screen only lets a super admin turn it on/off per Global Unit afterwards.
+(see AGENTS.md); the screen only lets a super admin turn it on/off per Global Unit afterwards, and move a specificity
+to another section.
 
 `custom_parameters` joins the catalog by `parameter_id`, never by key string — which is why renaming a
 `parameters.key` preserves every configured value.
@@ -30,9 +33,17 @@ So: **the Parameters screen assigns values, it does not define parameters.** Add
 - JS: `marlo-web/src/main/webapp/global/js/superadmin/marloParameters.js`
 - CSS: `marlo-web/src/main/webapp/global/css/superadmin/superadmin.css`
 - Menu: `marlo-web/src/main/webapp/WEB-INF/global/views/superadmin/menu-superadmin.ftl` (slug `parameters`)
-- Entities: `Parameter`, `CustomParameter`; enums `ParameterCategoryEnum`, `ParameterFormatEnum`
-- HBM: `marlo-data/src/main/resources/xmls/Parameters.hbm.xml`, `CustomParameters.hbm.xml`
-- DAO / Manager: `ParameterMySQLDAO`, `CustomParameterMySQLDAO`, `ParameterManagerImpl`, `CustomParameterManagerImpl`
+- Sections screen: action `SpecificitySectionsAction` (`specificitySections`, namespace `/superadmin`, in
+  `struts-superadmin.xml`), validator `validation/superadmin/SpecificitySectionValidator.java`, view
+  `WEB-INF/global/views/superadmin/specificitySections.ftl`, JS `global/js/superadmin/specificitySections.js`,
+  menu slug `specificitySections`
+- Entities: `Parameter`, `CustomParameter`, `ParameterSection`, `ParameterSectionHistory`; enums
+  `ParameterCategoryEnum`, `ParameterFormatEnum`
+- HBM: `marlo-data/src/main/resources/xmls/Parameters.hbm.xml`, `CustomParameters.hbm.xml`, `ParameterSections.hbm.xml`,
+  `ParameterSectionHistories.hbm.xml`
+- DAO / Manager: `ParameterMySQLDAO`, `CustomParameterMySQLDAO`, `ParameterSectionMySQLDAO`,
+  `ParameterSectionHistoryMySQLDAO`, `ParameterManagerImpl` (`reassignSection`), `CustomParameterManagerImpl`,
+  `ParameterSectionManagerImpl` (`saveCatalog`)
 - Runtime readers: `BaseAction.hasSpecificities(String)`, `BaseAction.specificityValue(String)`
 - Session loaders: `action/home/LoginAction.java`, `interceptor/InternationalitazionFileInterceptor.java`,
   `interceptor/ValidSessionCrpInterceptor.java`, `interceptor/center/ValidSessionInterceptor.java`
@@ -248,42 +259,80 @@ Fixed overlays (chat widget, help button, cookie banner) were hidden before capt
 crop to the affected area, add `marloParameters.appearsIn.<storedKey>` to `global.properties`, and run
 `SpecificityMetadataTest` (it fails on an unpaired image).
 
-### Specificity metadata file and the required "describe a new specificity" step
+### Specificity Sections
+
+<!-- @akili-spec changes/specificity-sections (T11) -->
+
+Since CHG-SPECSECT-001 the grouping of the Specificities tab lives in the database, not in the metadata JSON. This
+replaces the `area` grouping of CHG-SPECPREV-001 (its D1 / DA-001) and the area rule of CHG-SPECGATE-001.
+
+| Piece | What it is |
+|---|---|
+| `parameter_sections` | One row per section: `code` (unique, case-insensitive, immutable, `^[a-z][a-zA-Z0-9]{1,49}$`; `other`, `none`, `mixed` are reserved), `name` (English, unique case-insensitive, up to 100 chars), `description`, `sort_order`, `is_active`. Never hard-deleted: a section is deactivated, and an inactive section's rows show under *Other*. |
+| `parameters.section_id` | Nullable FK to `parameter_sections.id` (`ON DELETE RESTRICT`), mapped lazily as `Parameter.section` (`Parameters.hbm.xml:30`). `NULL` = *Other*. |
+| Seed | `V2_6_0_20261215_1502__CreateParameterSections.sql` (DDL) and `V2_6_0_20261215_1512__SeedParameterSections.sql` (12 sections and the backfill of existing keys, joined by section **code**, never by numeric id). |
+| `parameter_section_history` | Insert-only audit. Events: `SECTION_CREATED`, `SECTION_RENAMED`, `SECTION_DESCRIPTION_CHANGED`, `CATALOG_REORDERED`, `SECTION_ACTIVATED`, `SECTION_DEACTIVATED`, `KEY_REASSIGNED`. Each row carries the acting Super Admin, old and new value, and for a reassignment the stored key. `none` and `mixed` stand in for "no section" and "rows disagreed" in old/new codes. |
+
+**Two screens, both Super Admin only and POST-only for writes** (a GET never writes):
+
+- **Specificities tab** (`/superadmin/marloParameters.do`): `CrpParametersAction.prepare()` loads the whole section
+  catalog once (`ParameterSectionManager.findAll()`) and builds the groups: active sections in `sort_order`, then
+  *Other*. Each row has a section select; the page posts only the rows whose select changed, as
+  `sectionAssignments['<storedKey>']`. `save()` keeps the `custom_parameters` loop as is, then
+  `applySectionAssignments` calls `ParameterManager.reassignSection(key, sectionId, user)`, which updates **every**
+  `parameters` row with that key (all global unit types) and writes one `KEY_REASSIGNED` history row.
+- **Specificity sections** (`/superadmin/specificitySections.do`, menu entry in both menu branches): edit the
+  catalog (create, rename, describe, reorder, activate or deactivate). `SpecificitySectionValidator` runs under
+  `validate()` guarded by `save`; the code of a stored section cannot change.
+
+**Reassigning a key is a screen action, never a migration.** A later migration must not `UPDATE parameters SET
+section_id`; the seed is the single exception, and only because it is the gate baseline.
+
+### Specificity metadata file (effects and previews only)
 
 <!-- @akili-spec changes/specificity-previews (T07) -->
 
-The Specificities tab groups rows, shows effect chips and offers filters from one file:
-`marlo-web/src/main/resources/specificities/specificity-metadata.json`. It is keyed by the **stored** key
-(`crp_has_contact_point`, not the displayed `system_has_contact_point`) and holds the allowed `areas`, the allowed
-`effects` and, per key, `{"area": "...", "effects": [...]}`. `SpecificityMetadataLoader` reads it on every request
-that builds `CrpParametersAction` (no cache across requests, so a redeploy is the only reload). A missing or invalid
-file does not break the screen: every row falls under *Other*, no chips, no previews, and one `ERROR` is logged per
-load (`SpecificityMetadataLoader.java`, "Specificity metadata unavailable"). Saving is unaffected.
+The Specificities tab shows effect chips, offers the effect filter and the Preview control from
+`marlo-web/src/main/resources/specificities/specificity-metadata.json`. The file is **effects-only**: it holds the
+allowed `effects` and, per **stored** key (`crp_has_contact_point`, not the displayed `system_has_contact_point`),
+`{"effects": [...]}`. It no longer has `areas` or a per-key `area`, and `marloParameters.area.*` labels no longer
+exist in `global.properties`; section names come from `parameter_sections.name`. `SpecificityMetadataLoader` reads it
+on every request that builds `CrpParametersAction` (no cache across requests, so a redeploy is the only reload). A
+missing or invalid file does not break the screen: no chips, no previews, and one `ERROR` is logged per load
+(`SpecificityMetadataLoader.java`, "Specificity metadata unavailable"). Saving is unaffected. Grouping does not
+depend on this file, so a row without a JSON entry still sits under its section.
 
 **Image naming rule.** `<storedKey>-off.png` and `<storedKey>-on.png` under
 `marlo-web/src/main/webapp/global/images/specificities/`. Both files must exist for the Preview control to appear;
 an image for a key with no metadata entry fails `SpecificityMetadataTest`. Optional "Appears in" text is
-`marloParameters.appearsIn.<storedKey>` in `global.properties`. Display labels come from
-`marloParameters.area.<area>` and `marloParameters.effect.<effect>`.
+`marloParameters.appearsIn.<storedKey>` in `global.properties`. Effect labels come from
+`marloParameters.effect.<effect>`.
 
-**Required step when you add a specificity** (after the migration, the two `APConstants` files and the usage): add its
-entry to the JSON (pick an existing area and the effects it really has). Preview images stay optional: without them
-the row simply has no Preview control.
+**Required steps when you add a specificity** (after the two `APConstants` files and the usage):
 
-**The gate.** `SpecificityMetadataGateTest` fails when a migration newer than its `BASELINE`
-(`V2_6_0_20261130_1534__CreateOicrAlignmentSpecificities.sql`) inserts a category-2 `parameters` row whose key has no
-entry in `specificity-metadata.json`. It runs in local `mvn test` and in the AKILI gates; CI skips tests, so it does
+1. In the migration, set the section in the `parameters` INSERT with a code sub-select:
+   `section_id` = `(SELECT id FROM parameter_sections WHERE code = '<code>')`. Never a numeric id. If the section
+   is new, create it with `INSERT INTO parameter_sections` in an earlier migration or earlier in the same file.
+2. Add the key to the JSON with an `effects` array of at least one allowed effect (pick the effects it really has).
+3. Preview images stay optional: without them the row simply has no Preview control.
+
+**The gate.** `SpecificityMetadataGateTest` (with `SpecificityMigrationScanner`) fails when a migration newer than
+its `BASELINE` (`V2_6_0_20261215_1512__SeedParameterSections.sql`, `SpecificityMetadataGateTest.java:53`) inserts a
+category-2 `parameters` row that: has no `section_id`, sets it by numeric id, uses a section code no earlier
+migration creates, or has a key with no JSON entry or with no allowed effects. It also fails an `UPDATE` on
+`parameters` that sets `section_id`. It runs in local `mvn test` and in the AKILI gates; CI skips tests, so it does
 not run there. Versions are compared numerically, as Flyway orders them.
 - **Exemptions.** The `EXEMPTIONS` map in that test (file name to reason) skips a migration. Every entry needs a
   non-empty reason and must name a gated file that exists, or the gate fails. It is empty today.
 - **Fails closed.** A statement that writes `parameters` but cannot be read fails the gate (dynamic SQL, a procedure
   body, `UPDATE` of `category` or `key`, a non-literal key or category). Fix: rewrite it as `INSERT ... (cols)
-  VALUES/SELECT` with a literal key and category, or add an exemption with a reason. A description literal that reads
-  like a write (`'Update parameters for X'`) is flagged too: reword it or exempt the file.
+  VALUES/SELECT` with a literal key and category and the section code sub-select, or add an exemption with a
+  reason. A description literal that reads like a write (`'Update parameters for X'`) is flagged too: reword it or
+  exempt the file.
 
 **Runtime safety net.** Each time the Specificities tab renders, `CrpParametersAction` logs one `WARN`
 ("Specificities without metadata, shown under Other; ...") naming the category-2 stored keys on screen that have no
-JSON entry; such a row lands under *Other* without chips. It stays silent when the metadata itself failed to load (the
+JSON entry; such a row has no chips (its section is unaffected, the WARN text predates the sections). It stays silent when the metadata itself failed to load (the
 `ERROR` above already covers that). It stays as a second layer for databases the gate never saw. Spec:
 `docs/specs/archive/2026-12-15-changes--specificity-metadata-gate/`.
 
@@ -293,8 +342,8 @@ JSON entry; such a row lands under *Other* without chips. It stays silent when t
 ### Specificity metadata notes
 
 - `crp_multiple_coa`: no code reader was found under its constant (P-11 search, 2026-12-15); the constant exists
-  only in the two `APConstants.java` files. Its `projects` / `screen` assignment in `specificity-metadata.json`
-  rests on the parameter description only. Re-check it if a reader appears, or remove the key if it is retired.
+  only in the two `APConstants.java` files. Its `screen` effect in `specificity-metadata.json` and its `projects`
+  section rest on the parameter description only. Re-check it if a reader appears, or remove the key if it is retired.
 - `crp_lessons_active`: the metadata deliberately gives it no `email` effect. `SendEmails.java` only forces the
   flag on in a session map and does not change email content. Add the effect only if a reader that changes an
   email is found.
