@@ -8,12 +8,15 @@
 **Branching:** `feature/specificity-previews` (worktree `../MARLO-specificity-previews`), same QA cycle as CHG-SPECSECT-001
 **Target merge:** staging, together with the three specs already on the branch
 
-> **Answer first.** Three tasks, run in sequence:
+> **Answer first.** Six tasks, run in sequence (T01b, T01c and T01d added by owner amendments 2026-12-16):
 >
 > | Task | What it does |
 > |---|---|
 > | T01 | Sections screen: card, button variants, sticky save bar with save state |
 > | T02 | Specificity groups shown as cards, with CSS only |
+> | T01b | Sections screen inputs as §8.5 fields, CSS only (owner amendment 2026-12-16) |
+> | T01c | *PTF Parameters*: Global Unit cards with a keyboard head, tabs, Settings / Roles rows, value fields and radios (owner amendment 2026-12-16) |
+> | T01d | *PTF Parameters*: sticky save bar with save state in place of the floating Save (owner amendment 2026-12-16) |
 > | T03 | Live verification and the owner's screen review |
 >
 > No task is `skip-eligible`.
@@ -30,17 +33,17 @@
 
 ## 2. Pre-flight Checklist (Leader, before T01, cargo running at `60d057f8ea`)
 
-- [ ] **Markup baseline (AC-004).** On `marloParameters.do`, save `outerHTML` for each of these, normalized for
+- [x] **Markup baseline (AC-004).** On `marloParameters.do`, save `outerHTML` for each of these, normalized for
       session tokens:
       - the Settings pane and the Roles pane of both Global Unit blocks;
       - the page-level `div.buttons`.
 
       Save it to `probes/baseline-other-tabs.html`. The templates are unchanged since `cc197acb36`, because the
       commits after it touch only `docs/`.
-- [ ] **DB baseline (AC-005).** Record hashes of `parameter_sections`, `parameters.(id, section_id)`,
+- [x] **DB baseline (AC-005).** Record hashes of `parameter_sections`, `parameters.(id, section_id)`,
       `custom_parameters.(id, value, is_active)` and the history row count. Do the same after one scripted catalog
       save and one scripted parameters save with a reassignment, so T03 can repeat the same two saves and compare.
-- [ ] **Geometry baseline.** On both screens at 1280×800 and 1024 wide, read `scrollWidth − clientWidth` before any
+- [x] **Geometry baseline.** On both screens at 1280×800 and 1024 wide, read `scrollWidth − clientWidth` before any
       change. A non-zero baseline is reported; the AC then asserts "no increase".
 
 ## 3. Tasks
@@ -114,7 +117,7 @@
 ### CHG-SUPREDES-001-T02 — Specificity groups as cards
 
 - **Status:** [x] · **Size:** S · **Depends on:** T01 (shared `superadmin.css`; run in sequence)
-- **Requirements:** UI-003 (all clauses), UI-004 (all clauses), NF-001, NF-002, NF-005 (parameters FTL)
+- **Requirements:** UI-003 (all clauses), UI-004 (all clauses, as written before the 2026-12-16 amendment), NF-001, NF-002, NF-005 (parameters FTL)
 - **Design:** §6.2, DD-4, DD-7; P-6, P-8, P-9, P-10
 - **Scope:**
   - `superadmin.css`, under `.crpParameters` only:
@@ -152,10 +155,134 @@
   - `cache-bust-check.sh` ok;
   - the completion report carries the design-route evidence line as in T01.
 
+### CHG-SUPREDES-001-T01b — Sections screen: inputs as §8.5 fields (owner amendment 2026-12-16)
+
+- **Status:** [x] · **Size:** S · **Depends on:** T01, T02
+- **Requirements:** UI-001 (the field sentence and the field AND / MUST clauses, amended 2026-12-16), NF-001, NF-002
+- **Design:** §6.1 *Fields* row, DD-8, DD-7
+- **Scope:**
+  - `superadmin.css`, under `.specificitySections` only: restyle `.spsec-code-input`, `.spsec-name-input` and
+    `.spsec-desc-input` to the §8.5 Field (`.prq-input` / `.prq-textarea`, `marloInstitutions.css:323-350`), rebuilt
+    on tokens:
+    - height 36px for code and name; the description keeps `rows="2"` and `resize: vertical`;
+    - `--marlo-radius-md`, `1px solid var(--marlo-border-strong)`, `--marlo-surface`, `--marlo-ink`, 13.5px,
+      `box-shadow: none`, at class weight over the Bootstrap `.form-control` rules;
+    - focus: `--marlo-brand` border; `:focus-visible` the 2px ring as on the other restyled controls. The
+      `.prq-input:focus` `rgba(...)` glow is **not** copied (NF-001: no colour literal);
+    - the readonly stored code keeps `--marlo-surface-alt`; the inactive row keeps its muted look;
+    - a field the server marked in error (the class or wrapper the `customForm` macro renders for a field error —
+      read it in `forms.ftl` before writing the selector) gets `--marlo-danger-solid` as its border.
+  - `specificitySections.ftl`: the `superadmin.css` cache-bust param only, to `?20261216-2`. **No markup change.**
+  - Design route: `load impeccable-bridge → design-routing.md; playbook layout; ENV-2; mode Operate; polish light;
+    motion none; platform mwg, pin default`.
+- **Tests:** `SpecificitySectionsTemplateParseTest` runs unchanged and stays green; the full suite with `-am`.
+- **Falsifier:**
+  - a rule selector without `.specificitySections` → the T01 namespace grep returns ≥ 1;
+  - an `rgba(` or hex literal → the T01 literal grep returns ≥ 1;
+  - any change in `specificitySections.ftl` other than the `superadmin.css?` param →
+    `git diff -U0 -- '*specificitySections.ftl' | grep -E '^[+-][^+-]' | grep -v 'superadmin.css?'` returns ≥ 1.
+- **Red run:** apply each mutation to the post-change files, quote the non-zero grep, then restore.
+- **Disqualifier:** the greps prove scope, not the look. Field height, border, focus ring, the readonly and error
+  states and the absence of overflow are proven live in T03 (repeated for these fields).
+- **Consumers:** `specificitySections.js` (finds the inputs by `spsec-name-input` / `spsec-desc-input`, DD-3);
+  `SpecificitySectionsTemplateParseTest`. None of them is edited.
+- **Review:** `checklist`. CSS-only, hooks unchanged.
+- **Skills:** `impeccable-bridge`, `marlo-verify`
+- **Done when:**
+  - the build and suite are green (counts quoted);
+  - the three greps return 0 on the real diff, and each falsifier red is quoted;
+  - `cache-bust-check.sh` ok for `specificitySections.ftl` (NF-005 as amended);
+  - the completion report carries the design-route evidence line.
+
+### CHG-SUPREDES-001-T01c — *PTF Parameters*: cards, tabs, rows and value fields (owner amendment 2026-12-16)
+
+- **Status:** [x] · **Size:** M · **Depends on:** T01b
+- **Requirements:** UI-004 (as amended 2026-12-16: card, keyboard head, tabs, rows, fields, radios; BUT posted field
+  set unchanged; MUST hooks kept), UI-005, NF-001, NF-002, NF-005
+- **Design:** §6.3 rows *Global Unit card*, *Tabs*, *Settings / Roles rows*, *Value fields*, *Yes/No radios*; DD-9,
+  DD-8, DD-7; §7 *Position-bound rows*
+- **Scope:**
+  - `superadmin.css`, under `.crpParameters` only: the Global Unit card (head on `--marlo-surface-alt`, the legacy
+    `<hr />` in the body hidden), the tabs, the Settings / Roles table rows, the value inputs and role selects
+    (`parameterValue`, the §6.1 *Fields* treatment), the Yes/No radios as a segmented pair, `:focus-visible` rings,
+    the danger border after a server field error. Tokens only. The value controls in the Specificities rows get
+    the same look (the value cell is shared by `parameterMacro`).
+  - `marloParameters.ftl`: on `div.blockTitle` add `tabindex="0"`, `role="button"`, `aria-expanded` (`false` on
+    load, matching `closed`) and `aria-controls` pointing at an id added to its `div.blockContent`. Nothing else in
+    the markup changes; no control is added, removed or reordered. The `superadmin.css` and `marloParameters.js`
+    cache-bust params bumped (today's date with the next `-N`).
+  - `marloParameters.js`: Enter and Space on a focused `.blockTitle` run the existing click behaviour (no copy of
+    it); `aria-expanded` follows `opened` / `closed` on every head the handler touches (it closes the others).
+  - `MarloParametersTemplateParseTest`: assert the head attributes and that `index=crpParameter_index` still holds
+    (existing assertion stays).
+  - Design route: `load impeccable-bridge → design-routing.md; playbook layout; ENV-2; mode Operate; polish light;
+    motion none; platform mwg, pin default`.
+- **Tests:** `MarloParametersTemplateParseTest` (updated) and the full suite with `-am`; `SpecificitySectionsTemplateParseTest` unchanged.
+- **Falsifier:**
+  - a rule selector without `.crpParameters` → the namespace grep returns ≥ 1;
+  - an `rgba(` or hex literal → the literal grep returns ≥ 1;
+  - a control added or moved in the form → the posted-field-set hash differs from the baseline `12e6e2b231d0d6e1`
+    (1,707 named controls, recorded live on 2026-12-16 at `2b243e3151` + T01b; the FTL then differed from
+    `cc197acb36` only in a CSS cache-bust param) — checked live by the Leader in T03 AC-004;
+  - the head attribute assertion removed from the template (`aria-expanded` dropped) → the updated parse test fails.
+- **Red run:** apply the two grep mutations and the template mutation to the post-change files, quote each red,
+  then restore.
+- **Disqualifier:** the greps and the parse test prove scope and hooks, not the look or the field order. The field
+  set hash, keyboard on the head, focus rings, overflow at 1280 and 1024 and the look are proven live in T03.
+- **Consumers:** `marloParameters.js` (`blockTitle`, `blockContent`, `opened` / `closed`, `parametersTable`, the
+  DataTables init, every `spec-*` hook); `probes/t09-filter-walkthrough.js`; `MarloParametersTemplateParseTest`;
+  `global.js` (`button-save`, `.buttons`, untouched here). Run the parse tests and the full suite.
+- **Review:** `checklist` (override b applies: DOM hooks and attributes → conformance review)
+- **Skills:** `impeccable-bridge`, `marlo-verify`
+- **Done when:**
+  - the build and suite are green (counts quoted);
+  - the greps return 0 on the real diff and each falsifier red is quoted;
+  - `cache-bust-check.sh` ok for `marloParameters.ftl`;
+  - the completion report carries the design-route evidence line.
+
+### CHG-SUPREDES-001-T01d — *PTF Parameters*: sticky save bar with save state (owner amendment 2026-12-16)
+
+- **Status:** [x] · **Size:** S · **Depends on:** T01c
+- **Requirements:** UI-006 (clauses: clean on load; dirty on radio, text value, role select, section change;
+  announced; BUT never dirty on search, chips, switch, expand / collapse, tab, sort; clean after save + reload;
+  BUT no second floating save; MUST `name="save"`, `button-save`, in the main form), NF-001, NF-002, NF-004, NF-005
+- **Design:** §6.3 rows *Save bar*, *Save state*; DD-10, DD-3, DD-2; §7
+- **Scope:**
+  - `marloParameters.ftl`: the form gets `cssClass="crpParametersForm"`; `div.buttons` is replaced by
+    `div.crpp-saveBar` (state span with `data-text-clean` / `data-text-dirty`, dot, text, a `crpp-live` polite
+    status region, and the existing Save submit, unchanged, still the last control of the form); cache-bust params.
+  - `superadmin.css`, under `.crpParametersForm`: the bar, copying the `spsec-saveBar` anatomy and tokens (§6.1).
+  - `marloParameters.js`: the save state per DD-3 / DD-10 — a whitelist of `change` / `input` events from controls
+    with a `name` and from `.spec-section-select`; one announcement per transition.
+  - `global.properties`: `marloParameters.saveState.clean=No unsaved changes`,
+    `marloParameters.saveState.dirty=Unsaved changes`.
+  - `MarloParametersTemplateParseTest`: the bar exists, is not inside `.buttons`, the Save keeps `name="save"` and
+    `button-save`, the two keys exist.
+- **Tests:** the parse test (updated) and the full suite with `-am`.
+- **Falsifier:**
+  - the Save moved back inside a `div.buttons` → the parse assertion fails;
+  - a bar selector without `.crpParametersForm` → the namespace grep returns ≥ 1;
+  - the event whitelist widened to every `input` (the search box included) → typing in the search turns the state
+    dirty, observed live in T03 AC-009 (red).
+- **Red run:** apply the first two mutations to the post-change files, quote each red, then restore; the third is
+  run live in T03.
+- **Disqualifier:** the parse test proves markup, not behaviour; the state transitions, the announcement, the
+  single save control and the save itself are proven live in T03 AC-009 and AC-005.
+- **Consumers:** `global.js` (`.buttons` float, `button-save` overlay); `marloParameters.js`;
+  `MarloParametersTemplateParseTest`; `probes/t09-filter-walkthrough.js` (must still pass).
+- **Review:** `checklist` (override b applies → conformance review)
+- **Skills:** `impeccable-bridge`, `marlo-verify`
+- **Done when:**
+  - the build and suite are green (counts quoted);
+  - the greps return 0, the parse falsifier red is quoted;
+  - `cache-bust-check.sh` ok for `marloParameters.ftl`; the two i18n lines reviewed;
+  - the completion report carries the design-route evidence line.
+
 ### CHG-SUPREDES-001-T03 — Live verification (HITL)
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01, T02
-- **Requirements:** AC-001…AC-008, clause by clause
+- **Status:** [x] · **Size:** M · **Depends on:** T01, T02, T01b, T01c, T01d
+- **Requirements:** AC-001…AC-009, clause by clause (re-run in full after T01c and T01d; the first runs' evidence for
+  the sections screen stands where T01c / T01d cannot affect it, and the probe says which)
 - **Design:** §6, §7
 - **Scope:** on `127.0.0.1:8080`, after a build at the branch head, the Leader runs:
   - **AC-001:** the card and the variants render. Hooks work: move up/down (the ends are disabled and focus is kept),
@@ -165,8 +292,13 @@
     appears while scrolling (`document.querySelectorAll('.positionFixedBot').length` = 0 at the bottom). Save posts.
     The loading overlay shows.
   - **AC-003:** every group is a card. Order and counts are unchanged. `t09-filter-walkthrough.js` passes in full.
-  - **AC-004:** the Settings / Roles panes and the page `div.buttons` `outerHTML`, normalized, are identical to
-    `probes/baseline-other-tabs.html`.
+  - **AC-004 (amended 2026-12-16):** the posted field set of the *PTF Parameters* form (ordered `name`, type,
+    value / checked of every named, enabled control) hashes to the baseline `12e6e2b231d0d6e1` (1,707 controls) on
+    the same DB state; the Global Unit cards, the keyboard head (Enter, Space, `aria-expanded`), the tabs, the rows,
+    the value fields and the radios render on tokens; a field the server marks in error shows the danger border.
+  - **AC-009:** *PTF Parameters* state clean on load; dirty after a radio, a text value, a role select and a section
+    change (each from a fresh load); still clean after search, a chip, the switch, expand / collapse, a tab change
+    and a sort; clean after save + reload; no `positionFixedBot`; the overlay shows; the walkthrough passes.
   - **AC-005:** the Pre-flight's two scripted saves repeated give the same DB end-state hashes. One refusal (a blank
     name) persists nothing.
   - **AC-006:** the literal and namespace greps over the whole spec diff.
@@ -200,7 +332,7 @@
 ## 4. Dependency Graph
 
 ```
-Pre-flight ── T01 ── T02 ── T03
+Pre-flight ── T01 ── T02 ── T01b ── T01c ── T01d ── T03
 ```
 
 Run in sequence: T01 and T02 share `superadmin.css`, and CLAUDE.md allows one AKILI session per checkout.
@@ -210,6 +342,7 @@ Run in sequence: T01 and T02 share `superadmin.css`, and CLAUDE.md allows one AK
 | Clause | Task |
 |---|---|
 | UI-001: card; primary add; ghost move | T01, live T03 AC-001 |
+| UI-001 (amended): fields as §8.5 Field; readonly and error states; `customForm` markup unchanged | T01b; live T03 AC-001, AC-007 |
 | UI-001 BUT: labels, keyboard order, disabled ends, kept focus unchanged | T03 AC-001, AC-007 |
 | UI-001 MUST: hooks kept (`spsec-*`, template id, `sections[i].*` names) | T01 assertions; T03 AC-001 |
 | UI-002: sticky bar, clean on load, dirty on 4 kinds, announced, clean after reload | T01; T03 AC-002 |
@@ -218,7 +351,12 @@ Run in sequence: T01 and T02 share `superadmin.css`, and CLAUDE.md allows one AK
 | UI-003: groups are cards, order and counts unchanged | T02; T03 AC-003 |
 | UI-003 BUT: filter bar, rows, select, chips, preview unchanged | T02 (no FTL change); T03 AC-003 |
 | UI-003 MUST: `marloParameters.js` / walkthrough hooks kept | T02; T03 AC-003 (walkthrough) |
-| UI-004 + BUT: Settings, Roles, page Save bar identical; no rule outside the Specificities branch | T02 FTL-diff grep; T03 AC-004 |
+| UI-004 (amended): Global Unit card, keyboard head, tabs, rows, value fields, radios on tokens | T01c; T03 AC-004, AC-007 |
+| UI-004 BUT: posted field set unchanged (name, type, value, position) | T01c (no control added or moved); T03 AC-004 hash |
+| UI-004 MUST: script, DataTables and `spec-*` hooks kept | T01c parse test; T03 AC-003 walkthrough, AC-004 |
+| UI-006: sticky bar, clean on load, dirty on 4 value kinds, announced, clean after reload | T01d; T03 AC-009 |
+| UI-006 BUT: not dirty on search, chips, switch, expand/collapse, tab, sort; no second floating save | T01d whitelist; T03 AC-009 |
+| UI-006 MUST: `name="save"`, `button-save`, main form | T01d parse test; T03 AC-009, AC-005 |
 | UI-005 + BUT: same persistence, refusals, permissions; no posted field changed | T03 AC-005; T01 keeps names |
 | NF-001 … NF-005 | T01/T02 greps and checks; T03 AC-006…AC-008 |
 
@@ -226,6 +364,6 @@ Run in sequence: T01 and T02 share `superadmin.css`, and CLAUDE.md allows one AK
 
 | Measure | Value |
 |---|---|
-| LOC | ~380 (raised by the owner on 2026-12-16 at the T01 tripwire; was ~260: CSS ~170, FTL ~35, JS ~30, properties 2, test ~25) |
-| Review rounds | 6 |
-| PR strategy | Single PR together with the branch's three specs (one QA cycle). The change is under 400 LOC |
+| LOC | ~960 (raised by the owner at the T01d tripwire, 939 actual; ~850 at the T01c tripwire, 725 actual; ~700 with the owner amendment 2026-12-16, *PTF Parameters*: T01c ~200, T01d ~110; before: ~390, raised again by the owner on 2026-12-16 at the T01b tripwire, 387 actual; ~380 after the T01 tripwire; was ~260: CSS ~170, FTL ~35, JS ~30, properties 2, test ~25) |
+| Review rounds | 12 |
+| PR strategy | Single PR together with the branch's three specs (one QA cycle). Around 960 LOC after the amendment |

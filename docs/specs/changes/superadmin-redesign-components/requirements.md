@@ -28,6 +28,7 @@
 | Branch | `feature/specificity-previews` (worktree `../MARLO-specificity-previews`), same QA cycle as CHG-SPECSECT-001 |
 | Source | `proposal.md` (approved 2026-12-16, commit `60d057f8ea`): Option A; OQ-1 other superadmin screens stay legacy; OQ-2 texts as proposed; OQ-3 code-led, no mockup |
 | Depends on | `changes/specificity-sections` (12/12 done, `cc197acb36`) |
+| Amendment | **Pivot 2026-12-16 (owner):** at the T03 screen review the owner asked for the whole *PTF Parameters* screen in the new design, for consistency. UI-004 is replaced (Settings, Roles, the Global Unit blocks, the tabs and the value controls are restyled), UI-006 adds the sticky save bar with save state to *PTF Parameters* (the legacy floating Save is retired there), AC-004 changes from "markup identical" to "posted fields identical", AC-009 is added. Recorded in `execution.md` → *Pivot Record: T03* |
 
 ## Glossary
 
@@ -38,7 +39,9 @@
 | Card | the §8.5 card anatomy: a bordered container with a head and a body (and a foot where stated) |
 | Button variants | the §8.5 button family: primary (main action) and ghost (secondary action) |
 | Save state | the text plus dot in the save bar: *No unsaved changes* (clean) or *Unsaved changes* (dirty) |
-| Dirty | the sections form differs from what the page loaded with, as far as the user's actions can tell |
+| Dirty | the form differs from what the page loaded with, as far as the user's actions can tell |
+| Global Unit block | one `div.crpParameters` per Global Unit on *PTF Parameters*: a head (`div.blockTitle`) that expands and collapses a body (`div.blockContent`) holding the tabs |
+| Posted field set | the ordered list of `name`, type and submitted value of every successful control of the *PTF Parameters* form; the server binds rows by their position (`crps[i].parameters[j]`), so order matters |
 
 ## System Context & Scope
 
@@ -55,8 +58,11 @@ Today both screens use only the shared `--marlo-*` tokens (12 distinct, 0 undefi
 The reference shapes are `.prq-btn` (`marloInstitutions.css:30`), `.prq-card` (`marloInstitutions.css:163-197`) and
 `.ptn-saveBar` (`projectPartners.css:818-860`, markup `projectPartners.ftl:164-180`).
 
-**In scope:** the two screens above. **Out of scope:** the Settings and Roles tabs, the *PTF Parameters* save bar,
-every other superadmin screen (they stay legacy, OQ-1), toast/undo, autosave, any Java, data or behaviour change.
+**In scope:** the sections screen and the whole *PTF Parameters* screen: Global Unit blocks, tabs, the Settings,
+Roles and Specificities tabs, the value controls and the save bar (owner amendment 2026-12-16).
+**Out of scope:** every other superadmin screen (they stay legacy, OQ-1), toast/undo, autosave, any Java, data or
+behaviour change, and the position-based binding of the *PTF Parameters* form (a pre-existing risk reported by
+`changes/project-locations-specificity`, R11; this spec must not change field order and does not fix the binding).
 
 ## Stakeholders / Personas
 
@@ -71,7 +77,8 @@ every other superadmin screen (they stay legacy, OQ-1), toast/undo, autosave, an
 
 The sections screen SHALL present the list of sections inside a card whose head holds the screen's title and help
 text and whose body holds the rows. The add control SHALL be a primary button; the move up / move down controls
-SHALL be ghost buttons.
+SHALL be ghost buttons. The code, name and description fields SHALL follow the §8.5 Field component (owner
+amendment 2026-12-16).
 
 #### Scenario: Super Admin opens the sections screen
 
@@ -79,10 +86,14 @@ SHALL be ghost buttons.
 - WHEN the page renders
 - THEN the list is inside a card with head and body
 - AND *Add section* renders as a primary button, the order controls as ghost buttons
+- AND the code, name and description fields render as §8.5 fields: field height, `--marlo-radius-md`, strong border,
+  surface background, brand border on focus; the stored code stays readonly on `--marlo-surface-alt`, and a field the
+  server marks in error shows the danger border
 - BUT it must NOT change any control's `aria-label`, its keyboard order, the disabled state of the first row's *up*
   and the last row's *down*, or the focus kept on the row after a move
 - AND IT MUST keep every class and id the page script finds controls by (`spsec-row`, `spsec-up`, `spsec-down`,
-  `spsec-switch`, `spsec-add`, `#specificitySection-template`, the `sections[i].*` names)
+  `spsec-switch`, `spsec-add`, `#specificitySection-template`, the `sections[i].*` names) and the `customForm` field
+  markup (`name`, `label[for]`, the `fielderror` output) unchanged
 
 ### UI-002 — Sticky save bar with save state on the sections screen
 
@@ -116,16 +127,29 @@ the section name and the count; the body holds the rows.
 - AND IT MUST keep every hook `marloParameters.js` and the filter walkthrough use (`spec-group`, `spec-group-toggle`,
   `spec-group-body`, `spec-group-count`, `data-section`, `data-total`, `aria-expanded` / `aria-controls`)
 
-### UI-004 — Everything else on *PTF Parameters* is unchanged
+### UI-004 — The rest of *PTF Parameters* uses the redesign components (owner amendment 2026-12-16)
 
-The Settings and Roles tabs and the page-level Save bar of *PTF Parameters* SHALL render exactly as at `cc197acb36`.
+*Superseded text:* "The Settings and Roles tabs and the page-level Save bar of *PTF Parameters* SHALL render exactly
+as at `cc197acb36`." Replaced by the owner at the T03 screen review, for consistency across the screen.
 
-#### Scenario: Other tabs
+Each Global Unit block SHALL render as a card whose head expands and collapses its body. The tabs SHALL use the
+redesign tokens. The Settings and Roles tables SHALL sit in the card body as rows on tokens. The value controls on
+every tab (text inputs and role selects through `customForm`, and the Yes/No radios) SHALL follow the §8.5 Field and
+radio look.
 
-- GIVEN *PTF Parameters* after this change
-- WHEN the Settings or Roles tab, or the Save bar, is compared with `cc197acb36`
-- THEN the rendered markup of those parts is identical
-- BUT it must NOT apply any new rule outside the Specificities branch of the template
+#### Scenario: Super Admin opens *PTF Parameters*
+
+- GIVEN a Super Admin on *PTF Parameters*
+- WHEN the page renders and a Global Unit block is expanded
+- THEN the block is a card with head and body, and its head is reachable by keyboard, operable with Enter and Space,
+  and exposes its state with `aria-expanded`
+- AND the tabs, the Settings and Roles rows, the value inputs, the role selects and the Yes/No radios render on the
+  redesign tokens, with a 2px `:focus-visible` ring and the danger border on a field the server marks in error
+- BUT it must NOT change the posted field set: every control keeps its `name`, its type, its value and its position
+  in the form, because the server binds rows by position
+- AND IT MUST keep every hook the page script and DataTables use (`crpParameters`, `blockTitle`, `blockContent`,
+  `opened` / `closed`, `parametersTable`, `parameter-search`, the `table-*` and `type-*` ids, `parameterValue`,
+  `radioFlat`, the `yes-*` / `no-*` ids and every `spec-*` hook of UI-003)
 
 ### UI-005 — Behaviour and persistence unchanged
 
@@ -141,28 +165,49 @@ permission denial SHALL stay the same.
   same state
 - BUT it must NOT add, rename or drop any posted field name
 
+### UI-006 — Sticky save bar with save state on *PTF Parameters* (owner amendment 2026-12-16)
+
+*PTF Parameters* SHALL show the same save bar as the sections screen (UI-002), pinned to the bottom of the viewport
+while the form is in view. The state SHALL read *No unsaved changes* on load and *Unsaved changes* after a change to a
+value control or a section select.
+
+#### Scenario: Change a value then save
+
+- GIVEN *PTF Parameters* just loaded
+- THEN the save state reads *No unsaved changes*
+- WHEN the Super Admin changes a Yes/No radio, a text value, a role select or a specificity's section
+- THEN the state reads *Unsaved changes*, and the change is announced to assistive technology
+- BUT it must NOT turn dirty on the search box, the filter chips and switch, expand / collapse, a tab change or a
+  table sort
+- WHEN the Super Admin clicks Save and the page reloads
+- THEN the state reads *No unsaved changes* again
+- BUT it must NOT float a second save control (`global.js` `positionFixedBot`) on scroll
+- AND IT MUST keep the Save control a button with `name="save"` and class `button-save` inside the main form, so the
+  save posts exactly as today
+
 ## Non-Functional Requirements
 
 | ID | Requirement |
 |---|---|
-| NF-001 | Redesign rules: every new selector is scoped under `.specificitySections` or `.crpParameters` (7-08); the sections-screen save bar, which sits outside the `.specificitySections` box as a direct child of the form, is scoped under the form class `.specificitySectionsForm` (owner amendment 2026-12-16); values come only from `var(--marlo-*)` tokens: 0 colour literals, 0 new palette variables (7-07, 7-10); `global.css` collisions are reset at class weight (7-09) |
+| NF-001 | Redesign rules: every new selector is scoped under `.specificitySections` or `.crpParameters` (7-08); the sections-screen save bar, which sits outside the `.specificitySections` box as a direct child of the form, is scoped under the form class `.specificitySectionsForm`, and the *PTF Parameters* save bar likewise under the form class `.crpParametersForm` (owner amendments 2026-12-16); values come only from `var(--marlo-*)` tokens: 0 colour literals, 0 new palette variables (7-07, 7-10); `global.css` collisions are reset at class weight (7-09) |
 | NF-002 | Accessibility (§10): keyboard reaches every control in visual order; 2 px `:focus-visible` ring on every new or restyled control; the save state is text plus dot, never colour alone (10-02); the state change is announced (polite live region); `prefers-reduced-motion` honoured by any transition |
 | NF-003 | Layout: no horizontal overflow on either screen at the §9.4 desktop viewport (1280×800) and at 1024 wide; the sticky bar does not cover the last row when scrolled to the end |
-| NF-004 | i18n: the two save-state texts are i18n keys in `global.properties`, apostrophes doubled (1-08) |
-| NF-005 | Delivery: cache-bust parameters bumped on every FTL that references a changed CSS/JS file (1-08, `marlo-verify` Gate 3) |
+| NF-004 | i18n: the save-state texts of each screen are i18n keys in `global.properties`, apostrophes doubled (1-08) |
+| NF-005 | Delivery: cache-bust parameters bumped on every FTL that renders the changed rules — the FTLs whose markup carries `.specificitySections`, `.specificitySectionsForm` or `.crpParameters` — and on every FTL that references a changed JS file (1-08, `marlo-verify` Gate 3). Other FTLs that load `superadmin.css` match none of the changed rules and keep their parameter (owner amendment 2026-12-16, T03 finding F-2) |
 
 ## Acceptance Criteria
 
 | AC | Covers | Check |
 |---|---|---|
-| AC-001 | UI-001 | Sections screen renders the card and the button variants; hooks, labels, disabled ends and kept focus unchanged |
+| AC-001 | UI-001 | Sections screen renders the card, the button variants and the §8.5 fields; hooks, labels, disabled ends and kept focus unchanged |
 | AC-002 | UI-002 | Save state clean on load, dirty after each of the 4 edit kinds, clean after save + reload; one save control only while scrolling; save posts as before |
 | AC-003 | UI-003 | Every group is a card; order, counts, filter walkthrough (`t09-filter-walkthrough.js`) all pass as before |
-| AC-004 | UI-004 | Settings, Roles and the page Save bar: rendered markup identical to `cc197acb36` |
+| AC-004 | UI-004 | *PTF Parameters*: the posted field set (ordered `name`, type, value) equals the one at `cc197acb36` for every Global Unit block — baseline hash `12e6e2b231d0d6e1`, 1,707 controls, taken live at `2b243e3151` + T01b, whose `marloParameters.ftl` differs from `cc197acb36` only in a CSS cache-bust param; Global Unit cards, keyboard-operable heads, tabs, Settings and Roles rows and value controls render on tokens; one parameters save persists as before (owner amendment 2026-12-16; was "rendered markup identical") |
 | AC-005 | UI-005 | One catalog save and one parameters save with reassignment persist as before; DB state matches expectations; a refusal still persists nothing |
 | AC-006 | NF-001 | 0 colour literals and 0 new `--*` palette variables in the diff; every new selector starts with a namespace |
-| AC-007 | NF-002, NF-003 | Keyboard path and focus ring on both screens; rects at 1280 and 1024 show no overflow; bar does not cover the last row |
-| AC-008 | NF-004, NF-005 | i18n lines reviewed; `cache-bust-check.sh` ok |
+| AC-007 | NF-002, NF-003 | Keyboard path and focus ring on both screens (on *PTF Parameters*: the Global Unit head, the tabs and every value control); rects at 1280 and 1024 show no overflow; bar does not cover the last row |
+| AC-009 | UI-006 | *PTF Parameters* save state clean on load, dirty after a radio, a text value, a role select and a section change, clean on search, chips, expand/collapse, tab change and sort; clean after save + reload; one save control only while scrolling; save posts as before |
+| AC-008 | NF-004, NF-005 | i18n lines reviewed; `cache-bust-check.sh` ok for every FTL in NF-005's scope (`STALE` lines for FTLs outside it are listed, not failed) |
 
 ## Defect Classes And Their Gates
 
@@ -172,8 +217,8 @@ permission denial SHALL stay the same.
 | A page-script hook lost (a move, toggle or add stops working; a filter breaks) | Hook-presence assertions in the parse tests **plus** a live run of each action and of `t09-filter-walkthrough.js`. Presence alone proves nothing about behaviour | Partly; behaviour live |
 | Visual: shape not like §8.5, colour literal, own palette | Diff grep for literals and `--` declarations; screenshots inspected by the Reviewer (KZ-changes--partner-request-approval-per-unit-2) and the owner at the HITL pause | Grep yes; look by human/T6 |
 | Layout: overflow, bar covering content, double floating save | Rendered rect measurements at 1280 and 1024, scrolled to the end | Live, scripted |
-| Save state wrong (stays clean after an edit, dirty after reload) | Live run of the 4 edit kinds and a reload | Live, scripted |
-| Settings/Roles or the page Save bar changed | Rendered-markup diff of those parts against `cc197acb36` | Scripted |
+| Save state wrong (stays clean after an edit, dirty after reload, dirty on a filter action) | Live run of each edit kind and each non-edit action on both screens, and a reload | Live, scripted |
+| Posted field set changed on *PTF Parameters* (a `name`, value or position moved: a save would write another parameter) | Ordered serialization of the form's successful controls compared with `cc197acb36`, per Global Unit block, plus one live parameters save checked in the DB | Scripted |
 | Persistence changed | DB state after one save on each screen against the expected state | Scripted |
 | Stale cache | `marlo-verify` Gate 3 | Yes |
 
@@ -184,11 +229,12 @@ screenshot inspection plus the owner's HITL look.
 
 | ID | Title | AC |
 |---|---|---|
-| UI-001 | Sections screen card and button variants | AC-001 |
+| UI-001 | Sections screen card, button variants and fields | AC-001 |
 | UI-002 | Sticky save bar with save state | AC-002 |
 | UI-003 | Specificity groups as cards | AC-003 |
-| UI-004 | Rest of *PTF Parameters* unchanged | AC-004 |
+| UI-004 | Rest of *PTF Parameters* in the redesign components (amended 2026-12-16) | AC-004 |
 | UI-005 | Behaviour and persistence unchanged | AC-005 |
+| UI-006 | Sticky save bar with save state on *PTF Parameters* | AC-009 |
 | NF-001 | Redesign rules | AC-006 |
 | NF-002 | Accessibility | AC-007 |
 | NF-003 | Layout | AC-007 |
