@@ -174,8 +174,8 @@ public class MarloParametersTemplateParseTest {
         names.add(expression);
       }
     }
-    assertEquals("the section name is interpolated in the group heading, the select option and the inactive option: "
-      + names, 3, names.size());
+    assertEquals("the section name is interpolated in the group heading, the filter chip, the select option and the "
+      + "inactive option: " + names, 4, names.size());
     for (String forbidden : new String[] {"?html", "?no_esc", "?noEsc", "noautoesc", "output_format"}) {
       assertFalse("the template must not use " + forbidden + ": it opts out of, or breaks, the auto-escaping (SEC-002)",
         source.contains(forbidden));
@@ -193,5 +193,51 @@ public class MarloParametersTemplateParseTest {
       assertTrue("missing message " + keys.group(), properties.contains("\n" + keys.group() + "="));
     }
     assertTrue("the template reads the section messages", found >= 4);
+  }
+
+  // ---- CHG-SPECSECT-001-T08: filter bar markup -----------------------------------------------------------------
+
+  @Test
+  public void theFilterBarUsesPressedButtonsAndASwitchInsteadOfCheckboxes() throws IOException {
+    String source = withoutComments();
+    assertFalse("the effect and Only enabled checkboxes are retired (FN-012)", source.contains("type=\"checkbox\""));
+    Matcher effect = Pattern.compile("<button[^>]*spec-filter-effect[^>]*>").matcher(source);
+    assertTrue("the effect chip is a button", effect.find());
+    assertTrue("the effect chip exposes aria-pressed: " + effect.group(), effect.group().contains("aria-pressed=\""));
+    assertTrue("the effect chip is a plain button, not a submit", effect.group().contains("type=\"button\""));
+    Matcher toggle = Pattern.compile("<button[^>]*spec-filter-only-enabled[^>]*>").matcher(source);
+    assertTrue("Only enabled is a button", toggle.find());
+    assertTrue("Only enabled is a switch: " + toggle.group(), toggle.group().contains("role=\"switch\""));
+    assertTrue("the switch exposes aria-checked: " + toggle.group(), toggle.group().contains("aria-checked=\""));
+    Matcher section = Pattern.compile("<button[^>]*spec-filter-section[^>]*>").matcher(source);
+    assertTrue("a section chip exists", section.find());
+    assertTrue("the section chip carries data-section and aria-pressed: " + section.group(),
+      section.group().contains("data-section=\"${sectionGroup.code}\"")
+        && section.group().contains("aria-pressed=\""));
+  }
+
+  @Test
+  public void theSummaryIsALiveRegionAndTheEmptyStateStartsHidden() throws IOException {
+    String source = withoutComments();
+    assertTrue("the summary is an aria-live=polite region",
+      source.contains("class=\"spec-filter-summary\" aria-live=\"polite\""));
+    assertTrue("the summary has a Clear all button", source.contains("spec-filter-clear"));
+    assertTrue("the empty state is rendered hidden",
+      Pattern.compile("<div class=\"spec-empty\"[^>]* hidden>").matcher(source).find());
+    assertTrue("Expand all and Collapse all exist",
+      source.contains("spec-expand-all") && source.contains("spec-collapse-all"));
+  }
+
+  @Test
+  public void theFilterBarKeysExistInTheMessages() throws IOException {
+    String properties = new String(Files.readAllBytes(Paths.get("src/main/resources/global.properties")),
+      StandardCharsets.UTF_8);
+    Matcher keys = Pattern.compile("marloParameters\\.filter\\.[A-Za-z.]+").matcher(withoutComments());
+    int found = 0;
+    while (keys.find()) {
+      found++;
+      assertTrue("missing message " + keys.group(), properties.contains("\n" + keys.group() + "="));
+    }
+    assertTrue("the template reads the filter messages", found >= 8);
   }
 }

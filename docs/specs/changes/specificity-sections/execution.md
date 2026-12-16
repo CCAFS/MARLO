@@ -443,3 +443,48 @@
   complete.
 - **Running budget (since `b950127a5c`, excluding docs):** tasks 7/12; LOC +4,213 of ≈ 6,000 (amendment 2, firm
   cap); review rounds 17 of 18–24. Remaining: T08–T12.
+
+### CHG-SPECSECT-001-T08 — Filter bar markup and styles — PASS (2026-12-15, attempt 1)
+
+- **Attempts:** 1 (effort medium). Skills: `impeccable-bridge`, `marlo-verify`.
+- **Files changed:** `marloParameters.ftl` (sticky `div.spec-filters.spec-filterbar`: search, Expand/Collapse all,
+  section chips `button.spec-chip.spec-filter-section[data-section][aria-pressed]` with count badges + "All sections"
+  pressed, effect chips `button.spec-filter-effect[data-effect][aria-pressed]`, switch
+  `button[role=switch].spec-filter-only-enabled[aria-checked]`, `aria-live=polite` summary with an inner hidden body
+  and "Clear all", hidden `.spec-empty` block; all inside the `type.id == 2` branch), `marloParameters.js` (effect
+  chips and switch flip their own state and feed the existing `applyParameterFilters`; reads moved from `:checked` to
+  `[aria-pressed="true"]` / `aria-checked`), `superadmin.css` (token-only chip/switch/sticky rules, `:focus-visible`
+  2px `--marlo-brand-dark`, `top: var(--spec-filterbar-top, 0)`), `global.properties` (6 `marloParameters.filter.*`
+  keys), `MarloParametersTemplateParseTest.java` (+3 tests; escape-count 3 → 4). Cache-busting CSS `?20261215-4`,
+  JS `?20261215-1`.
+- **Design route:** `impeccable-bridge`, page mode Operate (admin data screen), platform web, environment class
+  ENV-2 (evidence: `docs/ux-ui/design.md` tokens and the `--marlo-*` layer in `marlo-redesign.css:20-104`, the same
+  as T06), skill source vendored 4.11.0; engine ready (0.1.18) but not run, detector not run (code-led build).
+  ENV class added by the Leader from the T06 evidence (Implementer report omitted it; Reviewer flagged it).
+- **Falsifier (red observed, greenfield):** `aria-pressed` removed from the effect chip → `Tests run: 11, Failures: 1 …
+  theFilterBarUsesPressedButtonsAndASwitchInsteadOfCheckboxes … AssertionError: the effect chip exposes
+  aria-pressed: <button type="button" class="spec-chip spec-filter-chip spec-filter-effect" data-effect="${effectCode}">`;
+  reverted.
+- **Evidence re-run (Leader): VERIFIED** — wiped classes, `mvn -o -pl marlo-data,marlo-web -am install` exit 0,
+  compiled 2442 / 1081 / 184; 1,834 run (1,831 + 3), 0 failures, 6 skipped; `node --check` ok; cache-bust
+  `ok marloParameters.ftl:11 - ?20261215-4`, `ok marloParameters.ftl:6 - ?20261215-1`. Checkstyle delta 0
+  (Implementer).
+- **Screen-works check (Leader, live on `zz_specprev`, AICCRA pane, 87 rows):** visible rows vs the expected count
+  computed from each row's effect chips and enabled radio — Email 5/5; Email + Only enabled 2/2; Only enabled 47/47;
+  Screen + Report 13/13 (AND, as the checkboxes); all off 87/87. Keyboard: focus on the Login chip + real Space →
+  `aria-pressed=true`, 4 rows, focus kept, outline `solid 2px`. `position: sticky` computed. 12 section chips with
+  counts render (inert until T09). Screenshot checked.
+- **Reviewer (lens checklist): PASS** — W-4 parity, FN-011/012/014/015, UI-001/002/003 met; tokens exist; no
+  Settings/Roles hunk; FN-016 sticking depends on P-17 (T09) and is not claimed here.
+  ADVISORY: CSS comment says pressed chips "change border weight" (only colour/fill change); `.spec-filter-toggle*`
+  rules now dead (remove in T09 or T12); `aria-atomic` on the summary + `role=status` on the empty state may
+  double-announce — settle in T09 (UI-002); check `z-index: 5` against the header and select2/DataTables dropdowns
+  when T09 sets the offset.
+- **Forward pointers to T09:** toggle the inner `.spec-filter-summary-body` (not the live region); measure
+  `--spec-filterbar-top` (P-17); single announcing live region; dead `.spec-filter-toggle*` CSS; z-index check.
+- **Requirements covered:** FN-011, FN-012, FN-014 (markup), FN-015, FN-016 (markup), UI-001, UI-002 (roles,
+  states, focus), UI-003, UI-004.
+- **spawns:** implementer#1 22 calls, 131,109 tokens, ended complete; reviewer#1 13 calls, 70,519 tokens, ended
+  complete.
+- **Running budget (since `b950127a5c`, excluding docs):** tasks 8/12; LOC +4,476 of ≈ 6,000 (firm cap); review
+  rounds 18 of 18–24. Remaining: T09–T12.

@@ -321,7 +321,7 @@
 
 ### CHG-SPECSECT-001-T08 — Filter bar markup and styles
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T07
+- **Status:** [x] · **Size:** M · **Depends on:** T07
 - **Requirements:** FN-011, FN-012, FN-014 (summary, empty-state markup), FN-015, FN-016, UI-001, UI-002 (roles,
   `aria-pressed`, `role=switch`, `aria-live`, visible focus), UI-003, UI-004
 - **Design:** §8.1, DD-10

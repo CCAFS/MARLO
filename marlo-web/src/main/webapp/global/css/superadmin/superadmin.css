@@ -439,6 +439,159 @@ width: 100% !important;
   outline-offset: 2px;
 }
 
+/* Filter bar (CHG-SPECSECT-001 T08, FN-011..FN-016): sticky, chips, switch. Scoped under .crpParameters like the rules above.
+   The sticky offset is --spec-filterbar-top, set by the script from the measured page header (T09); 0 until then. */
+.crpParameters .spec-filterbar {
+  position: sticky;
+  top: var(--spec-filterbar-top, 0);
+  z-index: 5;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 0 8px;
+  background: var(--marlo-surface);
+  border-bottom: 1px solid var(--marlo-border);
+}
+
+.crpParameters .spec-filterbar .spec-filter-bar {
+  flex: 0 0 auto;
+}
+
+.crpParameters .spec-filterbar [hidden],
+.crpParameters .spec-empty[hidden] {
+  display: none;
+}
+
+.crpParameters .spec-filterbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+
+.crpParameters .spec-filterbar .parameter-search-wrap {
+  margin: 0;
+}
+
+.crpParameters .spec-filterbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.crpParameters .spec-filter-action {
+  padding: 3px 10px;
+  border: 1px solid var(--marlo-border-strong);
+  border-radius: var(--marlo-radius-pill);
+  background: var(--marlo-surface);
+  color: var(--marlo-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.crpParameters .spec-filter-action:hover {
+  background: var(--marlo-brand-tint-hover);
+}
+
+/* Filter chips reuse the row chip look and become toggle buttons */
+.crpParameters .spec-chip.spec-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: var(--marlo-border-strong);
+  background: var(--marlo-surface);
+  color: var(--marlo-ink);
+  cursor: pointer;
+}
+
+.crpParameters .spec-chip.spec-filter-chip:hover {
+  background: var(--marlo-brand-tint-hover);
+}
+
+/* Pressed chips also change border weight and show the pressed fill, so state is not colour alone */
+.crpParameters .spec-chip.spec-filter-chip[aria-pressed="true"] {
+  border-color: var(--marlo-brand-dark);
+  background: var(--marlo-brand-dark);
+  color: var(--marlo-surface);
+}
+
+.crpParameters .spec-chip-count {
+  font-weight: 400;
+}
+
+.crpParameters .spec-chip.spec-filter-chip:focus-visible,
+.crpParameters .spec-filter-action:focus-visible,
+.crpParameters .spec-filter-bar .spec-switch:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.crpParameters .spec-filter-bar .spec-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+  border: 0;
+  background: transparent;
+  color: var(--marlo-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.crpParameters .spec-switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 18px;
+  border: 1px solid var(--marlo-text);
+  border-radius: var(--marlo-radius-pill);
+  background: var(--marlo-surface);
+}
+
+.crpParameters .spec-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--marlo-text);
+}
+
+.crpParameters .spec-switch[aria-checked="true"] .spec-switch-track {
+  border-color: var(--marlo-brand-dark);
+  background: var(--marlo-brand-dark);
+}
+
+.crpParameters .spec-switch[aria-checked="true"] .spec-switch-thumb {
+  left: 18px;
+  background: var(--marlo-surface);
+}
+
+.crpParameters .spec-filter-summary-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--marlo-text);
+  font-size: 13px;
+}
+
+.crpParameters .spec-empty {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--marlo-border-strong);
+  border-radius: var(--marlo-radius-md);
+  background: var(--marlo-surface-alt);
+  color: var(--marlo-text);
+  text-align: center;
+}
+
 /* Section select of a Specificities row (CHG-SPECSECT-001 FN-008): label and select on one wrapping line under the key */
 .crpParameters .spec-section-field {
   display: flex;

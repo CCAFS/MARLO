@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261215",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261215-1",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-3",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-4",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -97,19 +97,59 @@
                 [#list element.parameters as crpParameter]
                   [#local sectionByIndex = sectionByIndex + [action.getSectionCodeOf(crpParameter.parameter)]]
                 [/#list]
-                <div class="spec-filters">
-                  <div class="parameter-search-wrap">
-                    <input type="text" class="form-control parameter-search" placeholder="[@s.text name="marloParameters.filter.search" /]" aria-label="[@s.text name="marloParameters.filter.search" /]" data-target="type-${type_index}-${element.id}" />
-                    <div class="iconSearch parameter-search-icon">
-                      <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                [#--
+                  CHG-SPECSECT-001 T08: filter bar markup only. The chips and the switch are buttons that expose their state with
+                  aria-pressed / aria-checked; the section chips, the summary, "Clear all", the empty state and "Expand all" /
+                  "Collapse all" are wired by T09. The effect chips and the switch keep the classes the old checkboxes had
+                  (spec-filter-effect, spec-filter-only-enabled) because the page script reads them.
+                --]
+                [#local sectionTotals = []]
+                [#local paneTotal = 0]
+                [#list action.sectionGroups as countGroup]
+                  [#local countValue = 0]
+                  [#list element.parameters as countParameter]
+                    [#if type.id == countParameter.parameter.category && sectionByIndex[countParameter_index] == countGroup.code]
+                      [#local countValue = countValue + 1]
+                    [/#if]
+                  [/#list]
+                  [#local sectionTotals = sectionTotals + [countValue]]
+                  [#local paneTotal = paneTotal + countValue]
+                [/#list]
+                [#local barKey = "${type_index}-${element.id}"]
+                <div class="spec-filters spec-filterbar">
+                  <div class="spec-filterbar-row">
+                    <div class="parameter-search-wrap">
+                      <input type="text" class="form-control parameter-search" placeholder="[@s.text name="marloParameters.filter.search" /]" aria-label="[@s.text name="marloParameters.filter.search" /]" data-target="type-${type_index}-${element.id}" />
+                      <div class="iconSearch parameter-search-icon">
+                        <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                      </div>
+                    </div>
+                    <div class="spec-filterbar-actions">
+                      <button type="button" class="spec-filter-action spec-expand-all">[@s.text name="marloParameters.filter.expandAll" /]</button>
+                      <button type="button" class="spec-filter-action spec-collapse-all">[@s.text name="marloParameters.filter.collapseAll" /]</button>
                     </div>
                   </div>
-                  <div class="spec-filter-bar" role="group" aria-labelledby="spec-filter-label-${type_index}-${element.id}">
-                    <span class="spec-filter-label" id="spec-filter-label-${type_index}-${element.id}">[@s.text name="marloParameters.filter.label" /]</span>
-                    [#list action.specificityMetadata.effects as effectCode]
-                      <label class="spec-filter-toggle"><input type="checkbox" class="spec-filter-effect" data-effect="${effectCode}" /> [@s.text name="marloParameters.effect.${effectCode}" /]</label>
+                  <div class="spec-filter-bar spec-filter-sections" role="group" aria-labelledby="spec-section-label-${barKey}">
+                    <span class="spec-filter-label" id="spec-section-label-${barKey}">[@s.text name="marloParameters.filter.sections" /]</span>
+                    <button type="button" class="spec-chip spec-filter-chip spec-filter-all-sections" aria-pressed="true">[@s.text name="marloParameters.filter.allSections" /] <span class="spec-chip-count">${paneTotal?c}</span></button>
+                    [#list action.sectionGroups as sectionGroup]
+                      [#if sectionTotals[sectionGroup_index] > 0]
+                        <button type="button" class="spec-chip spec-filter-chip spec-filter-section" data-section="${sectionGroup.code}" aria-pressed="false">[#if sectionGroup.other][@s.text name="marloParameters.section.other" /][#else]${sectionGroup.name!""}[/#if] <span class="spec-chip-count">${sectionTotals[sectionGroup_index]?c}</span></button>
+                      [/#if]
                     [/#list]
-                    <label class="spec-filter-toggle"><input type="checkbox" class="spec-filter-only-enabled" /> [@s.text name="marloParameters.filter.onlyEnabled" /]</label>
+                  </div>
+                  <div class="spec-filter-bar spec-filter-effects" role="group" aria-labelledby="spec-filter-label-${barKey}">
+                    <span class="spec-filter-label" id="spec-filter-label-${barKey}">[@s.text name="marloParameters.filter.label" /]</span>
+                    [#list action.specificityMetadata.effects as effectCode]
+                      <button type="button" class="spec-chip spec-filter-chip spec-filter-effect" data-effect="${effectCode}" aria-pressed="false">[@s.text name="marloParameters.effect.${effectCode}" /]</button>
+                    [/#list]
+                    <button type="button" role="switch" class="spec-switch spec-filter-only-enabled" aria-checked="false"><span class="spec-switch-track" aria-hidden="true"><span class="spec-switch-thumb"></span></span><span class="spec-switch-label">[@s.text name="marloParameters.filter.onlyEnabled" /]</span></button>
+                  </div>
+                  <div class="spec-filter-summary" aria-live="polite" aria-atomic="true">
+                    <div class="spec-filter-summary-body" hidden>
+                      <span class="spec-filter-summary-text"></span>
+                      <button type="button" class="spec-filter-action spec-filter-clear">[@s.text name="marloParameters.filter.clearAll" /]</button>
+                    </div>
                   </div>
                 </div>
                 [#list action.sectionGroups as sectionGroup]
@@ -150,6 +190,7 @@
                     </section>
                   [/#if]
                 [/#list]
+                <div class="spec-empty" role="status" hidden>[@s.text name="marloParameters.filter.empty" /]</div>
               [#else]
               <div class="parameter-search-wrap">
                 <input type="text" class="form-control parameter-search" placeholder="Search parameter..." data-target="table-${type_index}-${element.id}" />

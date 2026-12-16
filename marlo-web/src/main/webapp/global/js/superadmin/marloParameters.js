@@ -26,7 +26,8 @@ function attachEvents() {
   $('.removeParameter').on('click', removeParameter);
   $('.parameter-search').on('input', filterParametersBySearch);
   // CHG-SPECPREV-001: Specificities tab controls. Delegated, so they cover every Global Unit block.
-  $('.crps-list').on('change', '.spec-filter-effect, .spec-filter-only-enabled', onSpecificityFilterChange);
+  // CHG-SPECSECT-001 T08: the effect chips (aria-pressed) and the switch (aria-checked) replaced the checkboxes.
+  $('.crps-list').on('click', '.spec-filter-effect, .spec-filter-only-enabled', onSpecificityFilterChange);
   // "Only enabled" is re-evaluated when a row's value changes (AC-003).
   $('.crps-list').on('change', 'tr.parameter input[type="radio"]', onSpecificityValueChange);
   $('.crps-list').on('click', '.spec-group-toggle', toggleSpecificityGroup);
@@ -89,10 +90,10 @@ function applyParameterFilters($scope, searchTerm) {
     searchTerm = ($scope.find('.parameter-search').first().val() || '').toLowerCase();
   }
 
-  var effects = $scope.find('.spec-filter-effect:checked').map(function() {
+  var effects = $scope.find('.spec-filter-effect[aria-pressed="true"]').map(function() {
     return $(this).attr('data-effect');
   }).get();
-  var onlyEnabled = $scope.find('.spec-filter-only-enabled').is(':checked');
+  var onlyEnabled = $scope.find('.spec-filter-only-enabled').attr('aria-checked') === 'true';
   var filterActive = searchTerm !== '' || effects.length > 0 || onlyEnabled;
 
   $scope.find('tbody tr.parameter').each(function() {
@@ -143,6 +144,10 @@ function applyParameterFilters($scope, searchTerm) {
 }
 
 function onSpecificityFilterChange() {
+  // Chips toggle aria-pressed, the switch toggles aria-checked. Native buttons give Space/Enter for free.
+  var $control = $(this);
+  var attribute = $control.is('[role="switch"]') ? 'aria-checked' : 'aria-pressed';
+  $control.attr(attribute, $control.attr(attribute) === 'true' ? 'false' : 'true');
   applyParameterFilters($(this).closest('.tab-pane'));
 }
 
