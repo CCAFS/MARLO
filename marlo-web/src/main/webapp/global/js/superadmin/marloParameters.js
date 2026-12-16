@@ -30,6 +30,8 @@ function attachEvents() {
   // "Only enabled" is re-evaluated when a row's value changes (AC-003).
   $('.crps-list').on('change', 'tr.parameter input[type="radio"]', onSpecificityValueChange);
   $('.crps-list').on('click', '.spec-group-toggle', toggleSpecificityGroup);
+  // CHG-SPECSECT-001: moving a specificity to another section (FN-008, FN-010).
+  $('.crps-list').on('change', '.spec-section-select', onSpecificitySectionChange);
   $('.crps-list').on('click', '.spec-preview-toggle', toggleSpecificityPreview);
   // The tables live inside collapsed blocks and hidden tabs, so each one is initialized the first time it
   // becomes visible instead of initializing every CRP table on page load.
@@ -150,6 +152,39 @@ function onSpecificityValueChange() {
   if($pane.find('.spec-filters').length) {
     applyParameterFilters($pane);
   }
+}
+
+/*
+ * CHG-SPECSECT-001 (FN-008, FN-010, DD-5): a specificity key is one row in every Global Unit block of its unit type,
+ * so the chosen section is mirrored to every select of the same stored key in the page, and written once as a hidden
+ * sectionAssignments['<key>'] input of the form. Only the keys changed here are posted. The row is NOT moved to
+ * another group: it changes group after the save and the reload. The selects have no name, so nothing else is
+ * submitted for them.
+ */
+function onSpecificitySectionChange() {
+  var key = $(this).attr('data-key');
+  var value = $(this).val();
+  var $form = $(this).closest('form');
+
+  if(!key || !$form.length) {
+    return;
+  }
+
+  $('.spec-section-select').filter(function() {
+    return $(this).attr('data-key') === key;
+  }).each(function() {
+    $(this).val(value);
+    $(this).closest('tr.parameter').addClass('spec-section-changed');
+  });
+
+  var inputName = "sectionAssignments['" + key + "']";
+  var $input = $form.find('input[type="hidden"].spec-section-assignment').filter(function() {
+    return $(this).attr('name') === inputName;
+  });
+  if(!$input.length) {
+    $input = $('<input type="hidden" class="spec-section-assignment" />').attr('name', inputName).appendTo($form);
+  }
+  $input.val(value);
 }
 
 function toggleSpecificityGroup() {

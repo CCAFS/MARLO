@@ -10,7 +10,7 @@
             <generator class="identity" />
         </id>
         <property name="key" type="string">
-            <column name="key" length="500" />
+            <column name="`key`" length="500" />
         </property>
         <property name="description" type="string">
             <column name="description" sql-type="TEXT" />

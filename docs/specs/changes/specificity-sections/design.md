@@ -373,6 +373,12 @@ Depth **Full** matches. Tally actuals per KZ-…password-login-switch-2.
 ≈ 4,000. Cause: after T05 the spec had used ≈ 2,365 lines with 8 tasks left; SQL (327 vs 200) and the data layer
 (813 vs 450) ran ≈ 75 % over their estimates. Tasks and review rounds are unchanged.
 
+**Budget amendment 2 — 2026-12-15 (owner-approved at the T07 gate, tripwire fired at ≈ 4,095):** the LOC tripwire
+is raised from ≈ 4,000 to ≈ 6,000, a **firm cap**: if it is crossed again, the run stops for a scope cut (first
+candidate: part of T08/T09), never another raise. Cause: T07 took three attempts — the POST-only `save()` guard
+and the reserved-word `key` column fix, both real defects, plus four new test classes. Remaining T03, T08–T12 are
+estimated at ≈ 1,500–2,000 lines. Tasks and review rounds are unchanged.
+
 ## 13. Pending Items For `staging`
 
 - TRD MO-1 (`trd.md:950`): a specificity's change sites gain "its migration assigns `section_id` by code".

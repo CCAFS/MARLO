@@ -22,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -32,6 +34,7 @@ import freemarker.template.Template;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -122,5 +125,73 @@ public class MarloParametersTemplateParseTest {
     }
     assertTrue("the Settings, Roles and Specificities rows are rendered through parameterMacro, found " + found,
       found >= 2);
+  }
+
+  // ---- CHG-SPECSECT-001-T07: groups come from the database, the row select, the escaping ---------------------------
+
+  /** The template without its comments, so the checks read what FreeMarker evaluates. */
+  private static String withoutComments() throws IOException {
+    return readTemplate().replaceAll("(?s)\\[#--.*?--\\]", "");
+  }
+
+  @Test
+  public void theGroupsComeFromTheSectionCatalogAndNoLongerFromTheMetadataArea() throws IOException {
+    String source = withoutComments();
+    assertTrue("the groups loop over action.sectionGroups",
+      source.contains("[#list action.sectionGroups as sectionGroup]"));
+    assertTrue("each group carries data-section", source.contains("data-section=\"${sectionCode}\""));
+    for (String retired : new String[] {"data-area", "areaOrder", "areaByIndex", "marloParameters.area."}) {
+      assertFalse("the template must not use " + retired + " any more (FN-002, DD-8)", source.contains(retired));
+    }
+  }
+
+  @Test
+  public void theRowSelectIsOnlyForSpecificitiesAndSubmitsNothingByItself() throws IOException {
+    String source = withoutComments();
+    Matcher select = Pattern.compile("<select class=\"spec-section-select\"[^>]*>").matcher(source);
+    assertTrue("a row select with the spec-section-select class must exist", select.find());
+    String guard = source.substring(source.lastIndexOf("[#if", select.start()), select.start());
+    assertTrue("the select sits directly under the isSpecificity guard: " + guard,
+      guard.startsWith("[#if isSpecificity]"));
+    assertTrue("the select carries the stored key", select.group().contains("data-key=\"${storedKey}\""));
+    assertFalse("the select has no name: only the script's hidden sectionAssignments input is posted (DD-5): "
+      + select.group(), Pattern.compile("\\sname=").matcher(select.group()).find());
+    assertFalse("only one select per row", select.find());
+    assertTrue("the inactive section is a disabled option", source.contains("disabled=\"disabled\""));
+    assertTrue("the select has a label[for]",
+      source.contains("<label class=\"spec-section-label\" for=\"spec-section-"));
+  }
+
+  @Test
+  public void everySectionNameInterpolationKeepsTheAutoEscaping() throws IOException {
+    String source = withoutComments();
+    List<String> names = new ArrayList<String>();
+    Matcher interpolation = Pattern.compile("\\$\\{[^}]*\\}").matcher(source);
+    while (interpolation.find()) {
+      String expression = interpolation.group();
+      if (expression.contains("sectionGroup.name") || expression.contains("optionGroup.name")
+        || expression.contains("inactiveSection.name")) {
+        names.add(expression);
+      }
+    }
+    assertEquals("the section name is interpolated in the group heading, the select option and the inactive option: "
+      + names, 3, names.size());
+    for (String forbidden : new String[] {"?html", "?no_esc", "?noEsc", "noautoesc", "output_format"}) {
+      assertFalse("the template must not use " + forbidden + ": it opts out of, or breaks, the auto-escaping (SEC-002)",
+        source.contains(forbidden));
+    }
+  }
+
+  @Test
+  public void theSectionKeysThatTheTemplateReadsExistInTheMessages() throws IOException {
+    String properties = new String(Files.readAllBytes(Paths.get("src/main/resources/global.properties")),
+      StandardCharsets.UTF_8);
+    Matcher keys = Pattern.compile("marloParameters\\.section\\.[A-Za-z.]+").matcher(withoutComments());
+    int found = 0;
+    while (keys.find()) {
+      found++;
+      assertTrue("missing message " + keys.group(), properties.contains("\n" + keys.group() + "="));
+    }
+    assertTrue("the template reads the section messages", found >= 4);
   }
 }

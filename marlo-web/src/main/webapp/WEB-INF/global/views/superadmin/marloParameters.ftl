@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261214",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261215",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-2",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-3",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -85,16 +85,17 @@
             <div role="tabpanel" class="tab-pane ${type?is_first?string('active','')}" id="type-${type_index}-${element.id}">
               [#if type.id == 2]
                 [#--
-                  CHG-SPECPREV-001: the Specificities tab shows one sortable table per area group instead of one flat table.
-                  Presentation only. Every row still goes through parameterMacro with index=crpParameter_index, the row's
+                  CHG-SPECPREV-001 / CHG-SPECSECT-001: the Specificities tab shows one sortable table per section group instead of one
+                  flat table. The groups come from the database through the action (sectionGroups, one catalog query), never from the
+                  JSON. Presentation only. Every row still goes through parameterMacro with index=crpParameter_index, the row's
                   position in the Global Unit's FULL parameter list, so each row keeps submitting the same
                   crps[i].parameters[j] names as the flat table did. Never replace that index with a per-group counter.
                   Groups are found by the STORED key (element.parameter.key), never by the displayed system_ label.
+                  Section names are interpolated with the auto-escaping on: no ?no_esc, no noautoesc, no output-format change.
                 --]
-                [#local areaByIndex = []]
+                [#local sectionByIndex = []]
                 [#list element.parameters as crpParameter]
-                  [#local rowMeta = action.specificityMetadata.find((crpParameter.parameter.key)!"")]
-                  [#local areaByIndex = areaByIndex + [rowMeta.isPresent()?then(rowMeta.get().area, "other")]]
+                  [#local sectionByIndex = sectionByIndex + [action.getSectionCodeOf(crpParameter.parameter)]]
                 [/#list]
                 <div class="spec-filters">
                   <div class="parameter-search-wrap">
@@ -111,34 +112,35 @@
                     <label class="spec-filter-toggle"><input type="checkbox" class="spec-filter-only-enabled" /> [@s.text name="marloParameters.filter.onlyEnabled" /]</label>
                   </div>
                 </div>
-                [#list action.specificityMetadata.areaOrder as areaCode]
+                [#list action.sectionGroups as sectionGroup]
+                  [#local sectionCode = sectionGroup.code]
                   [#local groupTotal = 0]
                   [#list element.parameters as crpParameter]
-                    [#if type.id == crpParameter.parameter.category && areaByIndex[crpParameter_index] == areaCode]
+                    [#if type.id == crpParameter.parameter.category && sectionByIndex[crpParameter_index] == sectionCode]
                       [#local groupTotal = groupTotal + 1]
                     [/#if]
                   [/#list]
                   [#if groupTotal > 0]
-                    [#local groupKey = "${type_index}-${element.id}-${areaCode}"]
-                    <section class="spec-group" data-area="${areaCode}" data-total="${groupTotal?c}" aria-labelledby="spec-group-title-${groupKey}">
+                    [#local groupKey = "${type_index}-${element.id}-${sectionCode}"]
+                    <section class="spec-group" data-section="${sectionCode}" data-total="${groupTotal?c}" aria-labelledby="spec-group-title-${groupKey}">
                       <h5 class="spec-group-title" id="spec-group-title-${groupKey}">
                         <button type="button" class="spec-group-toggle" aria-expanded="true" aria-controls="spec-group-body-${groupKey}">
                           <span class="glyphicon glyphicon-chevron-down spec-group-icon" aria-hidden="true"></span>
-                          <span class="spec-group-name">[@s.text name="marloParameters.area.${areaCode}" /]</span>
+                          <span class="spec-group-name">[#if sectionGroup.other][@s.text name="marloParameters.section.other" /][#else]${sectionGroup.name!""}[/#if]</span>
                           <span class="spec-group-count" data-total="${groupTotal?c}" data-pattern="[@s.text name="marloParameters.group.count"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]">[@s.text name="marloParameters.group.count"][@s.param]${groupTotal?c}[/@s.param][@s.param]${groupTotal?c}[/@s.param][/@s.text]</span>
                         </button>
                       </h5>
                       <div class="spec-group-body" id="spec-group-body-${groupKey}">
-                        <table class="table table-striped table-hover parametersTable" id="table-${type_index}-${element.id}-${areaCode}" width="100%">
+                        <table class="table table-striped table-hover parametersTable" id="table-${type_index}-${element.id}-${sectionCode}" width="100%">
                           <thead>
                             <tr>
-                              <th id="parameterNames-${type_index}-${element.id}-${areaCode}">[@s.text name="marloParameters.table.parameter" /]</th>
-                              <th id="parameterValues-${type_index}-${element.id}-${areaCode}" class="col-md-3 text-center">[@s.text name="marloParameters.table.value" /]</th>
+                              <th id="parameterNames-${type_index}-${element.id}-${sectionCode}">[@s.text name="marloParameters.table.parameter" /]</th>
+                              <th id="parameterValues-${type_index}-${element.id}-${sectionCode}" class="col-md-3 text-center">[@s.text name="marloParameters.table.value" /]</th>
                             </tr>
                           </thead>
                           <tbody>
                           [#list element.parameters as crpParameter]
-                            [#if type.id == crpParameter.parameter.category && areaByIndex[crpParameter_index] == areaCode]
+                            [#if type.id == crpParameter.parameter.category && sectionByIndex[crpParameter_index] == sectionCode]
                               [@parameterMacro element=crpParameter name="${customName}.parameters" index=crpParameter_index crpIndex=index/]
                             [/#if]
                           [/#list]
@@ -226,6 +228,29 @@
         [#local displayKey = (element.parameter.key?replace(r'^crp_', 'system_', 'r'))!'' ]
         [#local displayDescription = (element.parameter.description?replace('\n', '<br>')?replace(r'\bCRPs\b', 'Systems', 'ri')?replace(r'\bCRP\b', 'System', 'ri'))!'' ]
         <strong>${displayKey} </strong>[#if hasPreview] <button type="button" class="spec-preview-toggle" aria-expanded="false" aria-controls="spec-preview-${crpIndex?c}-${index?c}">[@s.text name="marloParameters.preview" /]</button>[/#if] <br /> <small><i>(${displayDescription})</i></small>
+        [#if isSpecificity]
+          [#--
+            Section select (FN-008). No name attribute: it is never submitted by itself. The script mirrors a change to every
+            select of the same stored key and writes one hidden sectionAssignments['<key>'] input (DD-5). It shows no server
+            field error, so it is a plain control with a label[for] (design 8.4), not a customForm field.
+          --]
+          [#local ownSectionId = action.getSectionIdOf(element.parameter)!(-1)]
+          [#local inactiveSection = action.getInactiveSectionOf(element.parameter)!]
+          <div class="spec-section-field">
+            <label class="spec-section-label" for="spec-section-${crpIndex?c}-${index?c}">[@s.text name="marloParameters.section.select.label" /]</label>
+            <select class="spec-section-select" id="spec-section-${crpIndex?c}-${index?c}" data-key="${storedKey}">
+              <option value="">[@s.text name="marloParameters.section.none" /]</option>
+              [#list action.sectionGroups as optionGroup]
+                [#if !optionGroup.other]
+                  <option value="${optionGroup.id?c}"[#if optionGroup.id == ownSectionId] selected="selected"[/#if]>${optionGroup.name!""}</option>
+                [/#if]
+              [/#list]
+              [#if inactiveSection?has_content]
+                <option value="${inactiveSection.id?c}" selected="selected" disabled="disabled">${inactiveSection.name!""} [@s.text name="marloParameters.section.inactive" /]</option>
+              [/#if]
+            </select>
+          </div>
+        [/#if]
         [#if effectList?has_content]
           <div class="spec-chips">
             [#list effectList as effectCode]

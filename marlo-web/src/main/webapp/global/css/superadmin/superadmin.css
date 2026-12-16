@@ -439,7 +439,40 @@ width: 100% !important;
   outline-offset: 2px;
 }
 
-/* Area group: heading button plus the table body */
+/* Section select of a Specificities row (CHG-SPECSECT-001 FN-008): label and select on one wrapping line under the key */
+.crpParameters .spec-section-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 6px 0 2px;
+}
+
+.crpParameters .spec-section-label {
+  margin: 0;
+  font-weight: 600;
+  color: var(--marlo-ink);
+}
+
+.crpParameters .spec-section-select {
+  max-width: 100%;
+  padding: 2px 6px;
+  color: var(--marlo-text);
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-xs);
+  background-color: var(--marlo-surface);
+}
+
+.crpParameters .spec-section-select:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.crpParameters tr.spec-section-changed .spec-section-select {
+  border-color: var(--marlo-brand-dark);
+}
+
+/* Section group: heading button plus the table body */
 .crpParameters .spec-group {
   margin-bottom: 14px;
   border: 1px solid var(--marlo-border);

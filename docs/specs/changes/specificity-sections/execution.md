@@ -306,3 +306,109 @@
   fail; implementer#2 17 calls, 116,905 tokens, ended complete; reviewer#2 10 calls, 72,292 tokens, ended complete.
 - **Running budget (code lines added since `b950127a5c`):** tasks 5/12; LOC ≈ 2,950 of ≈ 4,000 (amended); review
   rounds 12 of 18–24. Remaining: T07, T03, T08–T12.
+
+### CHG-SPECSECT-001-T07 — attempt 1 record (in progress)
+
+- **Implementer (attempt 1, complete):** P-23 settled at unit level — `SectionAssignmentsBindingTest` through the real
+  `params` interceptor and the real `struts.xml`: `P-23 bound map: {crp_has_contact_point=, crp_lp6_active=3}`;
+  negative controls `[crp lp6]`, `['a.b']` rejected; Struts 6.8.0 `DefaultAcceptedPatternsChecker` allows
+  `\['(\w-?…)+']`, `requireAnnotations` default false and not set. Red: inactive id accepted →
+  `anInactiveOrUnknownSectionIdIsSkippedWithNoManagerCall … expected:<0> but was:<1>`. The brief's `data-area`
+  pointers into `marloParameters.js` were stale (no `data-area` in the JS; `.spec-group*` hooks unchanged).
+- **Evidence re-run (Leader): VERIFIED** — wiped classes, `mvn -o -pl marlo-data,marlo-web -am test` exit 0,
+  compiled 2442 / 1081 / 182; 1,825 run, 0 failures, 6 skipped; binding 3/3, template parse 8/8.
+- **Reviewer lens 1 (conformance + reliability/resilience): PASS.** ADVISORY: `!-1` default in
+  `marloParameters.ftl` could read as "missing minus 1" — check rows without a section live, or write `!(-1)`;
+  a select set back to its original value still posts (harmless, §7.2 no-op); `specificityKeys()` adds one
+  `parameterManager.findAll()` per save carrying reassignments; a section deactivated between `prepare()` and the
+  write is still applied.
+- **Reviewer lens 2 (conformance + security/risk): FAIL** — a GET with
+  `save=true&sectionAssignments['crp_lp6_active']=` reassigns (BaseAction.execute :2016-2019 calls `save()` for any
+  method; no POST check) — CSRF-able; violates SEC-001 "whatever the request" (same class as the T05 FAIL).
+  Remediation: reassignment POST-only, unit test + falsifier, T12 probe. ADVISORY (pre-existing, widened by this
+  spec's `Parameter.section` association): on GET, `crps[i].parameters` holds managed entities, so
+  `GET ?save=true&crps[0].parameters[0].parameter.section.name=x` can reach a managed `ParameterSection` and be
+  flushed by the `@Transactional` save commit — bypassing FN-005 and the history; a GET with `save=true` already
+  inserts default `custom_parameters` rows. Recommended: make the whole `save()` POST-only (follow-up or owner
+  decision); T12 probe.
+- **Leader adjudication:** lens-2 FAIL in scope (a new write this diff adds) → attempt 2. The whole-`save()` POST
+  guard touches the pre-existing values path → owner decision requested before attempt 2.
+- **Owner decision (2026-12-15):** "sí, la 1, sigue con el segundo intento" — the whole `CrpParametersAction.save()`
+  becomes POST-only. Execute-time spec edit: `tasks.md` T07 scope (+POST-only save bullet) and T12 scope (+GET-with-save
+  probes), recorded here at the moment of the edit.
+- **Attempt 2:** `save()` refuses non-POST before any write (`SpecificitySectionsAction.isWriteAllowed`), new
+  `CrpParametersActionPostOnlyTest` (4); red with the guard removed:
+  `org.junit.ComparisonFailure: method GET expected:<[403]> but was:<[success]>`; FTL `!(-1)`; DD-5/P-6 comment.
+  **Evidence re-run (Leader): VERIFIED** — compiled 2442 / 1081 / 183; 1,829 run, 0 failures, 6 skipped.
+  **Security reviewer (attempt 2): PASS** (403 mapped via `marlo-default` struts.xml:602-604; no non-POST write
+  path in this diff; POST parity unchanged). ADVISORY: pre-existing app-wide OSIV binding on GET — T12 should also
+  probe a GET *without* `save` carrying `crps[0].parameters[0].parameter.section.name=x`; the refusal WARN could name
+  the HTTP method.
+- **Live checks (Leader, cargo from this worktree on `zz_specprev`, Flyway applied 1502 + 1512 at start:
+  266 category-2 rows, 0 NULL `section_id`, 12 sections):**
+  - **P-16 settled:** first load of `marloParameters.do` after a restart (cold cache): 136 Hibernate selects, exactly
+    **1** `from parameter_sections` (`… order by parameters0_.sort_order, parameters0_.id`), no per-row section select.
+  - **Screen:** 24 groups (2 blocks × 12, JSON order), 174 row selects, none with a `name`; options "None (Other)" +
+    12 sections; an effect filter changed a group count (`13 of 13` → `12 of 13`); selecting *System* for
+    `crp_lp6_active` mirrored to both blocks and wrote one hidden `sectionAssignments['crp_lp6_active']=12`.
+  - **Save (POST) → HTTP 500, defect found:** `applySectionAssignments` (:438) → `reassignSection` →
+    `update parameters set key=?, … section_id=? where id=?` → `SQLSyntaxErrorException … near
+    'key='crp_lp6_active', …'`. `key` is a MySQL reserved word and `Parameters.hbm.xml:13` maps
+    `<column name="key">` unquoted; selects work only because they are alias-qualified. Nothing persisted (the
+    transaction rolled back: `section_id` unchanged, 0 history rows, `custom_parameters` diff 0). T04's
+    `reassignSection` had only fake-DAO tests, so this real UPDATE never ran before. The 500 queued the standard
+    "(TESTING ENVIRONMENT) Exception occurred" mail to the local notification mailbox (attempt 1 failed to send).
+  - **Status:** T07 `[~]` pending the owner's decision on the fix.
+- **Owner decision (2026-12-15):** "sí, sigue con el tercer intento" — attempt 3 quotes the `key` column in
+  `Parameters.hbm.xml` (file outside T07's list, approved), adds a test pinning it, then the Leader repeats the live
+  POST reassignment check. Local cargo stopped for the build.
+- **Attempt 3:** `Parameters.hbm.xml:13` → ``<column name="`key`" length="500" />`` (CRLF kept; same pattern as
+  `CrpParameters.hbm.xml:32`, `Roles.hbm.xml:24`); new `ParametersMappingQuotingTest` (3) builds the real
+  `hibernate.cfg.xml` mappings with `MySQLDialect` and asserts the generated INSERT/UPDATE quote `key` for
+  `Parameter`, `ParameterSection`, `ParameterSectionHistory`. Red with the backticks removed: `Failures: 3`, message
+  carrying `update parameters set key=?`.
+  **Evidence re-run (Leader): VERIFIED** — `mvn -o -pl marlo-data,marlo-web -am install` exit 0, compiled
+  2442 / 1081 / 184; 1,832 run, 0 failures, 6 skipped; hbm diff exactly the one column line.
+  **Reviewer (attempt 3, conformance + reliability/risk): PASS** — one-line fix following the codebase pattern;
+  raw-SQL users of `parameters` (`OtpChallengeMySQLDAO.java:81`, `RoleMySQLDAO.java:53`) already backtick `key`;
+  HQL uses the property, not the column. ADVISORY: the general reserved-word list in the test is a 21-word subset —
+  a full-entity sweep would be a separate change; record the live POST proof here.
+- **Live re-check (Leader, cargo rebuilt from this worktree on `zz_specprev`, 2026-12-15):**
+  - POST Save with `crp_lp6_active` → *System* (12): no error in the cargo log; SQL
+    ``update parameters set `key`=?, … section_id=? where id=?`` ×3 and one
+    `insert into parameter_section_history`; `section_id` = 12 for global unit types 1, 3, 4; history row
+    `KEY_REASSIGNED crp_lp6_active projects → system` with a user id. After the reload the select reads 12 and sits in
+    the `system` group (174 selects).
+  - Reassigned back to *Projects* (1): `section_id` = 1 on all three rows; second history row
+    `KEY_REASSIGNED crp_lp6_active system → projects`; 0 category-2 rows with NULL `section_id`.
+  - `custom_parameters` (`id, value, is_active`, 1,738 rows) diffed against the pre-save snapshot: **0 changed
+    lines**. Cargo log since the mark: 0 `ERROR` / `Exception` lines. (History ids start at 2 — id 1 was taken by the
+    attempt-2 insert that rolled back.)
+
+### CHG-SPECSECT-001-T07 — Parameters screen: DB grouping and per-key reassignment — PASS (2026-12-15, attempt 3)
+
+- **Attempts:** 3 (attempt 1 security-lens FAIL; attempt 2 PASS on review, live Save 500 on the reserved-word
+  `key` column; attempt 3 PASS on review and live). Effort medium → high → xhigh.
+- **Files changed:** `CrpParametersAction.java`, `marloParameters.ftl`, `marloParameters.js`, `superadmin.css`,
+  `global.properties`, `Parameters.hbm.xml` (owner-approved, outside the original list), tests
+  `CrpParametersActionSectionTest` (12), `SectionAssignmentsBindingTest` (3), `CrpParametersActionPostOnlyTest` (4),
+  `ParametersMappingQuotingTest` (3), `MarloParametersTemplateParseTest` (+4).
+- **Decisions made:** whole `save()` POST-only (owner, option 1); `key` column quoted in the mapping (owner,
+  attempt 3); execute-time spec edits to `tasks.md` T07 scope (POST-only bullet) and T12 scope (GET-with-save
+  probes).
+- **Settled premises:** P-23 (unit, real params interceptor); P-16 (live, one sections select on a cold load).
+- **ADVISORY carried:** T07 lens-1 items above; full reserved-word sweep over all entities is out of scope (no new
+  task — record only); refusal WARN could name the HTTP method.
+- **Forward pointers to T12:** GET-with-save probes on both screens; GET without `save` carrying
+  `crps[0].parameters[0].parameter.section.name=x`; reassignment live walkthrough as above.
+- **Requirements covered:** FN-007, FN-008, FN-009, FN-010, SEC-001 (POST-only), AC-004 (live), AC-005 parity
+  (custom_parameters diff 0), AC-010 (escape test).
+- **spawns:** per-spawn call/token figures for attempts 1–2 were not captured before a context compaction —
+  not recorded; reviewer#attempt-3 8 calls, 55,435 tokens, ended complete.
+- **Kaizen candidate:** fake-DAO tests hid a reserved-word UPDATE; tasks that write through a mapping need a
+  mapping-level or live write check.
+- **Running budget (code lines added since `b950127a5c`, `git diff --numstat` excluding docs):** tasks 6/12;
+  **LOC ≈ 4,095 of ≈ 4,000 (amended) — TRIPWIRE EXCEEDED**; review rounds 16 of 18–24. Remaining: T03, T08–T12.
+  Run stopped at this gate for the owner (Budget Tripwire).
+- **Owner decision (2026-12-15, Budget Tripwire):** "si" to the Leader's recommendation — commit T07 (no push),
+  raise the LOC tripwire to ≈ 6,000 as a firm cap (`design.md` §12, amendment 2), continue with T03.

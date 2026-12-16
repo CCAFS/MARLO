@@ -266,7 +266,7 @@
 
 ### CHG-SPECSECT-001-T07 — Parameters screen: DB grouping and reassignment
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T02, T04, T06, Pre-flight save-parity baseline (T03 follows T07, W-4)
+- **Status:** [x] · **Size:** M · **Depends on:** T02, T04, T06, Pre-flight save-parity baseline (T03 follows T07, W-4)
 - **Requirements:** FN-002, FN-003, FN-007, FN-008, FN-009, FN-010 (AND: reassignment alone + with a value change),
   DA-005 (BUT: no soft-delete of hidden rows), NF-001, NF-002, SEC-001 (reassignment server-side)
 - **Design:** §7.1, §8.1 (groups, row select), DD-5, DD-7; P-6, P-7, P-8, P-16
@@ -293,6 +293,9 @@
   - Add `marloParameters.section.*`. Update the parse test. The `marloParameters.area.*` keys **stay** in this
     commit: `SpecificityMetadataTest` (`:94-95`, run on the real files at `:150`) still asserts them until T03
     (R-1).
+  - **POST-only save (owner decision 2026-12-15, T07 attempt 1 security FAIL):** `save()` as a whole refuses any
+    non-POST request before any write (values loop and reassignment alike), as T05 does; a unit test shows a
+    non-POST call hands nothing to any manager. POST behaviour is unchanged, so DA-005 save parity holds.
   - **Settle P-16:** with the Hibernate SQL log on, one screen load issues exactly one `parameter_sections`
     select and no per-row section select. Quote the counts.
   - Backend route: `stack other; implement lead existing design support error-handling-patterns; test-suite lead the spec's scenarios support none — project conventions`
@@ -461,6 +464,10 @@
   - **AC-006 / AC-007** walkthroughs;
   - **AC-009** a `parameter_section_history` query;
   - **AC-010** non-admin HTTP requests plus the XSS name;
+  - **GET-with-save probes (T05, T07):** `GET specificitySections.do?save=true&sections[0].code=x`,
+    `GET marloParameters.do?save=true&sectionAssignments['<key>']=` and
+    `GET marloParameters.do?save=true&crps[0].parameters[0].parameter.section.name=x` change no stored row
+    (`parameter_sections`, `parameters.section_id`, `custom_parameters`) and write no history row;
   - **AC-011** keyboard and the 1366 / 1024 geometry read;
   - **AC-012** Settings/Roles unchanged, the query count, and `hasSpecificities` untouched (login works,
     flag-gated screens render as before);
