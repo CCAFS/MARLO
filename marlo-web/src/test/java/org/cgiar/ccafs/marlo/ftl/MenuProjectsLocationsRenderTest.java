@@ -147,6 +147,27 @@ public class MenuProjectsLocationsRenderTest {
     }
   }
 
+  /**
+   * A non-superadmin with the submit permission on a cluster whose every section is complete except Locations,
+   * which was never filled in.
+   */
+  public static class CompleteExceptLocationsAction extends FakeAction {
+
+    public CompleteExceptLocationsAction(boolean locationsHidden) {
+      super(locationsHidden);
+    }
+
+    @Override
+    public boolean getProjectSectionStatus(String section, Object projectId) {
+      return !"locations".equals(section);
+    }
+
+    @Override
+    public boolean hasPersmissionSubmit(Object projectId) {
+      return true;
+    }
+  }
+
   /** A {@code [@s.xxx]} tag: {@code text} writes its key, {@code url} a fixed path, {@code param} nothing. */
   private static TemplateDirectiveModel tag(final String kind) {
     return new TemplateDirectiveModel() {
@@ -168,6 +189,11 @@ public class MenuProjectsLocationsRenderTest {
 
   /** Renders the menu with the flag as given and returns the output; template errors go to {@code errors}. */
   private static String render(boolean locationsHidden, final List<TemplateException> errors) throws Exception {
+    return render(new FakeAction(locationsHidden), errors);
+  }
+
+  /** Renders the menu against the given {@code action} and returns the output. */
+  private static String render(FakeAction action, final List<TemplateException> errors) throws Exception {
     Configuration configuration = new Configuration(Configuration.VERSION_2_3_28);
     configuration.setDefaultEncoding(StandardCharsets.UTF_8.name());
     configuration.setLocalizedLookup(false);
@@ -175,6 +201,8 @@ public class MenuProjectsLocationsRenderTest {
     configuration.setAutoEscapingPolicy(Configuration.ENABLE_IF_DEFAULT_AUTO_ESCAPING_POLICY);
     configuration.setOutputFormat(HTMLOutputFormat.INSTANCE);
     configuration.setTagSyntax(Configuration.SQUARE_BRACKET_TAG_SYNTAX);
+    // As in src/main/resources/freemarker.properties, so ids render without grouping separators.
+    configuration.setNumberFormat("0.####");
     configuration.setTemplateExceptionHandler((exception, env, out) -> errors.add(exception));
     File webapp = new File("src/main/webapp");
     assertTrue("the webapp folder must exist: " + webapp.getAbsolutePath(), webapp.isDirectory());
@@ -186,7 +214,7 @@ public class MenuProjectsLocationsRenderTest {
     configuration.addAutoImport("customForm", "/WEB-INF/global/macros/forms.ftl");
 
     Map<String, Object> model = new HashMap<>();
-    model.put("action", new FakeAction(locationsHidden));
+    model.put("action", action);
     model.put("crpSession", "AICCRA");
     model.put("baseUrl", "");
     model.put("baseUrlMedia", "");
@@ -256,5 +284,34 @@ public class MenuProjectsLocationsRenderTest {
     String sections = sectionsForChecking(html);
     assertTrue("locations stays in #sectionsForChecking: " + sections, sections.contains("locations"));
     assertTrue("partners stays in #sectionsForChecking: " + sections, sections.contains("partners"));
+  }
+
+  /** The opening tag of the non-superadmin submit link. */
+  private static String submitLink(String html) {
+    int start = html.indexOf("<a id=\"submitProject-" + PROJECT_ID + "\" class=\"projectSubmitButton");
+    assertTrue("the menu must render the submit link", start >= 0);
+    return html.substring(start, html.indexOf(">", start));
+  }
+
+  @Test
+  public void flagOnLetsACompleteClusterBeSubmittedWithoutLocations() throws Exception {
+    List<TemplateException> errors = new ArrayList<>();
+    String html = render(new CompleteExceptLocationsAction(true), errors);
+
+    assertEquals("the menu must render without template errors", Collections.emptyList(), errors);
+    assertTrue("the submit link must be shown: " + submitLink(html), submitLink(html).contains("display:flex"));
+    assertFalse("the check button is not offered on a complete cluster",
+      html.contains("id=\"validateProject-" + PROJECT_ID + "\""));
+  }
+
+  @Test
+  public void flagOffKeepsTheSubmitLinkHiddenWhileLocationsIsIncomplete() throws Exception {
+    List<TemplateException> errors = new ArrayList<>();
+    String html = render(new CompleteExceptLocationsAction(false), errors);
+
+    assertEquals("the menu must render without template errors", Collections.emptyList(), errors);
+    assertTrue("the submit link must stay hidden: " + submitLink(html), submitLink(html).contains("display:none"));
+    assertTrue("the check button is offered while Locations is incomplete",
+      html.contains("id=\"validateProject-" + PROJECT_ID + "\""));
   }
 }
