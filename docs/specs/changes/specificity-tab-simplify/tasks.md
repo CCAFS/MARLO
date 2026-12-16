@@ -37,15 +37,15 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ## 2. Pre-flight Checklist (Leader, before T01, at `4bcdab7535`)
 
-- [ ] **P-14.** Fresh load of `marloParameters.do` on `zz_specprev` (cargo at HEAD). Serialize the posted field set
+- [x] **P-14.** Fresh load of `marloParameters.do` on `zz_specprev` (cargo at HEAD). Serialize the posted field set
       the CHG-SUPREDES-001 way (ordered `name`, type, value or checked state of every named, enabled control) and
       hash it. Equal to `12e6e2b231d0d6e1` with 1,707 controls: record it. Different: record the new hash and count
       as the FN-008 baseline in `execution.md` and in the T06 probe, and say why.
-- [ ] **DB baseline.** Record the `zz_specprev` hashes of `parameters` (key, section), `custom_parameters` and
+- [x] **DB baseline.** Record the `zz_specprev` hashes of `parameters` (key, section), `custom_parameters` and
       `parameter_section_history` with `/tmp/supredes/hash.sh`. T06 compares the after-save state against them.
-- [ ] **Walkthrough baseline.** Run `probes/t09-filter-walkthrough.js` from `changes/specificity-sections` (served
+- [x] **Walkthrough baseline.** Run `probes/t09-filter-walkthrough.js` from `changes/specificity-sections` (served
       on 8766) at HEAD and record the pass count. It still has its effect steps; T06 writes the new one.
-- [ ] **Grep baselines** (run at specify, re-run here):
+- [x] **Grep baselines** (run at specify, re-run here):
       - AC-003 pattern with `--exclude-dir=migrations` → 71;
       - `grep -c "spec-filter-effect\|data-effect"` → `marloParameters.ftl` 3, `marloParameters.js` 10.
 
@@ -53,7 +53,7 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ### CHG-SPECSIMP-001-T01 — Previews by file name
 
-- **Status:** [ ] · **Size:** M · **Depends on:** Pre-flight
+- **Status:** [x] · **Size:** M · **Depends on:** Pre-flight
 - **Requirements:**
   - FN-004: preview when both images exist, png / jpg / webp, mixed allowed, "Appears in" optional; BUT a single
     image gives no preview.

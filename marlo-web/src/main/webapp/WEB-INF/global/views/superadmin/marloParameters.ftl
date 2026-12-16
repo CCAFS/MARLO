@@ -245,7 +245,8 @@
     [#if rowMeta.isPresent()]
       [#local effectList = rowMeta.get().effects]
     [/#if]
-    [#local hasPreview = action.specificityPreviewKeys.contains(storedKey)]
+    [#local previewPair = action.getSpecificityPreview(storedKey)]
+    [#local hasPreview = previewPair.isPresent()]
   [/#if]
   <tr id="parameter-${isTemplate?string('template',index)}" class="parameter" style="display:${isTemplate?string('none','table-row')}">
     <td>
@@ -319,11 +320,11 @@
             <div class="spec-preview-pair">
               <figure class="spec-preview-figure spec-preview-off">
                 <figcaption class="spec-preview-caption">[@s.text name="marloParameters.preview.off" /]</figcaption>
-                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${storedKey}-off.png" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.off" /][/@s.param][/@s.text]" loading="lazy" />
+                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${previewPair.get().off}" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.off" /][/@s.param][/@s.text]" loading="lazy" />
               </figure>
               <figure class="spec-preview-figure spec-preview-on">
                 <figcaption class="spec-preview-caption">[@s.text name="marloParameters.preview.on" /]</figcaption>
-                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${storedKey}-on.png" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.on" /][/@s.param][/@s.text]" loading="lazy" />
+                <img class="spec-preview-img" src="${baseUrlCdn}/global/images/specificities/${previewPair.get().on}" alt="[@s.text name="marloParameters.preview.alt"][@s.param]${displayKey}[/@s.param][@s.param][@s.text name="marloParameters.preview.on" /][/@s.param][/@s.text]" loading="lazy" />
               </figure>
             </div>
             [#if appearsIn?has_content]
