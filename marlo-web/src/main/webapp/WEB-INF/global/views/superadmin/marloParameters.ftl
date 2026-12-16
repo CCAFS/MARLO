@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-3",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-4",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-5",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-6",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -273,25 +273,47 @@
         <strong>${displayKey} </strong>[#if hasPreview] <button type="button" class="spec-preview-toggle" aria-expanded="false" aria-controls="spec-preview-${crpIndex?c}-${index?c}">[@s.text name="marloParameters.preview" /]</button>[/#if] <br /> <small><i>(${displayDescription})</i></small>
         [#if isSpecificity]
           [#--
-            Section select (FN-008). No name attribute: it is never submitted by itself. The script mirrors a change to every
-            select of the same stored key and writes one hidden sectionAssignments['<key>'] input (DD-5). It shows no server
-            field error, so it is a plain control with a label[for] (design 8.4), not a customForm field.
+            Section cell (CHG-SPECSIMP-001 FN-007). The view shows the section name and a pencil; the editor holds the
+            select, which has no name attribute: it is never submitted by itself. On Confirm the script mirrors the
+            value to every select of the same stored key and writes one hidden sectionAssignments['<key>'] input
+            (CHG-SPECSECT-001 DD-5). data-saved is the value rendered here. The text is a plain span, outside strong and
+            small i, so the row search does not read it. No control here has a name. It shows no server field error, so
+            the select is a plain control with a label[for] (design 8.4), not a customForm field.
           --]
           [#local ownSectionId = action.getSectionIdOf(element.parameter)!(-1)]
           [#local inactiveSection = action.getInactiveSectionOf(element.parameter)!]
+          [#local savedValue = ""]
+          [#local savedName = ""]
+          [#list action.sectionGroups as optionGroup]
+            [#if !optionGroup.other && optionGroup.id == ownSectionId]
+              [#local savedValue = optionGroup.id?c]
+              [#local savedName = optionGroup.name!""]
+            [/#if]
+          [/#list]
+          [#if inactiveSection?has_content]
+            [#local savedValue = inactiveSection.id?c]
+            [#local savedName = inactiveSection.name!""]
+          [/#if]
           <div class="spec-section-field">
-            <label class="spec-section-label" for="spec-section-${crpIndex?c}-${index?c}">[@s.text name="marloParameters.section.select.label" /]</label>
-            <select class="spec-section-select" id="spec-section-${crpIndex?c}-${index?c}" data-key="${storedKey}">
-              <option value="">[@s.text name="marloParameters.section.none" /]</option>
-              [#list action.sectionGroups as optionGroup]
-                [#if !optionGroup.other]
-                  <option value="${optionGroup.id?c}"[#if optionGroup.id == ownSectionId] selected="selected"[/#if]>${optionGroup.name!""}</option>
+            <span class="spec-section-view">
+              <span class="spec-section-name">[#if savedName?has_content]${savedName}[#if inactiveSection?has_content] [@s.text name="marloParameters.section.inactive" /][/#if][#else][@s.text name="marloParameters.section.other" /][/#if]</span>
+              <button type="button" class="spec-section-edit" aria-label="[@s.text name="marloParameters.section.edit"][@s.param]${displayKey}[/@s.param][/@s.text]"><span class="glyphicon glyphicon-pencil" aria-hidden="true"></span></button>
+            </span>
+            <span class="spec-section-editor">
+              <label class="spec-section-label" for="spec-section-${crpIndex?c}-${index?c}">[@s.text name="marloParameters.section.select.label" /]</label>
+              <select class="spec-section-select" id="spec-section-${crpIndex?c}-${index?c}" data-key="${storedKey}" data-saved="${savedValue}" data-text-other="[@s.text name="marloParameters.section.other" /]">
+                <option value="">[@s.text name="marloParameters.section.none" /]</option>
+                [#list action.sectionGroups as optionGroup]
+                  [#if !optionGroup.other]
+                    <option value="${optionGroup.id?c}"[#if optionGroup.id == ownSectionId] selected="selected"[/#if]>${optionGroup.name!""}</option>
+                  [/#if]
+                [/#list]
+                [#if inactiveSection?has_content]
+                  <option value="${inactiveSection.id?c}" selected="selected" disabled="disabled">${inactiveSection.name!""} [@s.text name="marloParameters.section.inactive" /]</option>
                 [/#if]
-              [/#list]
-              [#if inactiveSection?has_content]
-                <option value="${inactiveSection.id?c}" selected="selected" disabled="disabled">${inactiveSection.name!""} [@s.text name="marloParameters.section.inactive" /]</option>
-              [/#if]
-            </select>
+              </select>
+              <button type="button" class="spec-section-cancel">[@s.text name="marloParameters.section.cancel" /]</button>
+            </span>
           </div>
         [/#if]
         [#if hasPreview]

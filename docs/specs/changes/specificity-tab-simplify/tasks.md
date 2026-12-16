@@ -226,7 +226,7 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ### CHG-SPECSIMP-001-T04 — Pencil control for the section
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T03
+- **Status:** [x] · **Size:** M · **Depends on:** T03
 - **Requirements:**
   - FN-007:
     - text plus a pencil with an accessible name; activating the pencil shows the select with focus;

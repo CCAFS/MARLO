@@ -253,3 +253,146 @@ owner.
     exceeded in T04. Escalated at this gate, before T04 starts, rather than stopping in the middle of T04.
 - **Gate decision (user, 2026-12-16):** the LOC budget is raised from ~800 to ~1150 in design §10, and review rounds
   stay at 10. T03 is committed.
+
+### CHG-SPECSIMP-001-T04 — Pencil control for the section — live first step (2026-12-16, in progress)
+
+- **Environment finding:** cargo deploys `marlo-web/target/marlo-web.war`. A `mvn test` run does not rebuild it, so
+  after T02 and T03 the live screen still served the T01-time WAR (built 10:50; the effect filter was still
+  visible). Fix: `mvn -q -o -pl marlo-web -am package -DskipTests` (exit 0, WAR built 13:49 at `fcf351f036`), then
+  cargo was restarted. The served JS is `marloParameters.js?20261216-3`, with 0 `.spec-filter-effect` elements.
+  Every later live check rebuilds the WAR first. The T01 live checks are not affected: that WAR was built from
+  the T01 tree.
+- **P-16, settled live** (Chrome on macOS, real key events from the browser tool, focus on a closed
+  `select.spec-section-select`, key `deliverable_completed_in_previous_phases_active`, value `2`):
+  - ArrowDown → events `keydown:ArrowDown`; the value stays `2`; **no `change`**. The first half of P-16 is
+    refuted, harmlessly: nothing in §6.3 depends on `change` firing.
+  - Escape → `keydown:Escape`; no other event.
+  - Enter → `keydown:Enter`, `keypress:Enter`, then
+    **`SUBMIT form=crpParametersForm submitter=save active=__probeSel`**, then `keyup:Enter`. Enter does reach
+    `keydown`, **and the browser then submits the form implicitly through the Save button.**
+  - On the first Enter, before a submit guard was installed, the page really posted and reloaded
+    (`marloParameters.do?edit=true&phaseID=`). The DB hashes after it are unchanged: sections `4bf219c132aff2b1`,
+    params `d778e64a8ee7f30c`, custom `ef692c3a5c8c8f69`, history 6. Nothing had been edited, so nothing was
+    written.
+  - Native popups cannot be driven with the tool's key events. Space, ArrowDown and Enter left the value at `2`.
+- **Red before the change (FN-007 defect), observed:**
+  - The pick is simulated: value `1` and a dispatched `change`, because native popups cannot be driven. The Esc is
+    a real key event.
+  - Events: `change=1`, `keydown:Escape=1`, `keyup:Escape=1`.
+  - Afterwards: value `1`; `tr.spec-section-changed` is set; save state `dirty` ("Unsaved changes");
+    `sectionAssignments['deliverable_completed_in_previous_phases_active']=1`; both selects of the key are at `1`.
+    Esc restores nothing. This is the defect FN-007 removes.
+  - The page was then left with navigation forced (unsaved changes discarded). DB hashes unchanged.
+- **Premise refuted → Pivot Protocol (light): stopped before spawning the Implementer.**
+  - §6.3 says "Enter on the select → Confirm". It does not say that Enter must not also submit the form.
+  - Unless the Enter keydown calls `preventDefault`, confirming with Enter would also save the whole form at once.
+  - The same Enter submit happens on today's code: it is a pre-existing behaviour of the section select.
+  - Proposed one-line amendment to §6.3 and P-16, for the user to decide:
+    > Enter on the select → **Confirm**; the keydown calls `preventDefault`, so Enter does not submit the form.
+- **User decision (2026-12-16):** the amendment is approved.
+  - design §6.3: the "Enter on the select" row now requires `preventDefault` on the keydown.
+  - design P-16: the row is settled.
+  - This is an execute-time spec edit, carried to the T04 and T05 Reviewer briefs as a named conformance check.
+
+### CHG-SPECSIMP-001-T04 — Pencil control for the section — PASS (2026-12-16)
+
+- **Attempts:** 1. **Effort:** high. **Skills:** `impeccable-bridge`, `marlo-verify`.
+- **Order:** the first step (settle P-16 live) and the live red before the change were done by the Leader before the
+  spawn. Both are recorded in the "live first step" entry above, together with the user-approved §6.3 amendment.
+  Cargo was stopped for the build.
+- **Files changed (5, +239 −35):**
+  - `marloParameters.ftl` (+38 −16): the section cell is a view (`span.spec-section-name` plus the
+    `button.spec-section-edit` pencil, `type="button"`, `aria-label` from i18n with the displayed key) and an editor
+    (the existing label and select, plus `button.spec-section-cancel`). There is no `name` in the cell.
+    - `data-saved` and `data-text-other` are on the select. `data-text-other` is an Implementer addition: the JS needs
+      the "Other" text for an empty value.
+    - Cache-bust: JS `?20261216-4`, CSS `?20261216-6`.
+  - `marloParameters.js` (+97 −5): the `change` bindings at `:54` and `:61` are removed, and the whitelist comment is
+    rewritten. New handlers:
+    - `openSectionEditor`;
+    - `onSectionEditorKeydown`: Enter calls `preventDefault` and `stopPropagation`, then confirms; Esc restores;
+    - `onSectionCancel` and `preventSectionCancelFocusLoss` (the mousedown `preventDefault`);
+    - `onSectionEditorFocusout`;
+    - `confirmSectionEdit`, which calls `onSpecificitySectionChange` with the select as `this`;
+    - `restoreSectionEdit`.
+    - Native `select.value` is used for disabled inactive options, and an `is-editing` guard stops re-entry.
+  - `superadmin.css` (+60 −10): the `.crpParameters .spec-section-*` rules use tokens only. `tr.spec-section-changed`
+    now styles the section text.
+  - `global.properties` (+2): `marloParameters.section.edit=Change the section of {0}` and
+    `marloParameters.section.cancel=Cancel`. No apostrophe, and the only brace is `{0}`.
+  - `MarloParametersTemplateParseTest.java` (+42 −4):
+    - a new test checks the pencil and Cancel (`type="button"`, no name), the pencil's `aria-label` and `data-saved`;
+    - a new test checks the text is not inside `strong` or `small`;
+    - the existing guard check is rewritten as an `#if` nesting-depth check.
+- **Implementer verification:**
+  - Clean compile 2442 / 1080 / 184, BUILD SUCCESS.
+  - Suite `Tests run: 1866, Failures: 0, Errors: 0, Skipped: 6`; parse test 16/0/0.
+  - Checkstyle delta 0; hygiene ok; `i18n-check.sh` reports no FIX findings.
+  - `cache-bust-check.sh` returns `ok marloParameters.ftl:6 - ?20261216-4` and `ok marloParameters.ftl:11 - ?20261216-6`.
+    The same 15 + 1 other FTLs are STALE, as already decided at T02.
+  - The WAR was packaged.
+- **Red run (parse, observed):** the pre-change FTL put back gives `AssertionError: the pencil button must exist`.
+- **Falsifiers (post-change, each reverted, `cmp` match):**
+  1. `name="x"` on the pencil → `AssertionError: the pencil has no name: <button type="button" name="x" class="spec-section-edit" aria-label="[@s.text name="marloParameters.section.edit"][@s.param]${displayKey}[/@s.param][/@s.text]">`
+  2. The text wrapped in `small` → `AssertionError: the section text is not inside small (the row search reads small i)`
+- **Evidence re-run (Leader inline, non-author):** with the classes wiped, `mvn -o -pl marlo-web -am package` → exit
+  0, 2442 / 1080 / 184 compiled, `Tests run: 1866, Failures: 0, Errors: 0, Skipped: 6`. **VERIFIED.**
+- **Live checks (Leader):**
+  - Setup: cargo on the WAR built from this tree (served `marloParameters.js?20261216-4` and
+    `superadmin.css?20261216-6`), Chrome on macOS, real clicks and real key events, and a capturing `submit` guard.
+  - The pick is simulated (`value='1'` plus a dispatched `change`), because the tool cannot drive native select
+    popups. The Esc, Enter, Cancel and blur steps are all real input.
+  - Key `deliverable_completed_in_previous_phases_active`: saved value 2 (Deliverables), 2 rows.
+  - **FN-008:** 1,707 controls, hash `f39d3699b5c9db3b`, on two fresh loads. Equal to the baseline.
+  - **Open:** a pencil click, or Enter on the focused pencil, sets `is-editing` and puts focus on the select. Enter on
+    the pencil does not submit. A pending pick leaves the state `clean` with 0 inputs.
+  - **A. Esc (key):** the editor closes and the value goes back to 2 ("Deliverables"). No `spec-section-changed`,
+    state `clean`, 0 inputs, focus on the pencil, no submit.
+  - **B. Cancel (click):** the same result as A.
+  - **C. Enter on the select (key):** the editor closes. Both rows of the key are at 1 with `data-saved=1` and the text
+    "Projects", and `spec-section-changed` is set on both. State `dirty`, one input
+    `sectionAssignments['deliverable_completed_in_previous_phases_active']=1`, row index unchanged (0), focus on the
+    pencil. **No submit event.**
+  - **D. Blur** (after a discarding reload; a real click on a non-focusable area): confirmed exactly as in C, no
+    submit.
+  - **E. Save clicked while editing** (Chrome; this closes the Reviewer's untested row): the guard logged
+    `SUBMIT sa=sectionAssignments['deliverable_completed_in_previous_phases_active']=1 editing=0 active=__pencil`. The
+    edit was confirmed before the submit. The submit was blocked by the guard.
+  - **Console errors:** none.
+  - **Pencil focus ring** after a keyboard Esc: `:focus-visible`, `solid 2px rgb(1, 92, 125)`, offset 2px. The
+    target is 32×32 px.
+  - **Screenshot** of the editor open: `/tmp/specsimp/shots/t04-section-editor.png`, outside the repo.
+  - After every check the page was left with a forced navigation. The DB hashes are unchanged: sections
+    `4bf219c132aff2b1`, params `d778e64a8ee7f30c`, custom `ef692c3a5c8c8f69`, history 6.
+- **Design-route evidence (Implementer):** `impeccable-bridge → design-routing.md; layout; ENV-2; Operate; polish
+  light; motion none; platform mwg, pin default`. No engine probe or launcher call was made, and no download
+  consent was needed.
+- **Reviewer (opus, full):** **PASS.**
+  - The Reviewer traced every §6.3 state × event row in the diff. The named checks conform: §6.3 as amended, the P-16
+    row as settled, and AC-003 with no new hit.
+  - The CSS uses tokens only (`--marlo-text`, `--marlo-brand-dark`, `--marlo-ink`, `--marlo-radius-xs`, all defined
+    in `marlo-redesign.css`).
+  - The i18n follows the existing `[@s.param]`-in-attribute pattern.
+  - Nothing else in the JS depends on the select's `change`.
+  - The Reviewer noted the design-route line was missing from this entry; it is recorded above.
+- **ADVISORY (recorded, not acted on):**
+  - **Reliability:** the "Save clicked while editing" row relies on the Save button taking focus. Safari does not
+    focus a button on click, so there the pick could be lost silently. It is harmless for data, because the select has
+    no name. Chrome is now verified (E). Forward pointer to T06: try Save while editing in Safari if a Safari pass is
+    run. Otherwise this stays a known limit.
+  - **UX:** a focusout confirm always sends focus back to the pencil, including Tab out of Cancel and a click on the
+    search box. This follows the spec.
+  - **Resilience:** switching browser tabs while editing confirms the pick (null `relatedTarget`), as the spec
+    requires. Forward pointer to T05/T06: note this in the walkthrough.
+  - **Readability:** the template works out the saved section twice (the `savedValue` loop and the option
+    `selected`).
+  - **Readability (test):** the guard assertion is now a nesting-depth count, which is weaker than "directly under
+    `[#if isSpecificity]`".
+- **spawns:**
+  - Implementer: 27 calls, 137,283 tokens, ended complete.
+  - Reviewer: 16 calls, 88,485 tokens, ended complete.
+- **Running totals vs budget (~1150 since the T03 gate):**
+  - Tasks: 4/6.
+  - LOC: T04 = 274 (estimate ~230). Total 1056 / ~1150.
+  - Review rounds: 4/10.
+  - Not over budget. T05 (~40) and T06 (~60) would bring the total to about 1156, at the limit. Flagged at this gate.

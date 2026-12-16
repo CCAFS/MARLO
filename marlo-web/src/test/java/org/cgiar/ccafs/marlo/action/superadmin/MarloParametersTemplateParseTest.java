@@ -150,6 +150,21 @@ public class MarloParametersTemplateParseTest {
 
   // ---- CHG-SPECSECT-001-T07: groups come from the database, the row select, the escaping ---------------------------
 
+  /** Whether the tag has a name attribute. Its FreeMarker directives are dropped first: their name is not HTML. */
+  private static boolean hasNameAttribute(String tag) {
+    return Pattern.compile("\\sname=").matcher(tag.replaceAll("\\[/?@[^\\]]*\\]", "")).find();
+  }
+
+  private static int countOccurrences(String text, String part) {
+    int count = 0;
+    int from = text.indexOf(part);
+    while (from >= 0) {
+      count++;
+      from = text.indexOf(part, from + part.length());
+    }
+    return count;
+  }
+
   /** The template without its comments, so the checks read what FreeMarker evaluates. */
   private static String withoutComments() throws IOException {
     return readTemplate().replaceAll("(?s)\\[#--.*?--\\]", "");
@@ -171,16 +186,39 @@ public class MarloParametersTemplateParseTest {
     String source = withoutComments();
     Matcher select = Pattern.compile("<select class=\"spec-section-select\"[^>]*>").matcher(source);
     assertTrue("a row select with the spec-section-select class must exist", select.find());
-    String guard = source.substring(source.lastIndexOf("[#if", select.start()), select.start());
-    assertTrue("the select sits directly under the isSpecificity guard: " + guard,
-      guard.startsWith("[#if isSpecificity]"));
+    String guard = source.substring(source.lastIndexOf("[#if isSpecificity]", select.start()), select.start());
+    assertEquals("the select sits inside the isSpecificity guard (every inner #if is closed before it): " + guard,
+      1, countOccurrences(guard, "[#if") - countOccurrences(guard, "[/#if]"));
     assertTrue("the select carries the stored key", select.group().contains("data-key=\"${storedKey}\""));
     assertFalse("the select has no name: only the script's hidden sectionAssignments input is posted (DD-5): "
-      + select.group(), Pattern.compile("\\sname=").matcher(select.group()).find());
+      + select.group(), hasNameAttribute(select.group()));
     assertFalse("only one select per row", select.find());
     assertTrue("the inactive section is a disabled option", source.contains("disabled=\"disabled\""));
     assertTrue("the select has a label[for]",
       source.contains("<label class=\"spec-section-label\" for=\"spec-section-"));
+  }
+
+  @Test
+  public void theSectionCellHasAPencilAndACancelButtonAndTheTextOutsideStrongAndSmall() throws IOException {
+    String source = withoutComments();
+    Matcher edit = Pattern.compile("<button[^>]*class=\"spec-section-edit\"[^>]*>").matcher(source);
+    assertTrue("the pencil button must exist", edit.find());
+    assertTrue("the pencil is type=button: " + edit.group(), edit.group().contains("type=\"button\""));
+    assertFalse("the pencil has no name: " + edit.group(), hasNameAttribute(edit.group()));
+    assertTrue("the pencil has an accessible name: " + edit.group(), edit.group().contains("aria-label=\""));
+    Matcher cancel = Pattern.compile("<button[^>]*class=\"spec-section-cancel\"[^>]*>").matcher(source);
+    assertTrue("the Cancel button must exist", cancel.find());
+    assertTrue("Cancel is type=button: " + cancel.group(), cancel.group().contains("type=\"button\""));
+    assertFalse("Cancel has no name: " + cancel.group(), hasNameAttribute(cancel.group()));
+    assertTrue("the select carries the saved value", source.contains("data-saved=\"${savedValue}\""));
+    int name = source.indexOf("class=\"spec-section-name\"");
+    assertTrue("the section text span must exist", name > 0);
+    assertTrue("the section text is not inside strong (the row search reads it)",
+      source.lastIndexOf("<strong>", name) < source.lastIndexOf("</strong>", name)
+        || source.lastIndexOf("<strong>", name) < 0);
+    int smallOpen = source.lastIndexOf("<small>", name);
+    assertTrue("the section text is not inside small (the row search reads small i)",
+      smallOpen < 0 || smallOpen < source.lastIndexOf("</small>", name));
   }
 
   @Test

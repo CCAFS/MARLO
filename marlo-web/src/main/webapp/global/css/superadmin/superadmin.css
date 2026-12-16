@@ -574,13 +574,72 @@ width: 100% !important;
   text-align: center;
 }
 
-/* Section select of a Specificities row (CHG-SPECSECT-001 FN-008): label and select on one wrapping line under the key */
+/*
+ * Section cell of a Specificities row (CHG-SPECSECT-001 FN-008, CHG-SPECSIMP-001 FN-007): the view is the section name
+ * with a pencil; the editor (select and Cancel) shows only while the field has is-editing. Wraps under the key.
+ */
 .crpParameters .spec-section-field {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   margin: 6px 0 2px;
+}
+
+.crpParameters .spec-section-view,
+.crpParameters .spec-section-editor {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+}
+
+.crpParameters .spec-section-editor,
+.crpParameters .spec-section-field.is-editing .spec-section-view {
+  display: none;
+}
+
+.crpParameters .spec-section-field.is-editing .spec-section-editor {
+  display: inline-flex;
+}
+
+.crpParameters .spec-section-name {
+  color: var(--marlo-text);
+}
+
+.crpParameters tr.spec-section-changed .spec-section-name {
+  color: var(--marlo-brand-dark);
+  font-weight: 600;
+}
+
+.crpParameters .spec-section-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--marlo-radius-xs);
+  background: transparent;
+  color: var(--marlo-ink);
+}
+
+.crpParameters .spec-section-cancel {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--marlo-radius-xs);
+  background: transparent;
+  color: var(--marlo-brand-dark);
+  font-weight: 600;
+}
+
+.crpParameters .spec-section-edit:focus-visible,
+.crpParameters .spec-section-cancel:focus-visible,
+.crpParameters .spec-section-select:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
 }
 
 .crpParameters .spec-section-label {
@@ -596,15 +655,6 @@ width: 100% !important;
   border: 1px solid var(--marlo-border);
   border-radius: var(--marlo-radius-xs);
   background-color: var(--marlo-surface);
-}
-
-.crpParameters .spec-section-select:focus-visible {
-  outline: 2px solid var(--marlo-brand-dark);
-  outline-offset: 2px;
-}
-
-.crpParameters tr.spec-section-changed .spec-section-select {
-  border-color: var(--marlo-brand-dark);
 }
 
 /* Section group: heading button plus the table body */

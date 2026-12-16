@@ -50,15 +50,19 @@ function attachEvents() {
   // "Only enabled" is re-evaluated when a row's value changes (AC-003).
   $('.crps-list').on('change', 'tr.parameter input[type="radio"]', onSpecificityValueChange);
   $('.crps-list').on('click', '.spec-group-toggle', toggleSpecificityGroup);
-  // CHG-SPECSECT-001: moving a specificity to another section (FN-008, FN-010).
-  $('.crps-list').on('change', '.spec-section-select', onSpecificitySectionChange);
-  // CHG-SUPREDES-001 (UI-006, DD-3, DD-10): save state. A whitelist, not "every input": only a control that is posted
-  // (it has a name) or the section select (it has none, its change is what is posted) marks the form dirty. The
+  // CHG-SPECSIMP-001 (FN-007, DD-7, DD-8): the section is changed through the pencil. A `change` on the select applies
+  // nothing: only Confirm mirrors the value, writes the hidden input and marks the form dirty.
+  $('.crps-list').on('click', '.spec-section-edit', openSectionEditor);
+  $('.crps-list').on('click', '.spec-section-cancel', onSectionCancel);
+  $('.crps-list').on('mousedown', '.spec-section-cancel', preventSectionCancelFocusLoss);
+  $('.crps-list').on('keydown', '.spec-section-editor', onSectionEditorKeydown);
+  $('.crps-list').on('focusout', '.spec-section-editor', onSectionEditorFocusout);
+  // CHG-SUPREDES-001 (UI-006, DD-3, DD-10): save state. A whitelist, not "every input": only a posted control (it has
+  // a name) marks the form dirty. The section select has no name and does not mark it: its Confirm does (DD-7). The
   // search box, the chips, the switch, the expand / collapse controls, the tabs and the sort have no name, and the
   // hidden sectionAssignments inputs written by script raise no event, so none of them is a trigger.
   $('.crpParametersForm').on('change input', ':input[name]:not([type="hidden"]):not([type="submit"])'
       + ':not([type="button"]):not(button)', markParametersDirty);
-  $('.crpParametersForm').on('change', '.spec-section-select', markParametersDirty);
   $('.crps-list').on('click', '.spec-preview-toggle', toggleSpecificityPreview);
   // The tables live inside collapsed blocks and hidden tabs, so each one is initialized the first time it
   // becomes visible instead of initializing every CRP table on page load.
@@ -546,6 +550,94 @@ function onSpecificitySectionChange() {
     $input = $('<input type="hidden" class="spec-section-assignment" />').attr('name', inputName).appendTo($form);
   }
   $input.val(value);
+}
+
+/*
+ * CHG-SPECSIMP-001 (FN-007, design 6.3): the section cell. The pencil opens the editor (the existing nameless select
+ * plus Cancel); Enter or leaving the editor confirms; Esc or Cancel restores. The row is not moved: it changes group
+ * after the save and the reload. The native select value is read on purpose: jQuery val() returns null for a
+ * disabled selected option, and an inactive saved section is exactly that.
+ */
+function openSectionEditor() {
+  var $field = $(this).closest('.spec-section-field');
+
+  $field.addClass('is-editing');
+  $field.find('.spec-section-select').trigger('focus');
+}
+
+function closeSectionEditor($field) {
+  $field.removeClass('is-editing');
+  $field.find('.spec-section-edit').trigger('focus');
+}
+
+function confirmSectionEdit($field) {
+  var $select = $field.find('.spec-section-select');
+  var select = $select[0];
+  var saved = $select.attr('data-saved') || '';
+  var value = select.value;
+
+  if(!$field.hasClass('is-editing')) {
+    return;
+  }
+  closeSectionEditor($field);
+  if(value === saved) {
+    return;
+  }
+
+  var text = value === '' ? ($select.attr('data-text-other') || '') : $.trim(select.options[select.selectedIndex].text);
+  onSpecificitySectionChange.call(select);
+  $('.spec-section-select').filter(function() {
+    return $(this).attr('data-key') === $select.attr('data-key');
+  }).each(function() {
+    $(this).attr('data-saved', value);
+    $(this).closest('.spec-section-field').find('.spec-section-name').text(text);
+  });
+  markParametersDirty();
+}
+
+function restoreSectionEdit($field) {
+  var $select = $field.find('.spec-section-select');
+
+  if(!$field.hasClass('is-editing')) {
+    return;
+  }
+  $select[0].value = $select.attr('data-saved') || '';
+  closeSectionEditor($field);
+}
+
+function onSectionEditorKeydown(event) {
+  var key = event.key || '';
+  var $field = $(this).closest('.spec-section-field');
+
+  if(key === 'Escape' || key === 'Esc' || event.which === 27) {
+    event.preventDefault();
+    event.stopPropagation();
+    restoreSectionEdit($field);
+  } else if((key === 'Enter' || event.which === 13) && $(event.target).is('.spec-section-select')) {
+    // Chrome submits the form implicitly on Enter in a focused select (P-16): Enter only confirms.
+    event.preventDefault();
+    event.stopPropagation();
+    confirmSectionEdit($field);
+  }
+}
+
+function onSectionEditorFocusout(event) {
+  var related = event.relatedTarget || (event.originalEvent && event.originalEvent.relatedTarget);
+
+  // Focus moving between the select and Cancel stays inside the editor: nothing happens.
+  if(related && $.contains(this, related)) {
+    return;
+  }
+  confirmSectionEdit($(this).closest('.spec-section-field'));
+}
+
+function onSectionCancel() {
+  restoreSectionEdit($(this).closest('.spec-section-field'));
+}
+
+function preventSectionCancelFocusLoss(event) {
+  // Keeps focus in the editor, so pressing Cancel is not read as leaving it (Safari does not focus a button on click).
+  event.preventDefault();
 }
 
 function toggleSpecificityGroup() {
