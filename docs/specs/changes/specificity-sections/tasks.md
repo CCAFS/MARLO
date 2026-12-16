@@ -453,7 +453,7 @@
 
 ### CHG-SPECSECT-001-T12 — Live verification (HITL)
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T01–T11
+- **Status:** [x] · **Size:** M · **Depends on:** T01–T11
 - **Requirements:** AC-001 … AC-012 at clause level (see §5)
 - **Design:** §5–§8
 - **Scope:** on a fresh throwaway copy built at the branch head, `127.0.0.1:8080`, the Leader runs:

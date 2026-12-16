@@ -752,3 +752,57 @@ components to be listed. The file is constitutional, so the items are recorded h
 - **Running budget (since `b950127a5c`, excluding docs):** tasks 11/12 (T12 open); LOC +5,667 of ≈ 6,000 (+73 net
   for the fix); review rounds 24 of 18–24 (overrun to ~26 accepted by the owner 2026-12-16). Remaining: the T12
   review and HITL pause; open questions on the non-admin session and the T07 mutation run.
+
+## T12 — Live verification — PASS, HITL pending (2026-12-16)
+
+- **Scope:** all AC rows of tasks.md §5 on `zz_specprev`; evidence in `probes/t12-live-verification.md` (run 1 on
+  `e4553d54e2`, re-check, non-admin session, T07 falsifier and re-review evidence on `d8bb4de9e5`),
+  `probes/t12-history.tsv`, `probes/before-groups.tsv`, `probes/parity-run*-after.tsv`, `probes/t09-filter-walkthrough.js`.
+- **Non-admin (AC-010):** the local account's SuperAdmin roles removed temporarily (backup, restore, diff 0); both
+  screens and both saves answer *Permission denied*; nothing persisted.
+- **T07 binding falsifier:** mutation applied at the HTTP layer (selects named `crps[i].parameters[j].parameter.section.id`,
+  mirror handler unbound, no `sectionAssignments`). **Observed red differs from the prediction:** not "last block
+  wins" but the reassignment lost entirely (3 rows unchanged, 0 history rows), because `CrpParametersAction.save()`
+  replaces each posted `Parameter` with the one read by id (`CrpParametersAction.java:321`). Recorded as the observed
+  value (Falsifiability item 8). The DD-5 rationale in design.md ("last block wins") is therefore inexact: recorded
+  here as a pending correction for the owner, not edited (no approved-meaning change).
+- **Reviewer round 1 (round 25): FAIL**, evidence gaps only:
+  1. AC-012 count was warm, and the probe claimed "no Java change since" (false);
+  2. AC-004 "no `custom_parameters` row changed" not observed;
+  3. AC-006 sticky bar, AC-001 group order and AC-003 "move to first place" not shown.
+- **Leader evidence added (no code change):** cold first load after restart 135 selects / exactly 1
+  `from parameter_sections`; reassignment-only save of `crp_has_regions` → 3 rows section 8, 1 `KEY_REASSIGNED`,
+  `custom_parameters` 0 changed lines of 1,738; sticky bar top 0 inside the viewport at 1366 and 1024 with the last
+  group in view, overflow 0; group order identical to `group_order`; *Deliverables* moved to first (`sort_order` 1,
+  `CATALOG_REORDERED` quoted in full, first up control disabled).
+- **Reviewer round 2 (round 26): PASS** — every T12 AC clause has evidence, each negative clause observed, no
+  Disqualifier triggered, scrub clean.
+- **ADVISORY:** quote the stored `crp_lp6_active` value change from run 1 (or check at the owner review); correct
+  DD-5's stated reason in design.md; non-admin sections POST lacks a history count; AC-006 fallback-combination
+  counts not quoted; one-block AC-005 run not repeated; owner to check the dimmed Save button on the sections screen
+  and the dev debug panel's `canEdit: false`.
+- **Screenshots inspected by the Reviewer:** sections screen and Parameters › Specificities (local scratch, not
+  committed: they show the session header).
+- **spawns:** reviewer#1 27 calls, 85,492 tokens, ended fail; reviewer#1 (resumed) 1 call, 92,857 tokens, ended complete.
+- **Running budget:** tasks 12/12 (T12 awaiting HITL); LOC +5,667 of ≈ 6,000; review rounds 26 (overrun to ~26
+  accepted by the owner 2026-12-16) — at the accepted ceiling, no headroom left.
+- **HITL (2026-12-16):** the owner reviewed the live screens (`specificitySections.do`, `marloParameters.do`
+  Specificities tab) and approved them: "sí, apruebo las pantallas, cierra T12 y haz el commit". T12 closes **PASS**.
+- **Pending items recorded at closure (not in this spec's scope):**
+  - **Visual alignment debt.** Both screens follow the approved "existing superadmin look" (design §8) with shared
+    `--marlo-*` tokens only, but do not reuse the §8.5 component shapes: the legacy `.button-save` fixed bar instead
+    of a sticky save bar with state, own move/switch buttons instead of `.prq-btn`, no `.prq-card`. Owner decision
+    2026-12-16: handle it in a follow-up spec on this same branch, before the staging merge (one QA cycle).
+  - **DD-5 rationale.** design.md DD-5 says row binding would make "the last block win"; the T07 falsifier showed the
+    row-bound section is discarded at `CrpParametersAction.java:321`. Correct the stated reason when the spec is
+    archived (the decision itself stands).
+
+## Summary (2026-12-16)
+
+- **Tasks:** 12 of 12 `[x]` (T01–T12), all closed on a Reviewer PASS; one PRODUCT_BUG found live in T12 and fixed in
+  `d8bb4de9e5`.
+- **Budget:** LOC +5,667 of ≈ 6,000; review rounds 26 against a budget of 18–24, overrun to ~26 accepted by the owner
+  on 2026-12-16.
+- **Open after execution:** joint QA and the merge decision (owner); the visual-alignment follow-up spec on this
+  branch; kaizen apply; the staging pending items 1–6 recorded at T11; the `CrpParametersAction:239` stale log text;
+  the `global.js:128` follow-up; cleanup of `zz_specprev` (incl. `zz_parity_cp_start`) and the worktree.
