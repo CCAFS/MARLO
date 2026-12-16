@@ -224,3 +224,85 @@
   budget will be exceeded during T06 or T07. Reported to the owner at this gate.
 - **Decision (T05 gate, owner):** "sí, haz el commit, sube a 4.000 y sigue con T06" — LOC tripwire raised to
   ≈ 4,000 (`design.md` §12, budget amendment 2026-12-15); tasks and review rounds unchanged.
+
+## Pivot Record: CHG-SPECSECT-001-T06 (2026-12-15)
+
+- **Trigger:** the T06 Implementer (attempt 1, complete, full suite 1,805 / 0 / 6 skipped) found premise **P-21**
+  false. Views run under FreeMarker's HTML output format with auto-escaping (Struts 6.8.0), where `?html` is a parse
+  error. The task's escape check ("every interpolation carries `?html`") could not be met without breaking the
+  screen. Leader confirmed at source: `MarloParametersTemplateParseTest.java:62-63`, `:90-95`;
+  `crp/views/home/dashboard.ftl:212-214`; `marlo-parent/pom.xml:25`.
+- **What does not change:** SEC-002's obligation (names and descriptions rendered escaped in text and attributes)
+  and AC-010. Only the mechanism and its check change.
+- **Amendments (pending owner approval):** `requirements.md` SEC-002 rationale sentence; `design.md` §7.3 escaping
+  bullet and P-21 row (corrected, re-cited at 9ffc03f6a8); `tasks.md` T06 Tests + Falsifier, T07 escape bullet +
+  Tests, traceability row AC-010. Sweep: forward grep `?html` / `escape grep` across the spec folder → only the
+  corrected text remains; backward: SEC-002, §7.3 and P-21 are cited by T06, T07, the AC-010 row — all amended.
+- **T06 state:** `[~]` until the owner approves; the T06 code is in the tree unchanged, with an escape test that
+  fails on any `?html`, `?no_esc`, `noautoesc` or `output_format` change and a harness check that `${v}` is escaped.
+- **Second open point (owner decision):** cache-bust script — the new FTL and `marloParameters.ftl` are `ok`
+  (`?20261215-1`); 16 other FTLs referencing the shared `superadmin.css` carry no param and
+  `globalUnitManagement.ftl` carries `?20260723b` (pre-existing). The new CSS rules are scoped under
+  `.specificitySections`, so those screens are not affected by this change.
+- **Owner decision (2026-12-15):** "sí, apruebo, déjalas como están y sigue con el revisor" — escaping amendments
+  approved; the 17 pre-existing `superadmin.css` references without a current param stay as they are (pre-existing,
+  recorded). T06 resumes at review.
+
+### CHG-SPECSECT-001-T06 — attempt 1 record (in progress)
+
+- **Evidence re-run (Leader): VERIFIED** — wiped-classes `mvn -o -pl marlo-data,marlo-web -am test`: compiled
+  2442 / 1081 / 180; 1,805 run, 0 failures, 6 skipped; `SpecificitySectionsTemplateParseTest` 3/3; BUILD SUCCESS.
+- **Reviewer (checklist): FAIL** — (1) error colour literal `#b3261e` instead of `var(--marlo-danger-text)`
+  (`marlo-redesign.css:78`; `docs/ux-ui/design.md` §7.2 line 450, rule 7-04); (2) code and name inputs render
+  hand-written error spans instead of the mandatory `customForm` macro with `.fieldError` (`docs/ux-ui/design.md`
+  §8.4 rules 8-01, 8-02; exemplar `marloLocations.ftl:46`). Escaping, save contract (A1), error keys, JS, i18n and
+  cache-bust conform. ADVISORY: `maxlength="100"` vs the T01 `name` column; comment on the `{0}` live-region
+  templates; T12 should reorder after a rejected save; T12 walkthrough should state an added row cannot be undone
+  before saving (FN-006).
+- Attempt 2 dispatched at effort high with the report verbatim.
+
+### CHG-SPECSECT-001-T06 — Sections screen view — PASS (2026-12-15)
+
+- **Attempts:** 2 (plus the Pivot on P-21 between attempt 1 and its review). Effort medium → high. Skills:
+  `impeccable-bridge`, `marlo-verify`.
+- **Files:** new `specificitySections.ftl`, `specificitySections.js`, `SpecificitySectionsTemplateParseTest` (4 tests);
+  `superadmin.css` (appended, every selector under `.specificitySections`, `var(--marlo-*)` only);
+  `global.properties` (+20 keys incl. `breadCrumb.menu.specificitySections`); `marloParameters.ftl` (CSS param).
+- **Attempt 1:** see the attempt-1 record and the Pivot Record above (Reviewer FAIL: literal error colour; hand-written
+  error spans instead of `customForm`).
+- **Attempt 2:** code and name via `[@customForm.input … readOnly=!isNew showTitle=false /]` (`readonly`, still
+  posted; `.fieldError` rendered; `name`/`id` = `sections[i].code|name`); `.spsec-error` rule removed — the error
+  style is the shared `.fieldError`; visually hidden `<label for>` per field kept in step by the JS; `maxlength`
+  50/100 set by JS matching `code varchar(50)` / `name varchar(100)`; FTL comment on the `{0}`/`{1}` live-region
+  templates; CSS param `?20261215-2`, JS `?20261215-1`.
+- **Reds (attempt 2, observed and reverted):** macro closed with `/>` → `theSectionsScreenParses … Syntax error in
+  template "/WEB-INF/global/views/superadmin/specificitySections.ftl" in line 105, column 115`;
+  `value=((section.name)!"")?no_esc` → `the name of a section is passed once to the macro expected:<1> but was:<0>`;
+  `?no_esc` on the description → `the template must not use ?no_esc: it opts out of, or breaks, the auto-escaping`.
+- **Evidence re-run (Leader): VERIFIED** — wiped classes, `mvn -o -pl marlo-data,marlo-web -am test` exit 0, compiled
+  2442 / 1081 / 180; 1,806 run, 0 failures, 6 skipped; parse test 4/4; `cache-bust-check.sh`:
+  `ok marloParameters.ftl:11 - ?20261215-2`, `ok specificitySections.ftl:6 - ?20261215-2`,
+  `ok specificitySections.ftl:5 - ?20261215-1` (JS). 17 other `superadmin.css` references without a current param
+  left as they are (owner decision, pre-existing). i18n: no FIX findings, no apostrophes.
+- **Reviewer (attempt 2, checklist):** PASS — both attempt-1 issues closed; 8-01/8-02 hooks hold at source
+  (`forms.ftl:9-25`); 7-04 met (no status colour re-encoded; the `.fieldError` literal is frozen legacy debt, §7.3);
+  SEC-002/P-21 as amended met; falsifier honestly met; every attempt-1 requirement intact.
+- **Design route:** `impeccable-bridge`, page mode Operate (admin data screen), platform web, environment class ENV-2
+  (evidence: `docs/ux-ui/design.md` tokens and the `--marlo-*` layer in `marlo-redesign.css`), skill source
+  user-installed 4.11.0; engine and detector not run (code-led build) — rows `Unevaluated (engine not probed)`.
+- **ADVISORY (recorded):** `specificitySections.code.help` now unused (show it or remove in T12); `maxlength` is
+  JS-only — the validator enforces 50/100? (confirm in T12); the macro's `div.input.fieldReference` /
+  `feedback-flex-items` wrappers — check alignment at 1366 and 1024 px in T12; wasted `labelTitle` lookup in the
+  macro; description textarea has `aria-label` but no `label[for]`; lost `aria-invalid` and no `aria-describedby`
+  link to `.fieldError` (T12).
+- **Implementer assumptions (verbatim gist):** `--marlo-danger-text` not used — `.fieldError` is `red !important` in
+  `global.css`; `aria-invalid` and the code help `title` dropped (macro cannot render them); the macro adds
+  `feedback-flex-items` and the `qaComment` block — visibility to be checked in T12.
+- **Forward pointers to T12:** render, keyboard reorder, widths (1366/1024/767); reorder after a rejected save; an
+  added row cannot be undone before saving (FN-006) — say so in the walkthrough; screen-reader error cue.
+- **Requirements covered:** FN-004, FN-005, FN-006, SEC-002 (as amended), UI-001, UI-002, UI-004 (static);
+  AC-003, AC-010 (template level).
+- **spawns:** implementer#1 28 calls, 152,036 tokens, ended complete; reviewer#1 28 calls, 96,791 tokens, ended
+  fail; implementer#2 17 calls, 116,905 tokens, ended complete; reviewer#2 10 calls, 72,292 tokens, ended complete.
+- **Running budget (code lines added since `b950127a5c`):** tasks 5/12; LOC ≈ 2,950 of ≈ 4,000 (amended); review
+  rounds 12 of 18–24. Remaining: T07, T03, T08–T12.

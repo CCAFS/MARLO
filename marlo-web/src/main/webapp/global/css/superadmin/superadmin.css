@@ -587,3 +587,181 @@ width: 100% !important;
 .crpParameters .spec-preview-where-label {
   font-weight: 700;
 }
+
+/* ---- Specificity sections screen (CHG-SPECSECT-001). Every rule is scoped under .specificitySections ---- */
+.specificitySections .spsec-intro {
+  margin: 0 0 12px;
+  color: var(--marlo-text);
+}
+
+.specificitySections [hidden] {
+  display: none !important;
+}
+
+.specificitySections .spsec-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.specificitySections .spsec-head,
+.specificitySections .spsec-row {
+  display: grid;
+  grid-template-columns: 64px minmax(120px, 1fr) minmax(160px, 2fr) minmax(160px, 3fr) 110px;
+  gap: 8px;
+  align-items: start;
+}
+
+.specificitySections .spsec-head {
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--marlo-border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--marlo-ink);
+}
+
+.specificitySections .spsec-row {
+  padding: 8px;
+  border-bottom: 1px solid var(--marlo-border);
+}
+
+.specificitySections .spsec-row.is-inactive .spsec-name-input,
+.specificitySections .spsec-row.is-inactive .spsec-desc-input {
+  color: var(--marlo-text);
+  background: var(--marlo-surface-alt);
+}
+
+.specificitySections .spsec-cell {
+  min-width: 0;
+}
+
+.specificitySections .spsec-order {
+  display: flex;
+  gap: 4px;
+}
+
+.specificitySections .spsec-move {
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--marlo-brand-dark);
+  border-radius: var(--marlo-radius-xs);
+  background: var(--marlo-surface);
+  color: var(--marlo-brand-dark);
+  cursor: pointer;
+}
+
+.specificitySections .spsec-move:hover:not(:disabled) {
+  background: var(--marlo-brand-tint-hover);
+}
+
+.specificitySections .spsec-move:disabled {
+  border-color: var(--marlo-border);
+  color: var(--marlo-text);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.specificitySections .spsec-move:focus-visible,
+.specificitySections .spsec-switch:focus-visible,
+.specificitySections .spsec-add:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.specificitySections .spsec-code-input[readonly] {
+  background: var(--marlo-surface-alt);
+  color: var(--marlo-text);
+  cursor: default;
+}
+
+.specificitySections .spsec-desc-input {
+  resize: vertical;
+}
+
+.specificitySections .spsec-new-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--marlo-brand-dark);
+  border-radius: var(--marlo-radius-pill);
+  background: var(--marlo-brand-tint);
+  color: var(--marlo-brand-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Active switch: the text label always shows the state, so colour is never the only cue */
+.specificitySections .spsec-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--marlo-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.specificitySections .spsec-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.specificitySections .spsec-switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 18px;
+  border: 1px solid var(--marlo-text);
+  border-radius: var(--marlo-radius-pill);
+  background: var(--marlo-surface);
+}
+
+.specificitySections .spsec-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--marlo-text);
+}
+
+.specificitySections .spsec-switch[aria-checked="true"] .spsec-switch-track {
+  border-color: var(--marlo-brand-dark);
+  background: var(--marlo-brand-dark);
+}
+
+.specificitySections .spsec-switch[aria-checked="true"] .spsec-switch-thumb {
+  left: 18px;
+  background: var(--marlo-surface);
+}
+
+.specificitySections .spsec-footer {
+  padding: 12px 8px 0;
+  text-align: right;
+}
+
+/* Narrow widths: the grid collapses to one column per row, so there is never a horizontal scroll (UI-004) */
+@media (max-width: 767px) {
+  .specificitySections .spsec-head {
+    display: none;
+  }
+
+  .specificitySections .spsec-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.specificitySections .spsec-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}

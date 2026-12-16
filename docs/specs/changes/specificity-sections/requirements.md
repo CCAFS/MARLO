@@ -156,8 +156,10 @@ admin cannot narrow 80+ flags to one section.
 - **CHG-SPECSECT-001-SEC-001** — Only Super Admins MUST be able to open the sections screen, change sections,
   or reassign specificities. The server MUST refuse such writes from any other user, whatever the request.
 - **CHG-SPECSECT-001-SEC-002** — Section names and descriptions MUST be rendered HTML-escaped, in text and in
-  attribute contexts, on every screen that shows them. The project has no automatic escaping to rely on
-  (judgment round 1: C-1).
+  attribute contexts, on every screen that shows them. The escaping comes from FreeMarker's HTML auto-escaping,
+  which Struts 6.8 turns on for every view; no interpolation of these values may opt out of it (`?no_esc`,
+  `noautoesc`, a changed `output_format`). *(Corrected 2026-12-15, T06 pivot: the earlier sentence "the project has
+  no automatic escaping to rely on" was false — P-21 refuted.)*
 
 ### Operations / audit
 

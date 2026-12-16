@@ -231,7 +231,7 @@
 
 ### CHG-SPECSECT-001-T06 — Sections screen view
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T05
+- **Status:** [x] · **Size:** M · **Depends on:** T05
 - **Requirements:** FN-004, FN-005 (reorder, toggle, read-only code), FN-006 (no delete control), SEC-002
   (escaped), UI-001, UI-002 (keyboard reorder, switch state), UI-004
 - **Design:** §8.2, §8.3
@@ -247,12 +247,13 @@
   - FreeMarker parse-only test for the new FTL (precedent `MarloParametersTemplateParseTest`).
   - Design route: `impeccable-bridge`, page mode admin data screen. Environment class recorded per
     `design-routing.md`. `platform: web`.
-- **Tests:** FTL parse test; cache-bust check; i18n review; **escape check**: every interpolation of a section
-  name or description in the new FTL carries `?html` (grep for `name}` / `description}` without `?html` → 0,
-  hits quoted; design §7.3, C-1).
+- **Tests:** FTL parse test; cache-bust check; i18n review; **escape check** (amended 2026-12-15, T06 pivot,
+  P-21): a template test asserts every section name / description interpolation keeps the auto-escaping — no
+  `?html`, `?no_esc`, `noautoesc` or `output_format` change — and the harness escapes `${v}` in text and in an
+  attribute (design §7.3, C-1).
 - **Falsifier:**
   - close one macro with `/>` → the parse test fails (CHG-PARTUNIT-001 T07 class);
-  - remove `?html` from one name interpolation → the escape grep reports that line.
+  - make one name interpolation opt out (`?no_esc`) → the escape test fails on that interpolation.
 - **Red run:** `predicted — greenfield artifact (observed in T06)`. The red is quoted.
 - **Disqualifier:** a parse-green FTL is not a rendered screen. Rendering, escaping, keyboard and widths are
   proven in T12.
@@ -287,8 +288,8 @@
     (`:85`, `:123-139`, `:155`) move from `data-area` to `data-section`, and the existing filters keep working
     (W-4). Add the mirror of the select to the same key in other blocks, and the hidden
     `sectionAssignments['<key>']` input on change.
-  - Every section name in the row select, the group headings and `data-*` attributes carries `?html`
-    (design §7.3, C-1).
+  - Every section name in the row select, the group headings and `data-*` attributes keeps the auto-escaping:
+    no `?html`, `?no_esc` or `noautoesc` (design §7.3, C-1; amended 2026-12-15, P-21).
   - Add `marloParameters.section.*`. Update the parse test. The `marloParameters.area.*` keys **stay** in this
     commit: `SpecificityMetadataTest` (`:94-95`, run on the real files at `:150`) still asserts them until T03
     (R-1).
@@ -297,7 +298,7 @@
   - Backend route: `stack other; implement lead existing design support error-handling-patterns; test-suite lead the spec's scenarios support none — project conventions`
 - **Tests:** `MarloParametersTemplateParseTest` updated; action-level unit test of the assignment checks
   (non-specificity key, inactive or unknown section id, non-numeric value → skipped, no manager call; blank →
-  none); escape grep as in T06.
+  none); escape test as in T06.
 - **Falsifier:**
   - put the select inside `crps[i].parameters[j].parameter.section.id` → AC-004's two-block reload shows the
     last block winning;
@@ -511,7 +512,7 @@ effects-only loader.
 | AC-008 (a)–(f) + valid + seed pass + window assertion | T10 |
 | AC-009 audit rows (catalog + reassignment, key/old/new) | T04, T12 |
 | AC-010 non-admin refused, nothing persists | T05, T07, T12 |
-| AC-010 XSS name shown as text | T06, T07 (escape grep), T12 (render) |
+| AC-010 XSS name shown as text | T06, T07 (escape test), T12 (render) |
 | AC-011 keyboard + pressed/on state exposed | T06, T08, T09, T12 |
 | AC-011 no overflow at 1366 / 1024 | T06, T08, T09, T12 |
 | AC-012 Settings/Roles unchanged | T08, T12 |

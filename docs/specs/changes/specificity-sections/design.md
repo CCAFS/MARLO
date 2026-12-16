@@ -235,10 +235,12 @@ phase, and without one it fails at `HibernateAuditLogListener.java:188`. The his
   Errors become field errors under i18n keys, and nothing persists.
 - **`save()`:** checks `canAccessSuperAdmin()`, then calls `saveCatalog` with the list in posted order,
   which becomes `sort_order`.
-- **Output escaping (SEC-002, C-1).** The project configures no output format or auto-escaping (P-21), so
-  every interpolation of a section name or description carries an explicit `?html`, in text and in attribute
-  contexts (`value=`, `title=`, `data-*`, `<option>`). That applies to both screens, the row select, the
-  chips and the group headings. A grep check in T06 and T07 verifies it.
+- **Output escaping (SEC-002, C-1).** Struts 6.8 runs every view under FreeMarker's HTML output format with
+  auto-escaping (P-21, corrected 2026-12-15), so every interpolation of a section name or description is escaped
+  by FreeMarker in text and in attribute contexts (`value=`, `title=`, `data-*`, `<option>`), and `?html` is a
+  parse error there. No such interpolation may opt out (`?no_esc`, `noautoesc`, a changed `output_format`). That
+  applies to both screens, the row select, the chips and the group headings. A template test in T06 and T07
+  verifies it.
 
 ### 7.4 Gate (MIG-001…005)
 
@@ -351,7 +353,7 @@ Blast-radius triggers fired:
 | P-18 | `INSERT … SELECT … WHERE NOT EXISTS` is the 2026 specificity insert shape the gate parses | location | `V2_6_0_20261130_1534__CreateOicrAlignmentSpecificities.sql:22-33` (scout) | 32ecfac691 | MIG-001 parsing targets the wrong shape — High | — |
 | P-19 | The JSON lists 87 keys and 12 areas | data-env | `python3 -c` over the JSON → 87 keys in `specificities`; `areas` list length 12 | 32ecfac691 | Seed coverage wrong — High | — |
 | P-20 | The history's `user_id` is the acting session user, always present on a Super Admin request | other | `BaseAction.java:3150-3161` (`getCurrentUser()` reads `SESSION_USER`, may return null); `struts.xml:447` (`requireUser` is in `superAdminStack`, so the action never runs without one) | 32ecfac691 | `user_id` NOT NULL fails — Low | — |
-| P-21 | FreeMarker has no output format or auto-escaping in this project; escaping is explicit `?html` | existence | `APFreemarkerManager.java` (42 lines, no output-format setting); `grep -rn "output_format" marlo-web/src/main/webapp/WEB-INF` → 0; `grep -rhoE '\?html\b' marlo-web/src/main/webapp/WEB-INF \| wc -l` → 7 | 32ecfac691 | SEC-002 mechanism changes — High | — |
+| P-21 | Views render under FreeMarker's HTML output format with auto-escaping (Struts 6.8); `?html` is a parse error there. *(Corrected 2026-12-15, T06 pivot — the original claim "no output format or auto-escaping; escaping is explicit `?html`" was refuted.)* | existence | `MarloParametersTemplateParseTest.java:62-63` (auto-escaping policy + `HTMLOutputFormat`), `:90-95` (`?html` rejected as the application does); `crp/views/home/dashboard.ftl:212-214` (comment: Struts 6.8 auto-escaping, `?html` a parse error); `marlo-parent/pom.xml:25` `struts2.version` 6.8.0 | 9ffc03f6a8 | SEC-002 mechanism changes — High | — |
 | P-22 | `AuditColumnHibernateListener` fills `createdBy`, `activeSince` and `active` on insert, and `modifiedBy` on update, for every `MarloAuditableEntity` | location | `AuditColumnHibernateListener.java:41` (class), `:75-102` (pre-insert), `:141` (`modifiedBy` on update) | 32ecfac691 | Audit columns stay empty — Low | — |
 | P-23 | Struts 6.8.0 binds `sectionAssignments['<key>']` into a `Map<String,String>` on the action, for every stored key (all `\w+`, ≤ 61 chars in the JSON) | data-env | UNVERIFIED — confirm at source before relying on it (`marlo-parent/pom.xml:25` = 6.8.0; binding not run) | — | DD-5 needs another post shape — High | T07 first step: post one assignment and read the bound map |
 | P-24 | Boot does not validate hbm mappings against the schema (`hbm2ddl.auto=validate` is commented out) | data-env | `marlo-data/src/main/resources/hibernate.cfg.xml:16-20` | 32ecfac691 | T01 could rely on boot — Low | — |
