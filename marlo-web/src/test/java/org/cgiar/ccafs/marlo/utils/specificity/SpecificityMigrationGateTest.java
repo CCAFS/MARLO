@@ -16,26 +16,19 @@
 package org.cgiar.ccafs.marlo.utils.specificity;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -46,11 +39,11 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * CHG-SPECGATE-001-T02 (FN-001, FN-002, FN-004 to FN-006, NF-001, NF-002) and CHG-SPECSECT-001-T10 (MIG-001 to
- * MIG-005): every category 2 row a gated migration inserts into {@code parameters} needs an effects entry in the real
- * {@code specificity-metadata.json} and a section set by the code of an earlier-created section. The real run reads
- * the real folder and file; cases A to I and the AC-008 cases run the same gate on a {@link TemporaryFolder}.
+ * MIG-005): a category 2 row a gated migration inserts into {@code parameters} sets no section or sets it by
+ * the code of an earlier-created section. The real run reads the real folder; cases A to I and the AC-008 cases run
+ * the same gate on a {@link TemporaryFolder}.
  */
-public class SpecificityMetadataGateTest {
+public class SpecificityMigrationGateTest {
 
   /** Migrations at or before this one are not read. Move it forward only in a reviewed change. */
   private static final String BASELINE = "V2_6_0_20261215_1512__SeedParameterSections.sql";
@@ -64,8 +57,6 @@ public class SpecificityMetadataGateTest {
   private static final Map<String, String> EXEMPTIONS = Collections.emptyMap();
 
   private static final Path MIGRATIONS = Paths.get("src/main/resources/database/migrations");
-
-  private static final Path REAL_JSON = Paths.get("src/main/resources/specificities/specificity-metadata.json");
 
   private static final String BASE = "V2_6_0_20260101_0000__Baseline.sql";
 
@@ -91,45 +82,6 @@ public class SpecificityMetadataGateTest {
     return new HashSet<>(Arrays.asList(keys));
   }
 
-  private static Map<String, List<String>> declaring(Set<String> keys) {
-    Map<String, List<String>> declared = new LinkedHashMap<>();
-    for (String key : keys) {
-      declared.put(key, Collections.singletonList("screen"));
-    }
-    return declared;
-  }
-
-  /** The real metadata file, read here until the file is removed (CHG-SPECSIMP-001 T03). */
-  private static JsonNode realMetadata() throws IOException {
-    try (InputStream in = Files.newInputStream(REAL_JSON)) {
-      return new ObjectMapper().readTree(in);
-    }
-  }
-
-  private static List<String> texts(JsonNode array) {
-    List<String> values = new ArrayList<>();
-    for (JsonNode item : array) {
-      values.add(item.asText());
-    }
-    return values;
-  }
-
-  /** The allowed effect codes of the real metadata. */
-  private static Set<String> realEffects(JsonNode metadata) {
-    return new LinkedHashSet<>(texts(metadata.path("effects")));
-  }
-
-  /** The declared effects of the real metadata, key by key, unknown values included. */
-  private static Map<String, List<String>> realDeclared(JsonNode metadata) {
-    Map<String, List<String>> declared = new LinkedHashMap<>();
-    Iterator<Map.Entry<String, JsonNode>> fields = metadata.path("specificities").fields();
-    while (fields.hasNext()) {
-      Map.Entry<String, JsonNode> field = fields.next();
-      declared.put(field.getKey(), texts(field.getValue().path("effects")));
-    }
-    return declared;
-  }
-
   private static Set<String> codes(String sql) {
     Set<String> codes = new LinkedHashSet<>();
     for (SpecificityMigrationScanner.Finding finding : SpecificityMigrationScanner.scanSections(sql)) {
@@ -150,27 +102,18 @@ public class SpecificityMetadataGateTest {
     Files.write(folder.getRoot().toPath().resolve(name), sql.getBytes(StandardCharsets.UTF_8));
   }
 
-  private static List<String> gateIn(Path path, String baseline, Map<String, String> exemptions, Set<String> keys)
-    throws IOException {
-    return SpecificityMigrationScanner.gate(path, baseline, exemptions, declaring(keys),
-      Collections.singleton("screen"));
+  private static List<String> gateIn(Path path, String baseline, Map<String, String> exemptions) throws IOException {
+    return SpecificityMigrationScanner.gate(path, baseline, exemptions);
   }
 
-  private List<String> gate(Set<String> keys) throws IOException {
-    return gate(Collections.<String, String>emptyMap(), keys);
-  }
-
-  private List<String> gate(Map<String, String> exemptions, Set<String> keys) throws IOException {
-    return gateIn(folder.getRoot().toPath(), BASE, exemptions, keys);
+  private List<String> gate() throws IOException {
+    return gateIn(folder.getRoot().toPath(), BASE, Collections.<String, String>emptyMap());
   }
 
   @Test
-  public void realRunPassesOnTheRealFolderAndTheRealMetadata() throws IOException {
-    JsonNode metadata = realMetadata();
-    assertFalse("the real metadata file has no specificities", realDeclared(metadata).isEmpty());
+  public void realRunPassesOnTheRealFolder() throws IOException {
     assertTrue("the baseline is not in " + MIGRATIONS.toAbsolutePath(), Files.exists(MIGRATIONS.resolve(BASELINE)));
-    assertEquals(Collections.<String>emptyList(), SpecificityMigrationScanner.gate(MIGRATIONS, BASELINE, EXEMPTIONS,
-      realDeclared(metadata), realEffects(metadata)));
+    assertEquals(Collections.<String>emptyList(), SpecificityMigrationScanner.gate(MIGRATIONS, BASELINE, EXEMPTIONS));
   }
 
   /** I-8: a migration merged from staging between the old baseline and the seed would otherwise go ungated. */
@@ -184,9 +127,7 @@ public class SpecificityMetadataGateTest {
   /** The seed is the one file allowed to move sections (MIG-002), and only because it is the baseline. */
   @Test
   public void theSeedWouldFailTheGateWereItGatedBecauseItUpdatesSections() throws IOException {
-    JsonNode metadata = realMetadata();
-    List<String> failures = SpecificityMigrationScanner.gate(MIGRATIONS, SECTIONS_DDL, EXEMPTIONS,
-      realDeclared(metadata), realEffects(metadata));
+    List<String> failures = SpecificityMigrationScanner.gate(MIGRATIONS, SECTIONS_DDL, EXEMPTIONS);
     assertFalse("the seed gates clean, so its UPDATEs are no longer seen", failures.isEmpty());
     for (String failure : failures) {
       assertTrue(failure, failure.startsWith(BASELINE + ": an UPDATE on parameters sets section_id for '"));
@@ -201,44 +142,11 @@ public class SpecificityMetadataGateTest {
       "feedback", "home", "login", "emails", "reports", "system"), codes(seed));
   }
 
-  /**
-   * P-25: gated from a fixture file named after the real baseline, so the real tree is read but the seed is not gated.
-   * The same fixture passes with its key declared and fails without it.
-   */
-  @Test
-  public void realRunCanFailWhenAKeyIsMissingFromTheMetadata() throws IOException {
-    JsonNode metadata = realMetadata();
-    String fixture = "V2_6_0_20261215_1600__Fixture.sql";
-    String key = "oicr_alliance_alignment_active";
-    Path copy = folder.newFolder("real").toPath();
-    try (DirectoryStream<Path> files = Files.newDirectoryStream(MIGRATIONS, "*.sql")) {
-      for (Path file : files) {
-        Files.copy(file, copy.resolve(file.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
-      }
-    }
-    Files.write(copy.resolve(fixture), (INSERT + "(1, '" + key + "', 'd', 1, 'x', 2, " + SEC + ");")
-      .getBytes(StandardCharsets.UTF_8));
-    Map<String, List<String>> declared = realDeclared(metadata);
-    assertEquals(Collections.<String>emptyList(),
-      SpecificityMigrationScanner.gate(copy, BASELINE, EXEMPTIONS, declared, realEffects(metadata)));
-    declared.remove(key);
-    assertOneFailure(SpecificityMigrationScanner.gate(copy, BASELINE, EXEMPTIONS, declared, realEffects(metadata)),
-      key, fixture, "add it");
-  }
-
-  @Test
-  public void caseAANewCategory2KeyNeedsAMetadataEntry() throws IOException {
-    write(BASE, SECTIONS);
-    write(GATED, INSERT + "(1, 'new_flag', 'd', 1, 'x', 2, " + SEC + ");");
-    assertOneFailure(gate(keys("other")), "new_flag", GATED, "add it");
-    assertEquals(Collections.<String>emptyList(), gate(keys("new_flag")));
-  }
-
   @Test
   public void caseBEveryRowOfAMultiRowInsertIsChecked() throws IOException {
     write(BASE, SECTIONS);
-    write(GATED, INSERT + "(1, 'flag_a', 'd', 1, 'x', 2, " + SEC + "), (1, 'flag_b', 'd', 1, 'x', 2, " + SEC + ");");
-    List<String> failures = gate(keys("flag_a"));
+    write(GATED, INSERT + "(1, 'flag_a', 'd', 1, 'x', 2, " + SEC + "), (1, 'flag_b', 'd', 1, 'x', 2, 7);");
+    List<String> failures = gate();
     assertOneFailure(failures, "flag_b");
     assertFalse(failures.toString(), failures.get(0).contains("flag_a"));
   }
@@ -247,7 +155,7 @@ public class SpecificityMetadataGateTest {
   public void caseCAnUpdateThatSetsCategoryNamesBothFixes() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, "UPDATE parameters SET category = 2 WHERE id = 99;");
-    assertOneFailure(gate(keys()), GATED, "cannot read a statement", "rewrite it", "add an exemption with a reason");
+    assertOneFailure(gate(), GATED, "cannot read a statement", "rewrite it", "add an exemption with a reason");
   }
 
   @Test
@@ -255,7 +163,7 @@ public class SpecificityMetadataGateTest {
     write(BASE, SECTIONS);
     write(GATED, INSERT.replace("VALUES ", "SELECT p.global_unit_type_id, p.`key`, 'd', 1, 'x', 2, NULL"
       + " FROM parameters p;"));
-    assertOneFailure(gate(keys()), GATED, "cannot read a statement", "key is not");
+    assertOneFailure(gate(), GATED, "cannot read a statement", "key is not");
   }
 
   @Test
@@ -265,13 +173,13 @@ public class SpecificityMetadataGateTest {
       + INSERT + "(1, 'k_one', 'd', 1, 'x', 1, NULL);\n"
       + "INSERT INTO custom_parameters (parameter_id, `value`) VALUES (1, 'x');\n"
       + "-- " + INSERT + "(1, 'k_two', 'd', 1, 'x', 2, " + SEC + ");");
-    assertEquals(Collections.<String>emptyList(), gate(keys()));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
   public void caseFABaselineThatMatchesNoFileFails() throws IOException {
     write(GATED, "");
-    assertOneFailure(gate(keys()), BASE, "not a file in");
+    assertOneFailure(gate(), BASE, "not a file in");
   }
 
   @Test
@@ -279,13 +187,12 @@ public class SpecificityMetadataGateTest {
     String before = "V2_8_0_20260101_0000__Before.sql";
     String base = "V2_9_0_20260101_0000__Baseline.sql";
     String after = "V2_10_0_20260101_0000__After.sql";
-    write(before, SECTIONS + INSERT + "(1, 'old_before', 'd', 1, 'x', 2, " + SEC + ");");
-    write(base, INSERT + "(1, 'old_at', 'd', 1, 'x', 2, " + SEC + ");");
-    write(after, INSERT + "(1, 'new_after', 'd', 1, 'x', 2, " + SEC + ");");
+    write(before, SECTIONS + INSERT + "(1, 'old_before', 'd', 1, 'x', 2, 7);");
+    write(base, INSERT + "(1, 'old_at', 'd', 1, 'x', 2, 7);");
+    write(after, INSERT + "(1, 'new_after', 'd', 1, 'x', 2, 7);");
     Path path = folder.getRoot().toPath();
     assertEquals(Collections.singletonList(after), SpecificityMigrationScanner.gatedFiles(path, base));
-    assertOneFailure(gateIn(path, base, Collections.<String, String>emptyMap(), keys()),
-      after, "new_after");
+    assertOneFailure(gateIn(path, base, Collections.<String, String>emptyMap()), after, "new_after");
   }
 
   @Test
@@ -294,7 +201,7 @@ public class SpecificityMetadataGateTest {
     write(GATED, "UPDATE parameters SET category = 2 WHERE id = 99;");
     Map<String, String> exemptions = Collections.singletonMap(GATED, "reviewed: one-off data fix, no new key");
     assertEquals(Collections.<String>emptyList(),
-      gateIn(folder.getRoot().toPath(), BASE, exemptions, keys()));
+      gateIn(folder.getRoot().toPath(), BASE, exemptions));
   }
 
   @Test
@@ -308,7 +215,7 @@ public class SpecificityMetadataGateTest {
     exemptions.put(GATED, "  ");
     exemptions.put(missing, "reviewed");
     exemptions.put(early, "reviewed");
-    List<String> failures = gateIn(folder.getRoot().toPath(), BASE, exemptions, keys());
+    List<String> failures = gateIn(folder.getRoot().toPath(), BASE, exemptions);
     assertEquals(failures.toString(), 3, failures.size());
     assertTrue(failures.toString(), failures.get(0).contains(GATED) && failures.get(0).contains("reason"));
     assertTrue(failures.toString(), failures.get(1).contains(missing) && failures.get(1).contains("no such"));
@@ -319,7 +226,7 @@ public class SpecificityMetadataGateTest {
   public void aSqlFileWithANonVersionNameFailsInsteadOfBeingSkipped() throws IOException {
     write(BASE, SECTIONS);
     write("notes.sql", INSERT + "(1, 'hidden', 'd', 1, 'x', 2, " + SEC + ");");
-    assertOneFailure(gate(keys()), "notes.sql", "not a Flyway version");
+    assertOneFailure(gate(), "notes.sql", "not a Flyway version");
   }
 
   @Test
@@ -336,7 +243,7 @@ public class SpecificityMetadataGateTest {
     write("V2_6_0_20261214_1534__DropTipParametersTable.sql",
       "-- Spec changes/remove-tip-module: drop the tip_parameters table. DDL-only and idempotent:\n"
       + "-- IF EXISTS makes it a no-op where the table is absent.\nDROP TABLE IF EXISTS tip_parameters;\n");
-    assertEquals(Collections.<String>emptyList(), gate(keys()));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   // AC-008 (MIG-001 to MIG-005): one gated fixture per case. Each asserts the requirement (file, key and a word of the
@@ -346,26 +253,27 @@ public class SpecificityMetadataGateTest {
     return INSERT + "(1, '" + key + "', 'd', 1, 'x', 2, " + section + ");";
   }
 
+  /** FN-006: a key with no section is allowed; it shows under Other on the Specificities screen. */
   @Test
-  public void ac008aAnInsertWithNoSectionFails() throws IOException {
+  public void ac008aAnInsertWithNoSectionPasses() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, INSERT.replace(", section_id", "") + "(1, 'k_a', 'd', 1, 'x', 2);");
-    assertOneFailure(gate(keys("k_a")), GATED, "k_a", "section_id");
+    assertEquals(Collections.<String>emptyList(), gate());
     write(GATED, INSERT + "(1, 'k_a', 'd', 1, 'x', 2, NULL);");
-    assertOneFailure(gate(keys("k_a")), GATED, "k_a", "section_id");
+    assertEquals(Collections.<String>emptyList(), gate());
     write(GATED, row("k_a", SEC));
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_a")));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
   public void ac008bASectionSetByNumericIdFails() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, row("k_b", "7"));
-    assertOneFailure(gate(keys("k_b")), GATED, "k_b", "numeric id", "code");
+    assertOneFailure(gate(), GATED, "k_b", "numeric id", "code");
     write(GATED, row("k_b", "'7'"));
-    assertOneFailure(gate(keys("k_b")), GATED, "k_b", "numeric id", "code");
+    assertOneFailure(gate(), GATED, "k_b", "numeric id", "code");
     write(GATED, row("k_b", SEC));
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_b")));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
@@ -375,17 +283,17 @@ public class SpecificityMetadataGateTest {
       "UPDATE parameters p JOIN parameter_sections s ON s.code = 'projects' SET p.section_id = s.id"
         + " WHERE p.`key` = 'k_c';", "UPDATE parameters SET section_id := NULL WHERE `key` = 'k_c';"}) {
       write(GATED, update);
-      assertOneFailure(gate(keys()), GATED, "UPDATE", "section_id", "'k_c'", "Specificities screen");
+      assertOneFailure(gate(), GATED, "UPDATE", "section_id", "'k_c'", "Specificities screen");
     }
     write(GATED, "UPDATE parameters SET description = 'section_id = 5' WHERE `key` = 'k_c';");
-    assertEquals(Collections.<String>emptyList(), gate(keys()));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
   public void ac008cAnUpdateOfSeveralKeysNamesEachOne() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, "UPDATE parameters SET section_id = 5 WHERE `key` IN ('k_c1', 'k_c2');");
-    List<String> failures = gate(keys());
+    List<String> failures = gate();
     assertEquals(failures.toString(), 2, failures.size());
     assertTrue(failures.toString(), failures.get(0).contains(GATED) && failures.get(0).contains("'k_c1'"));
     assertTrue(failures.toString(), failures.get(1).contains(GATED) && failures.get(1).contains("'k_c2'"));
@@ -395,31 +303,16 @@ public class SpecificityMetadataGateTest {
   public void ac008cAnUpdateWhoseWhereNamesNoKeyStillFails() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, "UPDATE parameters SET section_id = 5 WHERE id > 3;");
-    assertOneFailure(gate(keys()), GATED, "section_id", "the key(s) its WHERE selects", "Specificities screen");
+    assertOneFailure(gate(), GATED, "section_id", "the key(s) its WHERE selects", "Specificities screen");
   }
 
   @Test
   public void ac008dAnUnknownSectionCodeFails() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, row("k_d", "(SELECT id FROM parameter_sections WHERE code = 'nowhere')"));
-    assertOneFailure(gate(keys("k_d")), GATED, "k_d", "nowhere", "parameter_sections");
+    assertOneFailure(gate(), GATED, "k_d", "nowhere", "parameter_sections");
     write(GATED, row("k_d", SEC));
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_d")));
-  }
-
-  @Test
-  public void ac008eAKeyWithNoEffectsEntryFails() throws IOException {
-    write(BASE, SECTIONS);
-    write(GATED, row("k_e", SEC));
-    assertOneFailure(gate(keys("other")), GATED, "k_e", "effects");
-    Map<String, List<String>> declared = new LinkedHashMap<>();
-    declared.put("k_e", Collections.<String>emptyList());
-    assertOneFailure(SpecificityMigrationScanner.gate(folder.getRoot().toPath(), BASE,
-      Collections.<String, String>emptyMap(), declared, Collections.singleton("screen")), GATED, "k_e", "effects");
-    declared.put("k_e", Arrays.asList("screen", "teleport"));
-    assertOneFailure(SpecificityMigrationScanner.gate(folder.getRoot().toPath(), BASE,
-      Collections.<String, String>emptyMap(), declared, Collections.singleton("screen")), GATED, "k_e", "teleport");
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_e")));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
@@ -427,38 +320,38 @@ public class SpecificityMetadataGateTest {
     write(BASE, "");
     write(GATED, row("k_f", SEC));
     write(LATER, SECTIONS);
-    assertOneFailure(gate(keys("k_f")), GATED, "k_f", "projects", "earlier");
+    assertOneFailure(gate(), GATED, "k_f", "projects", "earlier");
     write(BASE, SECTIONS);
     write(LATER, "");
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_f")));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
   public void ac008gTheOrderInsideOneFileCountsAndCodesCompareWithoutCase() throws IOException {
     write(BASE, "");
     write(GATED, row("k_g", SEC) + "\n" + SECTIONS);
-    assertOneFailure(gate(keys("k_g")), GATED, "k_g", "projects", "earlier");
+    assertOneFailure(gate(), GATED, "k_g", "projects", "earlier");
     write(GATED, SECTIONS + "\n" + row("k_g", SEC.replace("'projects'", "'PROJECTS'")));
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_g")));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
-  public void ac008hAnInsertWithAValidCodeAndAnEffectsEntryPasses() throws IOException {
+  public void ac008hAnInsertWithAValidCodePasses() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, row("k_h", SEC));
-    assertEquals(Collections.<String>emptyList(), gate(keys("k_h")));
+    assertEquals(Collections.<String>emptyList(), gate());
   }
 
   @Test
   public void aSectionInsertTheGateCannotReadFailsInsteadOfBeingSkipped() throws IOException {
     write(BASE, "INSERT INTO parameter_sections (name, sort_order) VALUES ('Projects', 1);");
-    assertOneFailure(gate(keys()), BASE, "parameter_sections", "literal code");
+    assertOneFailure(gate(), BASE, "parameter_sections", "literal code");
   }
 
   @Test
   public void anUnreadableSectionExpressionFailsWithTheSubSelectToWrite() throws IOException {
     write(BASE, SECTIONS);
     write(GATED, row("k_i", "(SELECT id FROM parameter_sections WHERE name = 'Projects')"));
-    assertOneFailure(gate(keys("k_i")), GATED, "cannot read a statement", "section_id", "k_i");
+    assertOneFailure(gate(), GATED, "cannot read a statement", "section_id", "k_i");
   }
 }

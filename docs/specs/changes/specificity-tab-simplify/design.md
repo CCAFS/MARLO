@@ -261,7 +261,7 @@ Checked and harmless (from the same answer):
 | Measure | Estimate |
 |---|---|
 | Tasks | 6 + Leader pre-flight. T01 previews by file name; T02 remove effects; T03 gate; T04 pencil; T05 `agent-context.md`; T06 live verification + HITL |
-| LOC | ~800 changed lines (added + removed, excluding deleted whole files). T01 ~170 (helper ~70, action ~30, FTL ~10, test ~60); T02 ~180 (FTL ~20, JS ~70, CSS ~15, i18n 6, Java tests ~70); T03 ~120; T04 ~230 (FTL ~30, JS ~110, CSS ~50, i18n 2, parse test ~40); T05 ~40; T06 probes ~60. Deleted whole files (JSON, 2 main classes, 1 test) are counted as one line each |
+| LOC | ~1150 changed lines (raised from ~800 at the T03 gate, 2026-12-16, user-approved: T01–T03 ran 782 against ~470 estimated, mostly test rewrites) (added + removed, excluding deleted whole files). T01 ~170 (helper ~70, action ~30, FTL ~10, test ~60); T02 ~180 (FTL ~20, JS ~70, CSS ~15, i18n 6, Java tests ~70); T03 ~120; T04 ~230 (FTL ~30, JS ~110, CSS ~50, i18n 2, parse test ~40); T05 ~40; T06 probes ~60. Deleted whole files (JSON, 2 main classes, 1 test) are counted as one line each |
 | Review rounds | 10: 2 for T04 (keyboard and focus paths), 2 for T06, 1 each for T01, T02, T03 and T05, plus 2 in reserve |
 
 Depth check: Standard matches. Six tasks and about 800 lines are above Lite and below a Full split. There is no

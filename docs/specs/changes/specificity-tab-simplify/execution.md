@@ -185,3 +185,71 @@ owner.
     - It is carried to the T03 and T04 Reviewer briefs as a named conformance check.
   - The budget stays at ~800 LOC. The tripwire stops the run if actual LOC passes it.
   - T02 is committed as `♻️ refactor(parameters): Remove effects from the Specificities tab`.
+
+### CHG-SPECSIMP-001-T03 — Gate: section optional, no JSON — PASS (2026-12-16)
+
+- **Attempts:** 1. **Effort:** medium. **Skills:** `marlo-verify`, `marlo-migration` (gate rules only; no migration
+  written).
+- **Files changed (3):**
+  - `marlo-web/src/main/resources/specificities/specificity-metadata.json` is deleted; the empty `specificities/`
+    folder went with it. `global/images/specificities/` is untouched.
+  - `SpecificityMetadataGateTest.java` → `SpecificityMigrationGateTest.java` (`git mv`, +47 −154):
+    - `REAL_JSON` and the T02 Jackson helpers are removed;
+    - `ac008aAnInsertWithNoSectionFails` → `ac008aAnInsertWithNoSectionPasses` (column absent and `NULL`);
+    - deleted: `realRunCanFailWhenAKeyIsMissingFromTheMetadata`, `caseAANewCategory2KeyNeedsAMetadataEntry` and
+      `ac008eAKeyWithNoEffectsEntryFails`. The third was not named in tasks.md; it tested only MIG-004, and
+      AC-006 requires that no JSON case exists. The Reviewer judged the deletion required.
+    - `caseB` (multi-row) and `caseG` (post-baseline only) used a missing metadata entry as their failing row. They
+      now use a numeric section id `7`. The Reviewer confirmed both still go red on the defect they target.
+  - `SpecificityMigrationScanner.java` (test tree, +9 −39):
+    - `effectsFailure` is deleted, together with the two strings that named the JSON (the T02 forward pointer);
+    - `gate(...)` drops `declared` and `allowed`;
+    - the MISSING failure is removed, and the code check is an explicit `else if (… == Section.CODE)` branch (P-23).
+  - `SpecificityMigrationScannerTest` needed no edit: it has 0 calls to `gate(`.
+- **Implementer verification:**
+  - Clean compile BUILD SUCCESS, 2442 / 1080 / 184.
+  - Suite exit 0, `Tests run: 1865, Failures: 0, Errors: 0, Skipped: 6`. That is 1868 minus the 3 deleted tests.
+  - Checkstyle delta 0; hygiene ok.
+- **Red before the change (HEAD f7ef037934):**
+  `<file>: specificity '<key>' sets no section — add section_id to the INSERT with (SELECT id FROM parameter_sections WHERE code = '<code>').`
+- **Falsifiers (post-change, each reverted, `cmp` match):**
+  1. MISSING restored → `ac008aAnInsertWithNoSectionPasses` fails with
+     `expected:<[]> but was:<[V2_6_0_20260102_0000__Gated.sql: specificity 'k_a' sets no section — add section_id to the INSERT with (SELECT id FROM parameter_sections WHERE code = '<code>').]>`
+  2. ID branch dropped (`if (false)`) → `ac008bASectionSetByNumericIdFails`, `caseB` and `caseG` fail with
+     `[] expected:<1> but was:<0>`.
+  3. Bare `else` → `java.lang.NullPointerException: Cannot invoke "String.toLowerCase(java.util.Locale)" because "code" is null`.
+- **Evidence re-run (Leader inline, non-author):**
+  - Classes wiped, then `mvn -o -pl marlo-web -am test` → exit 0, 2442 / 1080 / 184 compiled,
+    `Tests run: 1865, Failures: 0, Errors: 0, Skipped: 6`.
+  - The AC-003 grep (as amended) returns exactly 1 hit: `MarloParametersTemplateParseTest.java:226`.
+  - **VERIFIED.**
+  - Extra check: a grep for `specificities/` or `metadata.json` in xml, java, ftl, properties and js (`target/` and
+    the preview images excluded) returns 0. Nothing else reads the deleted file.
+- **Reviewer (opus, checklist):** **PASS.**
+  - FN-006 and AC-006 are met:
+    - no section passes;
+    - a numeric id fails (`ac008b`);
+    - MIG-002 fails (`ac008c`);
+    - MIG-003 fails (`ac008d`, `f`, `g`);
+    - MIG-005 holds (caseC, caseD and the unreadable-insert cases);
+    - no JSON case is left.
+  - Baselines and exemptions are unchanged.
+  - Named check, AC-003 as amended 2026-12-16: conforms (1 hit).
+  - The forward pointer is discharged.
+- **ADVISORY (recorded, not acted on):**
+  - **Readability:** the scanner's class Javadoc still cites CHG-SPECGATE-001 FN-001 and the JSON part of FN-006
+    without saying that CHG-SPECSIMP-001 narrows them.
+  - **Readability:** `throws IOException` is still wrapped onto its own line.
+  - **Risk:** a new specificity with no section lands under *Other* with no warning, which is the intended
+    behaviour. Forward pointer to T05 (an agent-context note) and T06 (the live *Other* check).
+- **spawns:**
+  - Implementer: 18 calls, 111,608 tokens, ended complete.
+  - Reviewer: 11 calls, 64,096 tokens, ended complete.
+- **Running totals vs budget:**
+  - Tasks: 3/6.
+  - LOC: T03 = 201 (rename) + 48 (scanner) + 1 (deleted JSON) = 250, against an estimate of ~120. Total 782 / ~800.
+  - Review rounds: 3/10.
+  - **Not over budget yet, but 18 lines from the tripwire.** T04 alone is estimated at ~230, so the budget will be
+    exceeded in T04. Escalated at this gate, before T04 starts, rather than stopping in the middle of T04.
+- **Gate decision (user, 2026-12-16):** the LOC budget is raised from ~800 to ~1150 in design §10, and review rounds
+  stay at 10. T03 is committed.

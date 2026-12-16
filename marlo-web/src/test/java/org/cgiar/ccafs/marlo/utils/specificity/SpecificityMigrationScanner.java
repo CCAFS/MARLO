@@ -843,36 +843,13 @@ final class SpecificityMigrationScanner {
       + creations.get(0).file + ") — create the section in an earlier migration, or before this statement.";
   }
 
-  /** The MIG-004 failure for a key's declared effects, or null when it declares at least one and all are allowed. */
-  private static String effectsFailure(String file, String key, Map<String, List<String>> declared,
-    Set<String> allowed) {
-    if (!declared.containsKey(key)) {
-      return file + ": specificity '" + key + "' has no entry in specificity-metadata.json"
-        + " — add it with an effects array.";
-    }
-    if (declared.get(key).isEmpty()) {
-      return file + ": specificity '" + key + "' declares no effects in specificity-metadata.json"
-        + " — add at least one of " + allowed + ".";
-    }
-    for (String effect : declared.get(key)) {
-      if (!allowed.contains(effect)) {
-        return file + ": specificity '" + key + "' declares the effect '" + effect + "', which is not allowed"
-          + " — use one of " + allowed + ".";
-      }
-    }
-    return null;
-  }
-
   /**
    * The gate check (design 7.3, 7.4): the failure messages, empty when every category 2 key of every gated migration
-   * has an entry in {@code declared} whose effects are all in {@code allowed}, sets its section by an existing
-   * section code, and no gated statement is unreadable or moves a section.
-   *
-   * @param declared the effects each metadata key declares, as written
-   * @param allowed the effect codes the metadata allows
+   * either sets no section (it then shows under Other) or sets it by an existing section code, and no gated
+   * statement is unreadable or moves a section.
    */
-  static List<String> gate(Path folder, String baseline, Map<String, String> exemptions,
-    Map<String, List<String>> declared, Set<String> allowed) throws IOException {
+  static List<String> gate(Path folder, String baseline, Map<String, String> exemptions)
+    throws IOException {
     List<String> failures = new ArrayList<>();
     List<String> all = sqlFiles(folder);
     for (String name : sqlNames(folder)) {
@@ -914,7 +891,7 @@ final class SpecificityMigrationScanner {
             + " — set the section in the INSERT that creates the key, and move an existing key from the Super Admin"
             + " Specificities screen.";
         } else if (finding.isCategory2Insert()) {
-          addInsertFailures(name, finding, declared, allowed, created, reported);
+          addInsertFailures(name, finding, created, reported);
         }
         if (failure != null) {
           reported.add(failure);
@@ -925,20 +902,13 @@ final class SpecificityMigrationScanner {
     return failures;
   }
 
-  private static void addInsertFailures(String name, Finding finding, Map<String, List<String>> declared,
-    Set<String> allowed, Map<String, List<Creation>> created, Set<String> reported) {
+  private static void addInsertFailures(String name, Finding finding,
+    Map<String, List<Creation>> created, Set<String> reported) {
     String key = finding.getKey();
-    String effects = effectsFailure(name, key, declared, allowed);
-    if (effects != null) {
-      reported.add(effects);
-    }
-    if (finding.getSection() == Finding.Section.MISSING) {
-      reported.add(name + ": specificity '" + key + "' sets no section — add section_id to the INSERT with"
-        + " (SELECT id FROM parameter_sections WHERE code = '<code>').");
-    } else if (finding.getSection() == Finding.Section.ID) {
+    if (finding.getSection() == Finding.Section.ID) {
       reported.add(name + ": specificity '" + key + "' sets its section by numeric id — ids differ between"
         + " databases, so use (SELECT id FROM parameter_sections WHERE code = '<code>') instead.");
-    } else {
+    } else if (finding.getSection() == Finding.Section.CODE) {
       String code = sectionCodeFailure(name, finding.getPosition(), key, finding.getSectionCode(), created);
       if (code != null) {
         reported.add(code);

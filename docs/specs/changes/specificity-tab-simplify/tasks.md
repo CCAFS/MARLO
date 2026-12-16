@@ -177,7 +177,7 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ### CHG-SPECSIMP-001-T03 — Gate: section optional, no JSON
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T02
+- **Status:** [x] · **Size:** S · **Depends on:** T02
 - **Requirements:** FN-006:
   - an insert with no section passes and shows under *Other*;
   - BUT a numeric id fails, naming key and file;
