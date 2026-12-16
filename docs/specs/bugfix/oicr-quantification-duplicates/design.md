@@ -174,7 +174,7 @@ found.
 | Measure | Expected |
 |---|---|
 | Tasks | 5 |
-| Production LOC | ~70 (manager ~50, action ~15, interface ~5) |
+| Production LOC | ~100 (amended 2026-12-16 by the owner at the T02 tripwire: 99 actual — impl +70, interface +16, action +13; was ~70) |
 | Test LOC | ~450 (amended twice on 2026-12-16 by the owner: 413 after T01, 448 after T03; was ~310) |
 | Migration LOC | ~50 (amended 2026-12-16 by the owner after the T04 rework: 48 actual; was ~35) |
 | Review rounds | 8 (amended 2026-12-16 by the owner before T05; was 7, T02 and T04 budget 2 each) |

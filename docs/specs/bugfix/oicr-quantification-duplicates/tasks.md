@@ -29,7 +29,7 @@
 ## 2. Pre-flight Checklist
 
 - [x] `requirements.md`, `design.md` approved (pre-approved mode; judgment round 2 APPROVED).
-- [ ] Worktree clean except this spec folder; HEAD = `b5c2bf87dc`.
+- [x] Worktree clean except this spec folder; base `b5c2bf87dc` (spec committed on top as `e1e0b8ae41`).
 - [x] **Baseline (blocks T04):** the Leader captures, read-only on `aiccradb`, the per-(OICR, phase) binary distinct-value
       counts and the surplus count (P-8 query) into `execution.md`. Expected: 22,748 rows, 18,201 surplus, 2,371 groups,
       100 OICRs.
@@ -174,7 +174,8 @@
   Then add one line to the ai-context doc: value-matched replication compares boxed values with `equals`, never `==`.
 - **Skills:** `marlo-verify`
 - **Falsifier:** run step 1 against a build of `b5c2bf87dc` on the same copy → later phases grow (+756 as in the
-  reproduction); step 2 with the stale-collection model wrong shows 1 or 4 rows instead of 2.
+  reproduction); step 2 with the stale-collection model wrong (DD-7 removed) shows 2 rows instead of 1 in a later phase (amended FN-002;
+  corrected by `/akili-validate` 2026-12-16).
 - **Red run:** the proposal's reproduction (+756 on `b5c2bf87dc`) is the observed baseline red; re-observed if the copy
   differs.
 - **Disqualifier:** a check run before the page JS initialised (memory: browser save tests wait for JS init); a 500 on
