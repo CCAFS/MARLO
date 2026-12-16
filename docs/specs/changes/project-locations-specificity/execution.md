@@ -28,12 +28,12 @@ every row.
 
 ## Budget Tracking
 
-| Measure | Budget (design §13) | Running total |
+| Measure | Budget (design §13, amended 2026-12-16 after the T02 tripwire) | Running total |
 |---|---|---|
-| Tasks | 4 | 1 (T01) |
-| Production LOC | ~60 | 53 |
-| Test LOC | ~300–380 | 202 |
-| Review rounds | 6 | 2 |
+| Tasks | 4 | 2 (T01, T02) |
+| Production LOC | ~85 (was ~60) | ~73 |
+| Test LOC | ~690 (was ~300–380) | 469 |
+| Review rounds | 6 | 3 |
 
 ## Task Execution History
 
@@ -134,5 +134,102 @@ every row.
 | Production LOC | ~60 | 53 | migration 19 vs ~15, BaseAction 30 vs ~20. T02–T04 were budgeted ~31; at this rate the spec may exceed ~60 — **watch at T02** |
 | Test LOC | ~300–380 | 202 | |
 | Review rounds | 6 | 2 (two parallel verdicts) | |
+
+**Final verification:** PASS.
+
+### CHG-LOCSPEC-001-T02 — Validation entry points: Check for missing fields and Open for Project Leaders
+
+| Field | Value |
+|---|---|
+| Final status | **PASS** (attempt 1) |
+| Date | 2026-12-16 |
+| Requirements covered | LOCSPEC-FN-003, FN-004, NF-001; AC-3 (including its BUT), AC-4 (including its BUT) |
+| Implementer attempts | 1 |
+| Skills / effort | `marlo-verify`, `error-handling-patterns` (as listed) · medium |
+| Review mode | Lens checklist (single Reviewer) |
+
+**Attempt 1**
+
+- **Files changed:**
+  - `marlo-web/.../action/json/project/ValidateProjectSectionAction.java`: +8, early return as the first statement of `execute()`
+  - `marlo-web/.../action/json/project/ProjectLeaderEditAction.java`: switch moved into package-private `validateSection(ProjectSectionStatusEnum)`; `LOCATIONS` guarded; numstat +39/−30, about 12 net
+  - `marlo-web/src/test/java/.../action/json/project/ValidateProjectSectionActionLocationsHiddenTest.java` (new, 118 lines, 3 tests)
+  - `marlo-web/src/test/java/.../action/json/project/ProjectLeaderEditActionLocationsHiddenTest.java` (new, 149 lines, 3 tests)
+  - Both production files are CRLF, and CRLF was kept.
+- **Implementer verification:**
+  - Clean compile: exit 0.
+  - Tests with `-am` (`ValidateProjectSectionAction*Test`, the leader test, `ProjectSectionValidatorLoadersTest`): exit 0, 33 run, 0 failures.
+  - Checkstyle `--baseline` on the 4 files: HEAD=1, tree=1, delta 0. The pre-existing MethodLength of `execute()` went from 473 to 481 lines.
+  - Java hygiene: ok on all 4 files.
+- **Falsifier reds (observed in T02, quoted from the Implementer).** Each mutation was applied to the production code,
+  run, and restored; the restore was checked with `cmp`.
+  1. Early return deleted: `aHiddenLocationsSectionIsCompleteWithoutValidatingOrReadingTheStatus` red,
+     `ComparisonFailure: expected:<[]> but was:<[empty]>`.
+  2. Early return ignores `sectionName`: `aHiddenLocationsFlagDoesNotAffectAnotherSection` red,
+     `AssertionError: expected:<1> but was:<0>`.
+  3. `LOCATIONS` condition dropped:
+     - `aHiddenLocationsSectionIsNotValidated` red (bare `AssertionError`);
+     - `everyOtherSectionIsValidatedAsWhenLocationsIsShown` red,
+       `expected:<[validateProjectDescription, validateProjectParnters, validateProjectOutcomes, validateProjectDeliverables, validateProjectActivities]> but was:<[...`.
+  4. Condition inverted: the two tests in 3 plus `aShownLocationsSectionIsValidatedOnce`, red with
+     `expected:<1> but was:<0>`.
+- **Consumers:** `ValidateProjectSectionActionStoredSectionsTest` (4), `...TextTest` (3), `...InnovationsTest` (4),
+  `...DeliverablesTest` (9), `ProjectSectionValidatorLoadersTest` (7): all green.
+- **Evidence re-run (Leader, inline, non-author):** **VERIFIED**. Clean compile exit 0. The surefire reports for the 7
+  selected classes show 3 + 3 + 4 + 3 + 4 + 9 + 7 = 33 tests, 0 failures, 0 errors. Checkstyle `--baseline` on the 4
+  files gave HEAD=1, tree=1, delta=0. `file` reports both production files as CRLF.
+- **Reviewer verdict:** **PASS**.
+  - The early return comes before the not-in-phase block.
+  - The response shape matches `projectSubmit.js:264,275`.
+  - Comparing the moved switch line by line against HEAD, only the indentation, the method boundary and the
+    `LOCATIONS` guard changed.
+  - The leader test loops over `ProjectSectionStatusEnum.values()`, so the Disqualifier is met.
+  - The `loadProvider` override is harmless to what the tests assert.
+- **runtime events:** none.
+- **spawns:** Implementer 21 calls, 130,500 tokens, ended complete; Reviewer 15 calls, 61,231 tokens, ended complete.
+
+**Not Done / Assumptions (verbatim summary from the Implementer; assumptions only, no owed item):**
+- "`ProjectSectionValidator` has no seam to record calls with only null collaborators, so each test uses a
+  `RecordingValidator` subclass. Its `super(...)` call passes 47 nulls, matching the single `@Inject` constructor, and
+  it overrides the validate methods. If that constructor changes, both tests need the null count updated."
+- "The Validate action test overrides the public `loadProvider` as a no-op. The real one casts the text provider to
+  `MarloLocalizedTextProvider`, which would throw with the null provider."
+- "In the leader test, `getCurrentCrp()` returns null without a session, so PARTNERS runs with a null crp. It does
+  not affect what the tests assert."
+
+**ADVISORY (recorded, not actioned):**
+- Reliability: the guard compares `"locations".equals(sectionName)` case-sensitively, while `validSection` and the
+  switch use `ProjectSectionStatusEnum.value()` (`equalsIgnoreCase`). A hand-crafted request with
+  `sectionName=Locations` misses the guard and writes a `locations` status. The UI always sends lowercase, so the spec
+  wording is met. The owner was told at the gate. It is not minted as a task (*Advisory Never Becomes A Task*).
+- Readability/risk: the 47-null constructor pattern is repeated in 2 test files; a shared helper would help if a
+  third copy appears.
+- Reliability: no test fails if the `validateSection(...)` call is removed from the loop in `execute()` (not
+  required by the spec).
+- Readability: `ValidateProjectSectionAction.execute()` MethodLength debt grew from 473 to 481 lines (delta 0).
+
+**Budget (running totals after T02): TRIPWIRE FIRED.**
+
+| Measure | Budget | After T02 | Status |
+|---|---|---|---|
+| Tasks | 4 | 2 | ok |
+| Production LOC | ~60 | ~73 (53 + ~20) | **over by ~13 (+22 %)** |
+| Test LOC | ~300–380 | 469 (202 + 267) | **over by ~89 against the upper bound** |
+| Review rounds | 6 | 3 | ok |
+
+- **Cause:**
+  - Production: the T01 migration header comment and the resolver's javadoc and catch block (+10 against the
+    estimate); T02 was on its own estimate.
+  - Tests: the no-Mockito harness (Proxy fakes, reflection, two 47-null stub constructors) costs ~45 LOC per gate case,
+    not ~25–30. This is the KZ-…partner-request-routing-specificity-1 class again.
+- **Projection:**
+  - T03: ~10 production and ~120 test.
+  - T04: ~1 production and ~100 test.
+  - Final: about 85 production and 690 test.
+- **Action:** stopped and escalated to the owner before T03, as the tripwire requires. Not auto-approved.
+- **Owner decision (2026-12-16):** option 1 — accept the overrun and continue with T03 under the amended budget
+  (~85 production LOC, ~690 test LOC; tasks and review rounds unchanged). No scope change. Recorded in `design.md` §13.
+  Options declined: narrower tests in T03/T04 (T03 is the security surface; T04 carries the mandatory FreeMarker
+  render gate) and pausing.
 
 **Final verification:** PASS.

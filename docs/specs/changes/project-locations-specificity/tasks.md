@@ -91,7 +91,7 @@
 
 ### CHG-LOCSPEC-001-T02 — Validation entry points: Check for missing fields and Open for Project Leaders
 
-- **Status:** [ ]
+- **Status:** [x] PASS 2026-12-16 (execution.md)
 - **Depends on:** T01
 - **Module:** marlo-web
 - **Requirements:** LOCSPEC-FN-003, FN-004, NF-001; AC-3 (including its BUT), AC-4 (including its BUT)

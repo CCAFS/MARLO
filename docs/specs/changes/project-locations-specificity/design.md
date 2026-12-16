@@ -208,6 +208,11 @@ URL), `shared-state` (the `locations` section status is read and written by seve
 | Test LOC | ~300–380: about 9 gate cases at ~25–30 LOC each (KZ-changes--partner-request-routing-specificity-1), plus the menu render test (~100, after the ProjectStudiesProjectIdRenderTest precedent). *Amended at tasks 2026-12-16 from ~280.* |
 | Review rounds | 6 (1–2 per task; T02 and T03 touch the save and validation pipeline, so budget 2 each) |
 
+**Amended 2026-12-16 after the T02 budget tripwire (owner decision, option 1):** Production LOC ~85 and Test LOC
+~690; tasks and review rounds unchanged. Cause: the no-Mockito harness costs ~45 LOC per gate case rather than
+~25–30, and the migration header and the resolver's javadoc and catch block added ~10 production lines. Scope is
+unchanged. See `execution.md` → T02 budget block.
+
 ## 14. Open Risks
 
 | Risk | Mitigation |

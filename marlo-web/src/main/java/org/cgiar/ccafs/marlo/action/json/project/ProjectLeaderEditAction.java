@@ -92,36 +92,7 @@ public class ProjectLeaderEditAction extends BaseAction {
       status.put("ok", true);
 
       for (ProjectSectionStatusEnum projectSectionStatusEnum : ProjectSectionStatusEnum.values()) {
-        switch (projectSectionStatusEnum) {
-
-          case LOCATIONS:
-            validateProject.validateProjectLocations(this, this.projectId);
-            break;
-          case DESCRIPTION:
-            validateProject.validateProjectDescription(this, this.projectId);
-            break;
-          case ACTIVITIES:
-            validateProject.validateProjectActivities(this, this.projectId);
-            break;
-          case PARTNERS:
-            validateProject.validateProjectParnters(this, this.projectId, this.getCurrentCrp());
-            break;
-            /*
-             * case BUDGET:
-             * validateProject.validateProjectBudgets(this, this.projectId);
-             * break;
-             */
-          case DELIVERABLES:
-            validateProject.validateProjectDeliverables(this, this.projectId);
-            break;
-
-          case OUTCOMES:
-            validateProject.validateProjectOutcomes(this, this.projectId);
-            break;
-
-          default:
-            break;
-        }
+        this.validateSection(projectSectionStatusEnum);
       }
     } else {
       status.put("ok", false);
@@ -130,6 +101,44 @@ public class ProjectLeaderEditAction extends BaseAction {
     return Action.SUCCESS;
   }
 
+
+  /**
+   * Validates one project section; a hidden Locations section is not validated.
+   */
+  void validateSection(ProjectSectionStatusEnum projectSectionStatusEnum) {
+    switch (projectSectionStatusEnum) {
+
+      case LOCATIONS:
+        if (!this.isProjectLocationsSectionHidden()) {
+          validateProject.validateProjectLocations(this, this.projectId);
+        }
+        break;
+      case DESCRIPTION:
+        validateProject.validateProjectDescription(this, this.projectId);
+        break;
+      case ACTIVITIES:
+        validateProject.validateProjectActivities(this, this.projectId);
+        break;
+      case PARTNERS:
+        validateProject.validateProjectParnters(this, this.projectId, this.getCurrentCrp());
+        break;
+        /*
+         * case BUDGET:
+         * validateProject.validateProjectBudgets(this, this.projectId);
+         * break;
+         */
+      case DELIVERABLES:
+        validateProject.validateProjectDeliverables(this, this.projectId);
+        break;
+
+      case OUTCOMES:
+        validateProject.validateProjectOutcomes(this, this.projectId);
+        break;
+
+      default:
+        break;
+    }
+  }
 
   public long getProjectId() {
     return projectId;
