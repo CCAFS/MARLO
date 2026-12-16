@@ -209,6 +209,70 @@ public class ParameterSectionManagerImplTest {
     assertEquals("1", this.historyDao.rows.get(1).getNewValue());
   }
 
+  // OPS-001, FN-004: the seed leaves description NULL and the screen posts "" for it: that is not a change.
+  @Test
+  public void aNullDescriptionPostedAsEmptyWritesNoRowAndStaysNull() {
+    this.sectionDao.stored(1L).setDescription(null);
+
+    this.manager.saveCatalog(this.catalogWithDescriptionOfFirst(""), this.admin);
+
+    assertTrue("NULL to empty is not a change, so nothing is audited", this.historyDao.rows.isEmpty());
+    assertNull(this.sectionDao.stored(1L).getDescription());
+  }
+
+  @Test
+  public void aNullDescriptionPostedAsWhitespaceWritesNoRowAndStaysNull() {
+    this.sectionDao.stored(1L).setDescription(null);
+
+    this.manager.saveCatalog(this.catalogWithDescriptionOfFirst("   "), this.admin);
+
+    assertTrue("NULL to blank is not a change, so nothing is audited", this.historyDao.rows.isEmpty());
+    assertNull(this.sectionDao.stored(1L).getDescription());
+  }
+
+  @Test
+  public void aNullDescriptionPostedWithTextWritesOneRowAndStoresTheTextAsPosted() {
+    this.sectionDao.stored(1L).setDescription(null);
+
+    this.manager.saveCatalog(this.catalogWithDescriptionOfFirst(" text "), this.admin);
+
+    assertEquals(1, this.historyDao.rows.size());
+    ParameterSectionHistory row = this.historyDao.rows.get(0);
+    assertEquals("SECTION_DESCRIPTION_CHANGED", row.getEvent());
+    assertNull(row.getOldValue());
+    assertEquals(" text ", row.getNewValue());
+    assertEquals(" text ", this.sectionDao.stored(1L).getDescription());
+  }
+
+  @Test
+  public void aDescriptionClearedToEmptyWritesOneRowAndIsStoredAsNull() {
+    this.manager.saveCatalog(this.catalogWithDescriptionOfFirst(""), this.admin);
+
+    assertEquals(1, this.historyDao.rows.size());
+    ParameterSectionHistory row = this.historyDao.rows.get(0);
+    assertEquals("SECTION_DESCRIPTION_CHANGED", row.getEvent());
+    assertEquals("Projects tab", row.getOldValue());
+    assertNull(row.getNewValue());
+    assertNull(this.sectionDao.stored(1L).getDescription());
+  }
+
+  @Test
+  public void aNewSectionWithAnEmptyDescriptionIsStoredWithNull() {
+    ParameterSection posted = section(null, "newsec", "New section", "", 0, true);
+
+    this.manager.saveCatalog(Arrays.asList(posted), this.admin);
+
+    assertEquals(1, this.sectionDao.saved.size());
+    assertNull(this.sectionDao.saved.get(0).getDescription());
+  }
+
+  private List<ParameterSection> catalogWithDescriptionOfFirst(String description) {
+    return Arrays.asList(
+      section(1L, "projects", "Projects", description, 0, true),
+      section(2L, "deliverables", "Deliverables", "Deliverables tab", 0, true),
+      section(3L, "innovations", "Innovations", "Innovations tab", 0, true));
+  }
+
   // P-20: every history row is signed, so no user means no write at all.
   @Test
   public void aSaveWithoutUserWritesNothing() {

@@ -692,3 +692,63 @@ text is stale; `agent-context.md` documents it as such. Candidate for a later on
   complete.
 - **Running budget (since `b950127a5c`, excluding docs):** tasks 11/12; LOC +5,594 of ≈ 6,000 (firm cap, T11 is
   docs only); review rounds 23 of 18–24. Remaining: T12 (live HITL).
+
+## Pending Items For staging — addendum (2026-12-16, found during T12)
+
+The T11 sweep recorded `docs/ux-ui/design.md` as current; it is not. Rule 8-03 asks for the new screen and
+components to be listed. The file is constitutional, so the items are recorded here and applied on `staging`.
+
+| # | File | Gap | Change to apply |
+|---|---|---|---|
+| 4 | `docs/ux-ui/design.md` §4.13 Super Admin | No row for the new screen | Add `superadmin/specificitySections.ftl` · Operate · `button[name="save"]` · note: sections catalog, no delete, code read-only after create |
+| 5 | `docs/ux-ui/design.md` §8.6 Screen namespaces | No row for the two scoped stylesheets blocks | Add `.specificitySections` (sections screen) and `.crpParameters` `spec-*` (Specificities tab), both in `superadmin/superadmin.css`, palette: shared tokens (89 `var(--marlo-*)`, 0 literals), breakpoint: none of their own |
+| 6 | `docs/ux-ui/design.md` §8.5 Redesign components | New components not listed | Add the filter chip (`button[aria-pressed]` + count), the `role=switch` toggle ("Only enabled"), the active-filter summary with "Clear all" (`aria-live`), and the up/down order control, with their `superadmin.css` selectors |
+
+## T12 — Live verification — run 1 (2026-12-16): PRODUCT_BUG found, owner decision
+
+- **Setup:** `zz_specprev` restored to its pre-spec state (section objects and their two `schema_version` rows
+  dropped; 266 rows / 87 keys; `custom_parameters` equal to `zz_parity_cp_start`); clean `install` at `e4553d54e2`
+  (2442 / 1081 / 184); Flyway applied 1502 + 1512 at startup. Evidence: `probes/t12-live-verification.md`,
+  `probes/t12-history.tsv`.
+- **Results:** AC-001, AC-003 (5 refusals with nothing persisted; create / rename / reorder / deactivate), AC-004,
+  AC-005, AC-006 (14/14), AC-007 (4/4 + new tab), AC-010 XSS and anonymous POST, the six GET-with-save probes,
+  AC-011, AC-012 and the T01 consumers passed as recorded in the probe file.
+- **Not run:** logged-in non-Super-Admin session (one local account); the T07 binding-falsifier mutation.
+- **PRODUCT_BUG:** the seed leaves `parameter_sections.description` NULL, the sections form posts "", and
+  `ParameterSectionManagerImpl` (line 143, `Objects.equals(oldDescription, saved.getDescription())`) treats NULL vs
+  "" as a change: the first save rewrites all 12 descriptions to "" and writes 12 `SECTION_DESCRIPTION_CHANGED` rows
+  nobody made (history ids 1–12).
+- **Budget tripwire:** review rounds 23 of 18–24; the fix plus the T12 review takes the run to about 26.
+- **Owner decision (2026-12-16):** "sí, arregla el defecto y añade los pendientes" — fix in this spec, review-round
+  overrun to about 26 accepted; pending items 4–6 added above. Questions on the non-admin session and the T07
+  mutation run remain open.
+
+## T12 fix — Blank section description stored as NULL — PASS (2026-12-16)
+
+- **Scope:** the PRODUCT_BUG of T12 run 1, owner-approved fix inside this spec. Effort high; skills `marlo-verify`,
+  `tdd`, `error-handling-patterns`.
+- **Files changed:** `ParameterSectionManagerImpl.java` (new private `blankToNull`; `createSection` stores it;
+  `updateSection` stores the normalized value and compares old and new normalized values);
+  `ParameterSectionManagerImplTest.java` (+5 cases).
+- **Red before the fix:** `Tests run: 12, Failures: 4` — "NULL to empty is not a change, so nothing is audited",
+  "NULL to blank is not a change, so nothing is audited", `expected null, but was:<>` ×2.
+- **Falsifier:** `updateSection` without `blankToNull` on the posted value → `Failures: 3`; restored, `cmp` identical.
+- **Implementer verification:** wiped `install` exit 0, compiled 2442 / 1081 / 184; 1864 run, 0 failures, 6 skipped;
+  Checkstyle delta 0.
+- **Evidence re-run (Leader-inline):** VERIFIED — same command, exit 0, 2442 / 1081 / 184, 1864 / 0 / 0 / 6,
+  `ParameterSectionManagerImplTest` 12 / 0.
+- **Reviewer (conformance + reliability/risk):** PASS — both write paths normalize; NULL / "" / whitespace never
+  audited; real changes audited once; a stored "" normalized to NULL is a storage-form change, not a description
+  change under OPS-001; no other writer of `ParameterSection.description`.
+- **ADVISORY:** `trim()` does not strip U+00A0 (consider `isBlank()`); history rows 1–12 written in the T12 run-1
+  environment are known noise (that database was reset, so they no longer exist there); an optional test for a stored
+  "" posted as "".
+- **Live re-check:** see the re-check table in `probes/t12-live-verification.md`: first save writes only
+  `SECTION_CREATED`, the 13 descriptions stay NULL; a real change and its clearing write one row each.
+- **Implementer assumption (verbatim gist):** the stored old value is normalized too, so a legacy stored "" vs a
+  posted "" writes no row; databases already holding "" are not repaired (no migration).
+- **spawns:** implementer#1 15 calls, 102,299 tokens, ended complete; reviewer#1 8 calls, 51,286 tokens, ended
+  complete.
+- **Running budget (since `b950127a5c`, excluding docs):** tasks 11/12 (T12 open); LOC +5,667 of ≈ 6,000 (+73 net
+  for the fix); review rounds 24 of 18–24 (overrun to ~26 accepted by the owner 2026-12-16). Remaining: the T12
+  review and HITL pause; open questions on the non-admin session and the T07 mutation run.

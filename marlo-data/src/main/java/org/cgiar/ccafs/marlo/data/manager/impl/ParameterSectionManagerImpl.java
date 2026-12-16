@@ -109,11 +109,19 @@ public class ParameterSectionManagerImpl implements ParameterSectionManager {
     ParameterSection created = new ParameterSection();
     created.setCode(posted.getCode());
     created.setName(posted.getName());
-    created.setDescription(posted.getDescription());
+    created.setDescription(this.blankToNull(posted.getDescription()));
     created.setActive(posted.isActive());
     created.setSortOrder(position);
     ParameterSection saved = parameterSectionDAO.save(created);
     this.writeHistory(EVENT_CREATED, saved, "", saved.getCode() + "|" + saved.getName(), user);
+  }
+
+  /** A blank description (null, empty or whitespace only) is stored as NULL; real text is kept exactly as posted. */
+  private String blankToNull(String description) {
+    if (description == null || description.trim().isEmpty()) {
+      return null;
+    }
+    return description;
   }
 
   /** A detached copy of the fields the reorder comparison needs, taken before the update changes them. */
@@ -128,11 +136,12 @@ public class ParameterSectionManagerImpl implements ParameterSectionManager {
   /** Updates name, description, active flag and order. The code is never copied (FN-005). */
   private ParameterSection updateSection(ParameterSection stored, ParameterSection posted, int position, User user) {
     String oldName = stored.getName();
-    String oldDescription = stored.getDescription();
+    String oldDescription = this.blankToNull(stored.getDescription());
+    String newDescription = this.blankToNull(posted.getDescription());
     boolean oldActive = stored.isActive();
 
     stored.setName(posted.getName());
-    stored.setDescription(posted.getDescription());
+    stored.setDescription(newDescription);
     stored.setActive(posted.isActive());
     stored.setSortOrder(position);
     ParameterSection saved = parameterSectionDAO.save(stored);
@@ -140,8 +149,8 @@ public class ParameterSectionManagerImpl implements ParameterSectionManager {
     if (!Objects.equals(oldName, saved.getName())) {
       this.writeHistory(EVENT_RENAMED, saved, oldName, saved.getName(), user);
     }
-    if (!Objects.equals(oldDescription, saved.getDescription())) {
-      this.writeHistory(EVENT_DESCRIPTION_CHANGED, saved, oldDescription, saved.getDescription(), user);
+    if (!Objects.equals(oldDescription, newDescription)) {
+      this.writeHistory(EVENT_DESCRIPTION_CHANGED, saved, oldDescription, newDescription, user);
     }
     if (oldActive != saved.isActive()) {
       this.writeHistory(saved.isActive() ? EVENT_ACTIVATED : EVENT_DEACTIVATED, saved, oldActive ? "1" : "0",
