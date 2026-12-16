@@ -41,6 +41,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * CHG-SPECPREV-001-T01 (OPS-001, FN-003, FN-007, FN-008): the metadata consistency gate and the loader fallbacks.
+ * Area handling was removed by CHG-SPECSECT-001-T03.
  * <p>
  * {@link #check} is the gate. It runs on the real files (case a, relative paths as in {@code CognitoI18nKeysTest})
  * and on fixtures that each differ from {@link #VALID_JSON} in exactly the one defect they name (cases b to f), so
@@ -56,12 +57,11 @@ public class SpecificityMetadataTest {
 
   private static final Pattern IMAGE_NAME = Pattern.compile("^(.+)-(off|on)\\.png$");
 
-  private static final String VALID_JSON = "{\"areas\":[\"projects\",\"home\"],\"effects\":[\"screen\",\"email\"],"
-    + "\"specificities\":{\"k_one\":{\"area\":\"projects\",\"effects\":[\"screen\"]}}}";
+  private static final String VALID_JSON = "{\"effects\":[\"screen\",\"email\"],"
+    + "\"specificities\":{\"k_one\":{\"effects\":[\"screen\"]}}}";
 
-  private static final String VALID_PROPERTIES = "marloParameters.area.projects=Projects\n"
-    + "marloParameters.area.home=Home\nmarloParameters.area.other=Other\n"
-    + "marloParameters.effect.screen=Screen\nmarloParameters.effect.email=Email\n";
+  private static final String VALID_PROPERTIES =
+    "marloParameters.effect.screen=Screen\nmarloParameters.effect.email=Email\n";
 
   private static final String[] VALID_IMAGES = {"k_one-off.png", "k_one-on.png"};
 
@@ -80,20 +80,12 @@ public class SpecificityMetadataTest {
     if (metadata.getEffects().isEmpty()) {
       problems.add("metadata is empty or unreadable: " + json);
     }
-    for (String key : metadata.getKeysWithUnknownArea()) {
-      problems.add("unknown area for key " + key + ": " + metadata.find(key).get().getDeclaredArea());
-    }
     for (String key : metadata.getKeysWithUnknownEffects()) {
       problems.add("unknown effect for key " + key + ": " + metadata.find(key).get().getDeclaredEffects());
     }
     Properties labels = new Properties();
     try (Reader reader = Files.newBufferedReader(properties, StandardCharsets.UTF_8)) {
       labels.load(reader);
-    }
-    for (String area : metadata.getAreaOrder()) {
-      if (!labels.containsKey("marloParameters.area." + area)) {
-        problems.add("missing i18n key marloParameters.area." + area);
-      }
     }
     for (String effect : metadata.getEffects()) {
       if (!labels.containsKey("marloParameters.effect." + effect)) {
@@ -157,12 +149,6 @@ public class SpecificityMetadataTest {
   }
 
   @Test
-  public void caseBUnknownAreaFailsNamingTheKey() throws IOException {
-    String json = VALID_JSON.replace("\"area\":\"projects\"", "\"area\":\"nowhere\"");
-    assertOneProblemNaming(checkFixture(json, VALID_PROPERTIES, VALID_IMAGES), "k_one");
-  }
-
-  @Test
   public void caseCUnknownEffectFails() throws IOException {
     String json = VALID_JSON.replace("[\"screen\"]}}", "[\"screen\",\"bogus\"]}}");
     assertOneProblemNaming(checkFixture(json, VALID_PROPERTIES, VALID_IMAGES), "bogus");
@@ -181,31 +167,27 @@ public class SpecificityMetadataTest {
   }
 
   @Test
-  public void caseFMissingAreaLabelFails() throws IOException {
-    String properties = VALID_PROPERTIES.replace("marloParameters.area.home=Home\n", "");
-    assertOneProblemNaming(checkFixture(VALID_JSON, properties, VALID_IMAGES), "marloParameters.area.home");
+  public void caseFMissingEffectLabelFails() throws IOException {
+    String properties = VALID_PROPERTIES.replace("marloParameters.effect.email=Email\n", "");
+    assertOneProblemNaming(checkFixture(VALID_JSON, properties, VALID_IMAGES), "marloParameters.effect.email");
   }
 
   @Test
   public void caseGMissingResourceGivesEmptyMetadata() {
     SpecificityMetadata metadata = SpecificityMetadataLoader.load("/specificities/does-not-exist.json");
     assertTrue(metadata.getKeys().isEmpty());
-    assertEquals(1, metadata.getAreaOrder().size());
   }
 
   @Test
   public void caseHMalformedJsonGivesEmptyMetadata() {
-    SpecificityMetadata metadata = parse("{\"areas\": [");
+    SpecificityMetadata metadata = parse("{\"effects\": [");
     assertTrue(metadata.getKeys().isEmpty());
-    assertEquals(1, metadata.getAreaOrder().size());
   }
 
   @Test
-  public void caseIUnknownAreaResolvesToOtherAtRuntime() {
-    String json = VALID_JSON.replace("\"area\":\"projects\"", "\"area\":\"nowhere\"")
-      .replace("[\"screen\"]}}", "[\"screen\",\"bogus\"]}}");
+  public void caseIUnknownEffectIsDroppedAtRuntime() {
+    String json = VALID_JSON.replace("[\"screen\"]}}", "[\"screen\",\"bogus\"]}}");
     SpecificityMetadata.Entry entry = parse(json).find("k_one").get();
-    assertEquals(SpecificityMetadata.OTHER, entry.getArea());
     assertEquals(1, entry.getEffects().size());
     assertEquals("screen", entry.getEffects().get(0));
   }
@@ -216,7 +198,6 @@ public class SpecificityMetadataTest {
     SpecificityMetadata metadata = parse(json);
     assertFalse(metadata.find("system_has_contact_point").isPresent());
     assertTrue("crp_has_contact_point must find its entry", metadata.find("crp_has_contact_point").isPresent());
-    assertEquals("projects", metadata.find("crp_has_contact_point").get().getArea());
   }
 
   @Test

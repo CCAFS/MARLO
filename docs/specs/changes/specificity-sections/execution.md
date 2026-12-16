@@ -412,3 +412,34 @@
   Run stopped at this gate for the owner (Budget Tripwire).
 - **Owner decision (2026-12-15, Budget Tripwire):** "si" to the Leader's recommendation — commit T07 (no push),
   raise the LOC tripwire to ≈ 6,000 as a firm cap (`design.md` §12, amendment 2), continue with T03.
+
+### CHG-SPECSECT-001-T03 — Metadata without area — PASS (2026-12-15, attempt 1)
+
+- **Attempts:** 1 (effort medium). Skills: `marlo-verify`.
+- **Files changed:** `specificity-metadata.json` (top-level `areas` and every `"area"` removed; 87 → 87 keys, 0 keys
+  whose `effects` changed — Leader script against HEAD), `SpecificityMetadata.java` (`areas`, `OTHER`,
+  `getAreaOrder`, `getKeysWithUnknownArea`, `Entry.getArea`, `getDeclaredArea` removed; constructor
+  `(effects, declarations)`, `Declaration(effects)`), `SpecificityMetadataLoader.java` (area parsing and
+  unknown-area WARN removed), `SpecificityMetadataTest.java` (area fixtures/assertions dropped; `caseB` deleted;
+  `caseF` now deletes an effect label; `caseI` rewritten for effects), `global.properties` (13
+  `marloParameters.area.*` keys retired).
+- **Red run (unchanged code, `"sms"` on `ai_section_active`):** 14 run, 1 failure —
+  `caseARealFilesPass ... inconsistent: [unknown effect for key ai_section_active: [screen, sms]]`.
+- **Falsifier (post-change):** 13 run, 1 failure — `AssertionError: real metadata, global.properties and images are
+  inconsistent: [unknown effect for key ai_section_active: [screen, sms]]`; mutation reverted.
+- **Evidence re-run (Leader): VERIFIED** — wiped classes, `mvn -o -pl marlo-data,marlo-web -am test` exit 0,
+  compiled 2442 / 1081 / 184 (test sources unchanged at 184); 1,831 run (baseline 1,832; −1 = the deleted
+  `caseBUnknownAreaFailsNamingTheKey`, which the task requires), 0 failures, 6 skipped; `grep '"area'` JSON → 0;
+  `areaOrder|areaByIndex` in `marloParameters.ftl` → 0. Checkstyle 8.18 delta 0 (Implementer).
+- **Reviewer (lens checklist): PASS** — no remaining reader of the removed API in main/test/FTL/JS/CSS
+  (`MarloParametersTemplateParseTest:143` asserts absence; the seed migration mentions the old labels only in a
+  comment); effect and preview-pair coverage unchanged or stronger (`caseF` now falsifies the effect i18n check).
+  ADVISORY: `SpecificityMetadataTest` Javadoc (:47) still says "cases b to f"; `caseG`/`caseH` could also assert
+  `getEffects().isEmpty()`.
+- **Decisions / assumptions (Implementer, accepted):** loader ERROR reworded to "no specificity has metadata" (the
+  "falls under Other" text is wrong since T07); malformed-JSON fixture `{"areas": [` → `{"effects": [`.
+- **Requirements covered:** MIG-004 (JSON half), D2/DD-8.
+- **spawns:** implementer#1 16 calls, 101,615 tokens, ended complete; reviewer#1 12 calls, 64,152 tokens, ended
+  complete.
+- **Running budget (since `b950127a5c`, excluding docs):** tasks 7/12; LOC +4,213 of ≈ 6,000 (amendment 2, firm
+  cap); review rounds 17 of 18–24. Remaining: T08–T12.

@@ -130,7 +130,7 @@
 
 ### CHG-SPECSECT-001-T03 — Metadata without area
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T07 (grouping must already come from the DB, so the FTL no
+- **Status:** [x] · **Size:** S · **Depends on:** T07 (grouping must already come from the DB, so the FTL no
   longer reads `areaOrder` when area is removed; W-4)
 - **Requirements:** MIG-004 (JSON half), D2/DD-8 (area removed)
 - **Design:** §9, DD-8; P-15

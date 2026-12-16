@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
  * design.md DD-2: read per request, never cached, and never throws to the caller).
  * <p>
  * A missing or invalid source yields {@link SpecificityMetadata#empty()} and one ERROR (FN-007). Entries with an
- * unknown area or effect are kept and reported once in one WARN listing the keys.
+ * unknown effect are kept and reported once in one WARN listing the keys.
  */
 public final class SpecificityMetadataLoader {
 
@@ -81,16 +81,16 @@ public final class SpecificityMetadataLoader {
       logUnknown(metadata, sourceName);
       return metadata;
     } catch (IOException | RuntimeException e) {
-      LOG.error("Specificity metadata unavailable, every specificity falls under Other. Source: {}, cause: {}",
+      LOG.error("Specificity metadata unavailable, no specificity has metadata. Source: {}, cause: {}",
         sourceName, e.getClass().getName());
       return SpecificityMetadata.empty();
     }
   }
 
   private static void logUnknown(SpecificityMetadata metadata, String sourceName) {
-    if (!metadata.getKeysWithUnknownArea().isEmpty() || !metadata.getKeysWithUnknownEffects().isEmpty()) {
-      LOG.warn("Specificity metadata {} unknown area keys (shown under Other): {}; unknown effect keys (dropped): {}",
-        sourceName, metadata.getKeysWithUnknownArea(), metadata.getKeysWithUnknownEffects());
+    if (!metadata.getKeysWithUnknownEffects().isEmpty()) {
+      LOG.warn("Specificity metadata {} unknown effect keys (dropped): {}", sourceName,
+        metadata.getKeysWithUnknownEffects());
     }
   }
 
@@ -102,13 +102,11 @@ public final class SpecificityMetadataLoader {
     JsonNode specificities = root.path("specificities");
     if (specificities.isObject()) {
       specificities.fields().forEachRemaining(field -> {
-        JsonNode area = field.getValue().path("area");
         declarations.put(field.getKey(),
-          new SpecificityMetadata.Declaration(area.isTextual() ? area.asText() : null,
-            texts(field.getValue().path("effects"))));
+          new SpecificityMetadata.Declaration(texts(field.getValue().path("effects"))));
       });
     }
-    return new SpecificityMetadata(texts(root.path("areas")), texts(root.path("effects")), declarations);
+    return new SpecificityMetadata(texts(root.path("effects")), declarations);
   }
 
   private static List<String> texts(JsonNode array) {
