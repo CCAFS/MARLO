@@ -261,7 +261,7 @@ Checked and harmless (from the same answer):
 | Measure | Estimate |
 |---|---|
 | Tasks | 6 + Leader pre-flight. T01 previews by file name; T02 remove effects; T03 gate; T04 pencil; T05 `agent-context.md`; T06 live verification + HITL |
-| LOC | ~1300 changed lines (raised from ~800 to ~1150 at the T03 gate and to ~1300 at the T05 tripwire, 2026-12-16, user-approved: T01–T05 ran 1182, mostly test rewrites and the full agent-context rewrite) (added + removed, excluding deleted whole files). T01 ~170 (helper ~70, action ~30, FTL ~10, test ~60); T02 ~180 (FTL ~20, JS ~70, CSS ~15, i18n 6, Java tests ~70); T03 ~120; T04 ~230 (FTL ~30, JS ~110, CSS ~50, i18n 2, parse test ~40); T05 ~40; T06 probes ~60. Deleted whole files (JSON, 2 main classes, 1 test) are counted as one line each |
+| LOC | ~1650 changed lines (raised from ~800 to ~1150 at the T03 gate, to ~1300 at the T05 tripwire and to ~1650 at the T06 tripwire, 2026-12-16, user-approved: T01–T05 ran 1182, mostly test rewrites and the full agent-context rewrite; T06 added ~440, the walkthrough and the evidence report) (added + removed, excluding deleted whole files). T01 ~170 (helper ~70, action ~30, FTL ~10, test ~60); T02 ~180 (FTL ~20, JS ~70, CSS ~15, i18n 6, Java tests ~70); T03 ~120; T04 ~230 (FTL ~30, JS ~110, CSS ~50, i18n 2, parse test ~40); T05 ~40; T06 probes ~60. Deleted whole files (JSON, 2 main classes, 1 test) are counted as one line each |
 | Review rounds | 10: 2 for T04 (keyboard and focus paths), 2 for T06, 1 each for T01, T02, T03 and T05, plus 2 in reserve |
 
 Depth check: Standard matches. Six tasks and about 800 lines are above Lite and below a Full split. There is no

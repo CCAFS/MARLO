@@ -316,7 +316,7 @@ CHG-SPECSECT-001 and CHG-SUPREDES-001
 
 ### CHG-SPECSIMP-001-T06 — Live verification (HITL)
 
-- **Status:** [ ] · **Size:** M · **Depends on:** T05
+- **Status:** [x] · **Size:** M · **Depends on:** T05
 - **Requirements:** AC-001…AC-009, clause by clause
 - **Design:** §6, §7; P-14, DD-11
 - **Scope:** on `127.0.0.1:8080`, after a build at the branch head, the Leader runs:

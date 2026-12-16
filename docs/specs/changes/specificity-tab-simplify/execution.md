@@ -468,3 +468,92 @@ owner.
   mandate widens pre-approval: an owner brief that says "never stop" or "treat every gate as approved"
   pre-approves routine gates only."
 - **User decision (2026-12-16):** the budget is raised to ~1300 LOC in design §10. T05 is committed, and T06 follows.
+
+### CHG-SPECSIMP-001-T06 — Live verification (HITL) — PASS, awaiting the owner's HITL approval (2026-12-16)
+
+- **Run by:** the Leader, as the task scope assigns (no Implementer spawn; no code changed). **Effort:** high.
+  **Skills:** `marlo-verify`, `impeccable-bridge` (verification rows only; skill source and engine not used, no
+  detector run is in this task's scope).
+- **Environment:** cargo on 8080 with the WAR packaged at the T04 tree (T05 was docs only, so it equals HEAD
+  `88b4ac3b29`). `zz_specprev`. Chrome on macOS, super admin. Cargo hit its background time limit mid-task and was
+  restarted on the same WAR (no build); the session was signed in again.
+- **Files changed (2, new):**
+  - `probes/t06-tab-walkthrough.js` (175 lines): the AC-001 walkthrough, derived from the SECT t09 probe without its
+    effect steps;
+  - `probes/t06-live-verification.md` (~190 lines): the evidence report, scrubbed.
+- **Evidence (full detail in the probe):**
+  - AC-001: 12/12 from a fresh load, fonts loaded. Falsifier: an injected `button.spec-filter-effect` →
+    `FAIL E1 … 1`.
+  - AC-002: a reload with `e:` applies `s:deliverables` and `q:system` (5 rows), drops `e:`, 0 console errors.
+  - AC-003, AC-005, AC-006: cited from the T01–T03 entries; the AC-003 grep re-run here → 1.
+  - AC-004: 4 keys × 2 panes, OFF/ON both loaded (834, 600, 1121, 1121 px); 4 toggles per pane; the key without
+    images has none. The first pane-45 timeout was the lazy load on a collapsed block.
+  - AC-007: Esc, Cancel, Enter and blur from fresh loads, with real clicks, real keys and type-ahead picks (one native
+    `change` each); 0 submits on every non-save path. Real save, reload and DB agree (key under Deliverables, chip 14;
+    history row 9); restored (row 10). The *Other* group appears live with a key that has no section (rows 11–12).
+  - AC-008: 1707 / `f39d3699b5c9db3b` from a fresh iframe load after all saves. Falsifier: a named hidden input →
+    1708 / `41fd7ee1e2fb059a`.
+  - AC-009: NF-001 greps 0/0/0; NF-002 two new keys, no apostrophes, 0 references to the removed keys; Tab reaches
+    the pencil and Cancel, each with a `:focus-visible` outline of solid 2px `rgb(1, 92, 125)`, offset 2px;
+    overflow 0 at 1280×800 and 1024×768 (measured in iframes of those sizes, because the maximized window does not
+    resize); `cache-bust-check.sh` ok for `marloParameters.ftl` (css `-6`, js `-4`).
+- **DB end state:** sections, params and custom equal the pre-flight hashes. History 6 → 12: three round trips, an
+  append-only audit table. **Disqualifier handled:** the first round trip (rows 7–8) used a scripted pick (`value` plus
+  a dispatched `change`), so it is excluded from the evidence and was re-run with type-ahead picks.
+- **Evidence re-run (non-author):** the Reviewer re-derived the probe's expected values from its source and opened
+  every screenshot. The live readings come from the Leader's single run, and no Implementer authored them. This is
+  recorded as a limit of a Leader-run verification task, not as a VERIFIED re-run.
+- **Attempt 1 — Reviewer (opus, checklist; override c): FAIL.**
+  1. S3's word choice compared only with single filters, so a page that ignored the switch or the search could
+     still match. The header claimed otherwise. Violated: the T06 Falsifier and FN-001's AND rule.
+  2. The T02 switch-announcement pointer was not carried to the owner, and the T05 tab-switch pointer had no
+     fallback.
+  3. The caption of the 1024 screenshot claimed the editor was visible.
+- **Attempt 2 (effort high; the report was passed verbatim):**
+  - S3 now also requires the result to be smaller than each pair that drops one filter. Re-run: 12/12. Pair counts
+    14 (switch dropped) and 22 (search dropped) against 7.
+  - Both pointers are now listed under "Known limits carried to the owner".
+  - The caption is corrected.
+- **Reviewer (opus, attempt 2): PASS.** Non-blocking note, applied: the browser-tab outcome is split. If the owner
+  cannot drive the switch, the doc is reworded. If the switch happens and the pick is not confirmed, that is a code
+  defect against §6.3.
+- **ADVISORY (recorded):** `cache-bust-check.sh` lists 15 other FTLs that load `superadmin.css` without a param,
+  kept out of scope by the T04 Leader decision.
+- **Carried to the owner (HITL):** the browser-tab switch while editing; the switch announcement with VoiceOver (or
+  accept the DOM reading); Safari Save-while-editing remains a known limit.
+- **Requirements covered:** AC-001 to AC-009 (FN-001 to FN-008, NF-001 to NF-006), pending the owner's review.
+- **spawns:** Reviewer attempt 1: 17 calls, 97,393 tokens, ended fail. Reviewer attempt 2 (resumed): 4 calls,
+  104,374 tokens, ended complete.
+- **Running totals:**
+  - tasks 6/6;
+  - LOC 1182 + 363 (probes) + ~75 (this entry) ≈ 1620, against the ~1300 budget → **tripwire**;
+  - review rounds 8/10.
+
+## Budget tripwire: at CHG-SPECSIMP-001-T06 (2026-12-16)
+
+- **Measured:** about 1620 changed lines against the ~1300 budget raised at the T05 gate.
+- **Cause:** the T05 estimate for T06 was "~60 lines of probes plus its record". The task scope requires a new
+  walkthrough (175 lines, a derivation of the 230-line SECT probe) and a full evidence report (~190 lines). The
+  estimate counted neither at its real size. No code changed in T06.
+- **Action:** stopped at the T06 gate, together with the HITL pause, and escalated to the user. This stop is never
+  auto-approved. Quoting the rule: "No mandate widens pre-approval: an owner brief that says "never stop" or "treat
+  every gate as approved" pre-approves routine gates only."
+- **User decision (2026-12-16):** the budget is raised to ~1650 LOC in design §10.
+- **HITL (2026-12-16):** the owner approved T06 ("sí, sube a ~1650, haz el commit y sigue"). No separate report was
+  given on the browser-tab switch or the VoiceOver check. Both stay as recorded under "Known limits carried to the
+  owner" in `probes/t06-live-verification.md`.
+
+## Summary
+
+| Task | Result | Attempts | Commit |
+|---|---|---|---|
+| T01 Previews by file name | PASS | 1 | `c33472fc44` |
+| T02 Remove effects | PASS | 1 | `f7ef037934` |
+| T03 Gate: section optional, no JSON | PASS | 1 | `fcf351f036` |
+| T04 Pencil control for the section | PASS | 1 (+ live first step) | `17ce6229e8` |
+| T05 `agent-context.md` | PASS | 2 | `88b4ac3b29` |
+| T06 Live verification (HITL) | PASS, owner-approved | 2 | this commit |
+
+Totals: 6/6 tasks, about 1620 LOC against the final ~1650 budget, and 8/10 review rounds. The budget tripwire fired three
+times (T03, T05, T06), and the user raised the budget each time. Nothing is pushed. Next: `/akili-validate
+changes/specificity-tab-simplify`.
