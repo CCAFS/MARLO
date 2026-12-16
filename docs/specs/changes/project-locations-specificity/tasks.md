@@ -187,7 +187,7 @@
 
 ### CHG-LOCSPEC-001-T04 — Menu, docs and manual acceptance
 
-- **Status:** [~] automated part PASS 2026-12-16 (execution.md); manual acceptance pending
+- **Status:** [x] PASS 2026-12-16 (execution.md; AC-2 submit half handed off)
 - **Depends on:** T01, T02, T03
 - **Module:** marlo-web, docs
 - **Requirements:** LOCSPEC-FN-002, NF-001, NF-002, NF-003, DA-001; AC-1 (menu half), AC-2, AC-7, AC-8 (toggle half), AC-9 (manual half)

@@ -30,7 +30,7 @@ every row.
 
 | Measure | Budget (design §13, amended 2026-12-16 after the T02 tripwire) | Running total |
 |---|---|---|
-| Tasks | 4 | 3 closed (T01–T03); T04 automated part PASS, manual acceptance pending |
+| Tasks | 4 | 4 closed (T01–T04) |
 | Production LOC | ~85 (was ~60) | ~90 — **over by ~5** |
 | Test LOC | ~690 (was ~300–380) | 840 — **over by ~150 (tripwire, T04)** |
 | Review rounds | 6 | 5 |
@@ -299,8 +299,7 @@ every row.
 
 ### CHG-LOCSPEC-001-T04 — Menu, docs and manual acceptance
 
-- **Status:** automated part **PASS**; task stays `[~]` until the manual acceptance table passes or is handed off
-  (Done criteria).
+- **Status:** **PASS** (automated part PASS; manual table below, AC-2 submit half handed off).
 - **Date:** 2026-12-16
 - **Requirements covered (automated):** LOCSPEC-FN-002, NF-001; AC-1 (menu half), AC-2 (menu half).
   Pending manual: AC-2 (submit half), AC-6, AC-7, AC-8 (toggle half), AC-9 (manual half) / P-4.
@@ -358,4 +357,39 @@ every row.
 - **Owner decision (2026-12-16):** accept the test overrun (final ~90 production, ~840 test; no scope change), commit
   the automated part, and have the Leader run the manual acceptance table on the local instance. Recorded in
   `design.md` §13.
+
+#### T04 manual acceptance (Leader, local instance, 2026-12-16)
+
+Run after every worker had reported, with no agent active: `./scripts/run-marlo-java17.sh` (Maven + Cargo, schema
+`partroute_local`), signed in as the local superadmin, browser driven with Playwright, database read with the
+pre-flight queries. Project 102077 (AICCRA, phase 431 AR 2026); switch check on project 102093 (AICCRA_III, phase 446).
+Routes carry the `/projects` namespace (`/marlo-web/projects/AICCRA/…`).
+
+| Row | Flag | Observed | Result |
+|---|---|---|---|
+| Migration (AC-8 migration half, DA-002) | — | Flyway created `parameters` 454/455/456 (types 1/3/4, category 2, format 1, default `false`); 0 `custom_parameters` rows | PASS |
+| NF-001 baseline | off | Menu has `menu-locations`; `sectionsForChecking` lists 8 sections incl. `locations`; "8 of 8 sections" | PASS |
+| AC-8 (toggle half) | off → on | Superadmin → PTF Parameters lists the specificity at `false` for AICCRA and AICCRA_III; saving Yes for AICCRA created row 2894 (`true`). The screen saves every unit at once, so it also created row 2895 for AICCRA_III with the default `false`; per-unit count went 106 → 107, no other parameter touched | PASS |
+| AC-9 / P-4 (immediacy) | on | The next request, same session, no new login: no `menu-locations`, `sectionsForChecking` without `locations`, "7 of 7 sections". **P-4 settled: no stale query cache.** | PASS |
+| AC-2 (menu, completeness) | on | Locations gone from menu and completeness, count drops one section (8 → 7) | PASS |
+| AC-2 (submit half) | on | Not exercisable on this data: project 102077 already has a Reporting 2026 submission (`submissions` id 4991), and AICCRA's Submit is a superadmin-only override that shows regardless of completeness (`menu-projects.ftl` status card) | **Handed off (owner, 2026-12-16)** — needs an unsubmitted, otherwise-complete project and a non-superadmin user |
+| AC-6 | on | `GET …/locations.do?projectID=102077` → "Permission denied!" page; `POST` with `save=true` → "Permission denied!", nothing saved. (The global `403` result renders the page with HTTP 200.) | PASS |
+| AC-7 | on, then off | Checksums after the flag-on GET/POST and after switching back off: `project_locations` 270 `e4b2913dccd01c843692551a2900fa7b`, `project_location_element_types` 1 `9dffeb1336d46b81783c13eaa55ecd95`, `section_statuses` (locations) 16 `81274e1f6803980dc7a6b44188d5f246` — identical to the pre-flight baseline | PASS |
+| AC-9 / NF-003 (unit switch) | AICCRA on, AICCRA_III false | AICCRA_III project 102093 shows Locations ("4 of 9 sections"); switching back to AICCRA hides it again — no carry-over either way | PASS |
+| Flag back off | off | Next request shows `menu-locations`, "8 of 8 sections", and `locations.do` renders "Project Locations" | PASS |
+
+- **Exception emails:** `grep -c "was sent after"` on the run log → 0.
+- **Issue encountered (Leader test error, restored):** the second Parameters save addressed the radio by its
+  positional index (`crps[0].parameters[106]`). After the first save the new row moved to index 26, so index 106 had
+  become `local_pdf_report_engine_active` (row 2751) and the save switched it from `true` to `false` in the local
+  database. Detected by the post-save check (the flag stayed `true`), the prior `true` value was confirmed from the
+  pre-save read of that radio, and a key-addressed save restored it: row 2751 `true`, rows 2894/2895 `false`. Local
+  database only; nothing else changed (per-unit counts 107/107, checksums identical).
+- **Observation (advisory, out of scope):** the PTF Parameters screen binds values by list position and saves every
+  unit in one post. Its indexes shift after a parameter gains its first row, which is the trap above. Pre-existing
+  behaviour of `CrpParametersAction`; recorded, not a task.
+- **Owner decision (2026-12-16):** the owner delegated the manual table to the Leader.
+
+**T04 final status:** PASS — automated part PASS (Reviewer), manual table PASS with AC-2's submit half handed off
+(owner, 2026-12-16), per the Done criteria.
 
