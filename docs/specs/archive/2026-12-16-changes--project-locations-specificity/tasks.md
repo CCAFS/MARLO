@@ -187,7 +187,7 @@
 
 ### CHG-LOCSPEC-001-T04 — Menu, docs and manual acceptance
 
-- **Status:** [x] PASS 2026-12-16 (execution.md; AC-2 submit half handed off)
+- **Status:** [x] PASS 2026-12-16 (execution.md; AC-2 submit half handed off, then proved by render tests in the R2 follow-up)
 - **Depends on:** T01, T02, T03
 - **Module:** marlo-web, docs
 - **Requirements:** LOCSPEC-FN-002, NF-001, NF-002, NF-003, DA-001; AC-1 (menu half), AC-2, AC-7, AC-8 (toggle half), AC-9 (manual half)
@@ -303,7 +303,7 @@ T02 and T03 touch different files and can run in either order after T01.
 
 - [x] T01–T04 Done, each with its falsifiers' reds quoted in `execution.md`.
 - [x] Full `mvn -q -o -pl marlo-web -am test` green; clean compile; Checkstyle delta clean; FreeMarker parse clean.
-- [x] Manual table passed (or handed off with the unrun rows listed): AC-2 submit half handed off (owner, 2026-12-16).
+- [x] Manual table passed (or handed off with the unrun rows listed): AC-2 submit half handed off (owner, 2026-12-16), later proved at the menu decision by render tests (R2 follow-up); the live click-through stays optional.
 - [x] `agent-context.md` and the domain `requirements.md` updated.
 - [ ] `Status` set to Done in the `[SPEC:]` commit after the merge.
 
