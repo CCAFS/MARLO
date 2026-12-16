@@ -177,6 +177,15 @@ public class ValidateProjectSectionAction extends BaseAction {
 
   @Override
   public String execute() throws Exception {
+    if (existProject && validSection
+      && ProjectSectionStatusEnum.value(sectionName) == ProjectSectionStatusEnum.LOCATIONS
+      && this.isProjectLocationsSectionHidden()) {
+      // A hidden Locations section has nothing to validate and no stored status to read back: it is complete.
+      section = new HashMap<String, Object>();
+      section.put("sectionName", sectionName);
+      section.put("missingFields", "");
+      return SUCCESS;
+    }
     if (existProject && validSection && !this.isProjectInPhase()) {
       // A project without information in the phase does not exist in it, so there is nothing to validate: the
       // validators read that information and used to fail with an HTTP 500. The section stays incomplete.

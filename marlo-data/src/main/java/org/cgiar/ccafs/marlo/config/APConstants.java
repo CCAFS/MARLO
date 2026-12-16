@@ -122,6 +122,8 @@ public final class APConstants {
   public static final String AI_SECTION_ACTIVE = "ai_section_active";
   // Allows a project to create its own activities by typing the title. Value MUST equal parameters.key
   public static final String PROJECT_ACTIVITY_CREATION_ACTIVE = "project_activity_creation_active";
+  // Hides the Locations section of projects for a Global Unit. Value MUST equal parameters.key
+  public static final String PROJECT_LOCATIONS_SECTION_HIDDEN = "project_locations_section_hidden";
   // CHG-COGNITO-AUTH-001: per-Global-Unit switch to Amazon Cognito for CGIAR users. Value MUST equal parameters.key
   public static final String COGNITO_AUTH_ACTIVE = "cognito_auth_active";
   // CHG-OTP-LOGIN-001-T21: per-Global-Unit switch for the Center email one-time-code sign-in (boolean, default

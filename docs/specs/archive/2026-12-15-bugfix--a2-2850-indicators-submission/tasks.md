@@ -1,7 +1,7 @@
 # Indicators and Submission Defects (A2-2850..A2-2852) — Tasks
 
 **Spec ID:** BUG-A2850-INDSUB-001
-**Status:** In progress (2026-12-15)
+**Status:** Done (2026-12-15) — UAT passed on aiccratest (QA retest 2026-12-15), archived the same day
 **Last Updated:** 2026-12-15
 **Implements design:** docs/specs/bugfix/a2-2850-indicators-submission/design.md
 **Branching:** `A2-2850-Fix-indicators-and-submission-bugs`, from `origin/staging` at `0ecb627c40`, `--no-track`.

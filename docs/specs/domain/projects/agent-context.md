@@ -42,6 +42,12 @@ Use it to orient quickly, then inspect the actual source files for the target ro
 | Activities | `{crp}/activities` | `ProjectActivitiesAction` | `ProjectActivitiesValidator` | `projectActivities.ftl` |
 | Locations | `{crp}/locations` | `ProjectLocationAction` | `ProjectLocationValidator` | `projectLocations.ftl` |
 
+> Locations can be hidden per unit by the `project_locations_section_hidden` specificity (CHG-LOCSPEC-001).
+> `BaseAction.isProjectLocationsSectionHidden()` is the single gate: the menu item, the section status
+> (`getProjectSectionStatus`), "Check for missing fields" (`ValidateProjectSectionAction`), Open for Project Leaders
+> (`ProjectLeaderEditAction`) and a direct `locations.do` request (the global `403` result: a "Permission denied!" page
+> served with HTTP 200) all read it. Do not re-derive the specificity in an FTL or an action. The Activities section has the same menu-only gap and is a recorded follow-up (not yet gated).
+
 > *(2026-12-10: forward note — the AJAX save work (commit `62b51bd0ad`, branch `feature/ajax-save-no-reload`, not yet
 > on staging) changes the Projects save contract. When it merges into staging, update this file's rules and
 > verification shortlist to match.)*

@@ -5017,6 +5017,11 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
       if (ProjectSectionStatusEnum.value(section.toUpperCase()) == null) {
         return false;
       }
+      // A hidden Locations section counts as complete, and no stored status is consulted for it.
+      if (ProjectSectionStatusEnum.value(section.toUpperCase()) == ProjectSectionStatusEnum.LOCATIONS
+        && this.isProjectLocationsSectionHidden()) {
+        return true;
+      }
       switch (ProjectSectionStatusEnum.value(section.toUpperCase())) {
         case OUTCOMES:
           project = this.projectManager.getProjectById(projectID);
@@ -7286,6 +7291,31 @@ public class BaseAction extends ActionSupport implements Preparable, SessionAwar
       return Boolean.parseBoolean(crpClosed.getValue());
     } catch (Exception e) {
       LOG.debug("Could not read the custom parameter {}, so it is reported as not closed", APConstants.CRP_CLOSED, e);
+      return false;
+    }
+  }
+
+  /**
+   * Tells whether the Locations section of projects is hidden for the current Global Unit.
+   * <p>
+   * The answer comes from the active custom parameter of the Global Unit, read on every call and never from the
+   * session. A missing unit, a missing parameter or a value other than {@code true} means the section is shown.
+   *
+   * @return true when the Locations section is hidden, false otherwise
+   */
+  public boolean isProjectLocationsSectionHidden() {
+    Long currentCrpID = null;
+    try {
+      currentCrpID = this.getCrpID();
+      if (currentCrpID == null) {
+        return false;
+      }
+      CustomParameter hidden = this.customParameterManager
+        .getCustomParameterByParameterKeyAndGlobalUnitId(APConstants.PROJECT_LOCATIONS_SECTION_HIDDEN, currentCrpID);
+      return hidden != null && Boolean.parseBoolean(hidden.getValue());
+    } catch (Exception e) {
+      LOG.debug("Could not read the custom parameter {} for the global unit {}, so the Locations section is shown",
+        APConstants.PROJECT_LOCATIONS_SECTION_HIDDEN, currentCrpID, e);
       return false;
     }
   }

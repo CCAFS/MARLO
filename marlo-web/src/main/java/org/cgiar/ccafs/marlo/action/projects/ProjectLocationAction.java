@@ -1505,8 +1505,24 @@ public class ProjectLocationAction extends BaseAction {
     this.transaction = transaction;
   }
 
+  /**
+   * A hidden Locations section is not reachable directly: no save, delete, or any other flag is dispatched.
+   */
+  // @akili-spec changes/project-locations-specificity
+  @Override
+  public String execute() throws Exception {
+    if (this.isProjectLocationsSectionHidden()) {
+      return NOT_AUTHORIZED;
+    }
+    return super.execute();
+  }
+
   @Override
   public void validate() {
+    // @akili-spec changes/project-locations-specificity
+    if (this.isProjectLocationsSectionHidden()) {
+      return;
+    }
     if (save) {
       if (this.hasSpecificities(this.crpLocationCsvActivities())) {
         if (project.getProjecInfoPhase(this.getActualPhase()).getActivitiesCSVFile() != null

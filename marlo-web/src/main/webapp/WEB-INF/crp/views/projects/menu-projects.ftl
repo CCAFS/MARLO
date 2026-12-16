@@ -37,7 +37,7 @@
       'items': [
       { 'slug': 'description',  'name': 'projects.menu.generalInformation',  'action': 'description',  'active': true, "showCheck": isGlobalUnitProject},
       { 'slug': 'partners',  'name': 'projects.menu.partners',  'action': 'partners',  'active': true, "showCheck": isGlobalUnitProject },
-      { 'slug': 'locations',  'name': 'projects.menu.locations',  'action': 'locations',  'active': true, "showCheck": isGlobalUnitProject  }
+      { 'slug': 'locations',  'name': 'projects.menu.locations',  'action': 'locations',  'active': true, 'show': !((action.projectLocationsSectionHidden)!false), "showCheck": isGlobalUnitProject  }
       ]
     },
     { 'title': 'Indicators', 'show': isCrpProject,

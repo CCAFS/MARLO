@@ -31,7 +31,8 @@ Struts mappings, FTL files, validators, and manager implementations.
   Projects list flow.
 - DOMAIN-PROJECTS-001-FN-002 — The system MUST allow authorized users to edit project description, partners, locations,
   activities, outcomes, budgets, deliverables, innovations, studies, policies, leverages, safeguards, and impacts through
-  existing Struts `.do` actions.
+  existing Struts `.do` actions, unless the unit hides Locations (specificity `project_locations_section_hidden`,
+  CHG-LOCSPEC-001), in which case the Locations section is not offered and is refused on direct access.
 - DOMAIN-PROJECTS-001-FN-003 — The system MUST preserve the current add/edit/delete behavior for list/detail flows such
   as deliverables, innovations, studies, policies, highlights, and project outcomes.
 - DOMAIN-PROJECTS-001-FN-004 — The system MUST keep project submission separate from normal section saves.
