@@ -3,7 +3,7 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-5",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-6",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
@@ -75,11 +75,9 @@
           <div class="spec-preview-viewer__pair">
             <figure class="spec-preview-viewer__figure">
               <figcaption class="spec-preview-viewer__caption"></figcaption>
-              <img class="spec-preview-viewer__img" alt="" />
             </figure>
             <figure class="spec-preview-viewer__figure">
               <figcaption class="spec-preview-viewer__caption"></figcaption>
-              <img class="spec-preview-viewer__img" alt="" />
             </figure>
           </div>
         </dialog>

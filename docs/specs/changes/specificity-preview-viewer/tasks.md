@@ -120,4 +120,5 @@ SPECSECT, SUPREDES and SPECSIMP
 
 ## 4. Estimate
 
-About 300 LOC in two tasks, one PR (with the rest of the branch). No task is `skip-eligible`.
+About 380 LOC in two tasks (raised from ~300 at the T01 gate; actual 388, accepted at the T02 gate, 2026-12-16), one
+PR (with the rest of the branch). No task is `skip-eligible`.

@@ -700,10 +700,13 @@ function openSpecificityViewer(event) {
     var $image = $figure.find('.spec-preview-img');
 
     $(this).find('.spec-preview-viewer__caption').text($figure.find('.spec-preview-caption').text());
-    $(this).find('.spec-preview-viewer__img').attr({
+    // The image is created on open, after the caption, and replaced each time so a slot never holds two
+    // (validation R1: an empty <img> in the template is a broken-image finding).
+    $(this).find('.spec-preview-viewer__img').remove();
+    $('<img class="spec-preview-viewer__img" />').attr({
       'src': $image.attr('src'),
       'alt': $image.attr('alt')
-    });
+    }).appendTo(this);
   });
   $(dialog).find('.spec-preview-viewer__name')
       .text($.trim($link.closest('tr.parameter').find('strong').first().text()));

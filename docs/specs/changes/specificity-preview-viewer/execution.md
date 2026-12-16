@@ -111,3 +111,10 @@
 Both tasks PASS. The viewer opens from any preview thumbnail, closes by button, Esc or backdrop with focus back on
 the thumbnail, leaves the posted field set unchanged (1707 / `f39d3699b5c9db3b`), and degrades to a plain link
 without the script. Next: `/akili-validate changes/specificity-preview-viewer`.
+
+## Post-validation remediation (2026-12-16)
+
+- **R1 (validation FAIL):** the detector flagged the viewer's two empty `<img>` slots (`broken-image`). The
+  `akili-implementer` removed them from `marloParameters.ftl` and made `openSpecificityViewer` create one image per
+  slot on each open; JS cache-busting is now `-6`. The evidence is in `validation-report.md` → *Re-validation*.
+- **R2:** `tasks.md` §4 estimate updated. **R3** (first visit unverified) accepted by the user.
