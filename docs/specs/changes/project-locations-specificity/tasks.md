@@ -30,6 +30,7 @@
 
 ### CHG-LOCSPEC-001-T01 — Specificity foundation: migration, constants, resolver, section status
 
+- **Status:** [x] PASS 2026-12-16 (execution.md)
 - **Depends on:** none
 - **Module:** marlo-web, marlo-data
 - **Requirements:** LOCSPEC-FN-001, FN-005, DA-002, NF-001, NF-003 (resolver half), AC-1 (resolver half), AC-5, AC-8 (migration half), AC-9 (resolver half)
@@ -90,6 +91,7 @@
 
 ### CHG-LOCSPEC-001-T02 — Validation entry points: Check for missing fields and Open for Project Leaders
 
+- **Status:** [ ]
 - **Depends on:** T01
 - **Module:** marlo-web
 - **Requirements:** LOCSPEC-FN-003, FN-004, NF-001; AC-3 (including its BUT), AC-4 (including its BUT)
@@ -146,6 +148,7 @@
 
 ### CHG-LOCSPEC-001-T03 — Direct access to the Locations section
 
+- **Status:** [ ]
 - **Depends on:** T01
 - **Module:** marlo-web
 - **Requirements:** LOCSPEC-SEC-001, NF-001; AC-6 (including its AND IT MUST)
@@ -184,6 +187,7 @@
 
 ### CHG-LOCSPEC-001-T04 — Menu, docs and manual acceptance
 
+- **Status:** [ ]
 - **Depends on:** T01, T02, T03
 - **Module:** marlo-web, docs
 - **Requirements:** LOCSPEC-FN-002, NF-001, NF-002, NF-003, DA-001; AC-1 (menu half), AC-2, AC-7, AC-8 (toggle half), AC-9 (manual half)

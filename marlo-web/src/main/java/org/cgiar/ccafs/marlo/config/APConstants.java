@@ -125,6 +125,8 @@ public final class APConstants {
   public static final String AI_SECTION_ACTIVE = "ai_section_active";
   // Allows a project to create its own activities by typing the title. Value MUST equal parameters.key
   public static final String PROJECT_ACTIVITY_CREATION_ACTIVE = "project_activity_creation_active";
+  // Hides the Locations section of projects for a Global Unit. Value MUST equal parameters.key
+  public static final String PROJECT_LOCATIONS_SECTION_HIDDEN = "project_locations_section_hidden";
   public static final String FEEDBACK_ACTIVE = "feedback_active";
   public static final String FEEDBACK_CLARIFICATION_NEEDED_ACTIVE = "feedback_clarification_needed_active";
   public static final String FEEDBACK_DRAFT_ACTIVE = "feedback_draft_active";
