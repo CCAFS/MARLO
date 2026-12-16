@@ -757,8 +757,40 @@ width: 100% !important;
 }
 
 /* ---- Specificity sections screen (CHG-SPECSECT-001). Every rule is scoped under .specificitySections ---- */
+/* Card (UI-001): head with the title and help text, body with the rows. Shape copied from .prq-card, on tokens */
+.specificitySections.borderBox,
+.specificitySections.borderBox:hover,
+.specificitySections.borderBox:active {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-xl);
+  background: var(--marlo-surface);
+  box-shadow: var(--marlo-shadow-card);
+  transition: none;
+}
+
+.specificitySections .spsec-card__head {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--marlo-border);
+}
+
+.specificitySections .spsec-card__title {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--marlo-ink);
+}
+
+.specificitySections .spsec-card__body {
+  padding: 12px 10px 16px;
+}
+
 .specificitySections .spsec-intro {
-  margin: 0 0 12px;
+  margin: 0;
   color: var(--marlo-text);
 }
 
@@ -808,26 +840,57 @@ width: 100% !important;
   gap: 4px;
 }
 
+/* Button variants (UI-001): primary and ghost, copied from .prq-btn. The variant classes sit beside the hook classes */
+.specificitySections .spsec-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--marlo-radius-md);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.specificitySections .spsec-btn--primary {
+  background: var(--marlo-brand);
+  color: var(--marlo-surface);
+}
+
+.specificitySections .spsec-btn:hover:not(:disabled).spsec-btn--primary {
+  background: var(--marlo-brand-dark);
+  color: var(--marlo-surface);
+}
+
+.specificitySections .spsec-btn--ghost {
+  border-color: var(--marlo-border-strong);
+  background: var(--marlo-surface);
+  color: var(--marlo-ink);
+}
+
+.specificitySections .spsec-btn:hover:not(:disabled).spsec-btn--ghost {
+  background: var(--marlo-surface-sunken);
+  color: var(--marlo-ink);
+}
+
+.specificitySections .spsec-btn:disabled {
+  border-color: var(--marlo-border);
+  background: var(--marlo-neutral-bg);
+  color: var(--marlo-text-muted);
+  cursor: not-allowed;
+}
+
+/* The order buttons are icon-only: they keep their compact size */
 .specificitySections .spsec-move {
   width: 28px;
   height: 30px;
   padding: 0;
-  border: 1px solid var(--marlo-brand-dark);
-  border-radius: var(--marlo-radius-xs);
-  background: var(--marlo-surface);
-  color: var(--marlo-brand-dark);
-  cursor: pointer;
-}
-
-.specificitySections .spsec-move:hover:not(:disabled) {
-  background: var(--marlo-brand-tint-hover);
-}
-
-.specificitySections .spsec-move:disabled {
-  border-color: var(--marlo-border);
-  color: var(--marlo-text);
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .specificitySections .spsec-move:focus-visible,
@@ -910,6 +973,96 @@ width: 100% !important;
 .specificitySections .spsec-footer {
   padding: 12px 8px 0;
   text-align: right;
+}
+
+/*
+ * Save bar (UI-002). It is a direct child of the form, outside the .specificitySections box, so it is scoped under the
+ * form class (NF-001). It is not inside .buttons, so global.js never floats it. The .button-save rules of global.css
+ * are reset at class weight (7-09).
+ */
+.specificitySectionsForm .spsec-saveBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 12px;
+  padding: 10px 12px 10px 18px;
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-lg);
+  background: var(--marlo-surface);
+  box-shadow: var(--marlo-shadow-card);
+}
+
+.specificitySectionsForm .spsec-saveBar__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--marlo-ink);
+}
+
+.specificitySectionsForm .spsec-saveBar__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--marlo-success-solid);
+}
+
+.specificitySectionsForm .spsec-saveBar__state[data-spsec-save-state="dirty"] .spsec-saveBar__dot {
+  background: var(--marlo-warning);
+}
+
+.specificitySectionsForm .spsec-saveBar__actions {
+  flex: none;
+  margin-left: auto;
+}
+
+.specificitySectionsForm .spsec-saveBar .button-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--marlo-radius-md);
+  background: var(--marlo-brand);
+  color: var(--marlo-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.specificitySectionsForm .spsec-saveBar .button-save:hover {
+  background: var(--marlo-brand-dark);
+  color: var(--marlo-surface);
+}
+
+.specificitySectionsForm .spsec-saveBar .button-save:focus-visible {
+  outline: 2px solid var(--marlo-brand-dark);
+  outline-offset: 2px;
+}
+
+.specificitySectionsForm .spsec-saveBar .button-save[disabled] {
+  border-color: var(--marlo-border);
+  background: var(--marlo-neutral-bg) !important;
+  color: var(--marlo-text-muted);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specificitySections .spsec-btn,
+  .specificitySectionsForm .spsec-saveBar .button-save {
+    transition: none;
+  }
 }
 
 /* Narrow widths: the grid collapses to one column per row, so there is never a horizontal scroll (UI-004) */

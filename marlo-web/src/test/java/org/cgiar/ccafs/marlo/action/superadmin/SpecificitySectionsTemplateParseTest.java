@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,6 +146,86 @@ public class SpecificitySectionsTemplateParseTest {
     for (String forbidden : new String[] { "?no_esc", "?noEsc", "noautoesc" }) {
       assertFalse("the input macro must not use " + forbidden, macro.contains(forbidden));
     }
+  }
+
+  /** The template with its FreeMarker comments removed, so a hook named only in a comment never counts. */
+  private static String sourceWithoutComments() throws IOException {
+    return readTemplate().replaceAll("(?s)\\[#--.*?--\\]", "");
+  }
+
+  @Test
+  public void everyHookThePageScriptFindsItsControlsByIsStillInTheTemplate() throws IOException {
+    String source = sourceWithoutComments();
+    // CHG-SUPREDES-001 P-5: the classes, the template row id and the field name prefix of specificitySections.js
+    for (String hook : new String[] { "spsec-row", "spsec-up", "spsec-down", "spsec-switch", "spsec-add",
+      "id=\"specificitySection-template\"", "sections[" }) {
+      assertTrue("the page script finds a control by " + hook + ", the template must keep it", source.contains(hook));
+    }
+    // Each variant class sits beside its hook class on the same element, never in place of it
+    assertTrue("the add control keeps spsec-add and takes the primary variant",
+      Pattern.compile("class=\"[^\"]*spsec-btn--primary[^\"]*spsec-add[^\"]*\"").matcher(source).find());
+    assertEquals("up and down buttons are ghost variants that keep their hook classes", 2,
+      count(source, "class=\"spsec-btn spsec-btn--ghost spsec-move spsec-"));
+  }
+
+  @Test
+  public void theSaveControlKeepsItsNameAndTheLoadingOverlayClass() throws IOException {
+    String source = sourceWithoutComments();
+    Matcher save = Pattern.compile("\\[@s\\.submit[^\\]]*\\]").matcher(source);
+    assertTrue("the Save control must be a s.submit", save.find());
+    assertTrue("Save keeps name=\"save\" and button-save (global.js binds the loading overlay to it): " + save.group(),
+      save.group().contains("name=\"save\"") && save.group().contains("cssClass=\"button-save\""));
+    assertFalse("there is one Save control only", save.find());
+  }
+
+  /** The class attribute of every HTML element still open at the end of the given text, outermost first. */
+  private static List<String> openElementClasses(String html) {
+    List<String> open = new ArrayList<String>();
+    Matcher tag = Pattern.compile("<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>").matcher(html);
+    Pattern classAttribute = Pattern.compile("class=\"([^\"]*)\"");
+    while (tag.find()) {
+      String name = tag.group(2).toLowerCase();
+      if (" hr br input img meta link ".contains(" " + name + " ") || tag.group(3).endsWith("/")) {
+        continue;
+      }
+      if (tag.group(1).isEmpty()) {
+        Matcher cls = classAttribute.matcher(tag.group(3));
+        open.add(cls.find() ? cls.group(1) : "");
+      } else if (!open.isEmpty()) {
+        open.remove(open.size() - 1);
+      }
+    }
+    return open;
+  }
+
+  @Test
+  public void theSaveBarIsADirectChildOfTheFormAndNotInsideAButtonsWrapper() throws IOException {
+    String source = sourceWithoutComments();
+    int bar = source.indexOf("class=\"spsec-saveBar\"");
+    assertTrue("the save bar must exist", bar >= 0);
+    // The element that holds the bar opens at the "<" before its class attribute: look only at what precedes it
+    int barTag = source.lastIndexOf('<', bar);
+    for (String classes : openElementClasses(source.substring(0, barTag))) {
+      assertFalse("the save bar must not sit inside an element with class buttons (global.js would float it): "
+        + classes, Arrays.asList(classes.trim().split("\\s+")).contains("buttons"));
+    }
+    // The form comes from the s.form macro: the bar is a direct child when no HTML element opened after it is open
+    int formOpen = source.lastIndexOf("[@s.form", barTag);
+    int formClose = source.indexOf("[/@s.form]", barTag);
+    assertTrue("the save bar must be inside the form", formOpen >= 0 && formClose > barTag);
+    assertEquals("the save bar must be a direct child of the form, but these elements are still open around it", 0,
+      openElementClasses(source.substring(formOpen, barTag)).size());
+  }
+
+  @Test
+  public void theLiveRegionAndTheSaveStateTextsAreInTheTemplate() throws IOException {
+    String source = sourceWithoutComments();
+    assertTrue("the polite live region must exist",
+      Pattern.compile("class=\"spsec-live[^\"]*\"[^>]*aria-live=\"polite\"").matcher(source).find());
+    assertTrue("the state element must carry the data-spsec-save-state attribute",
+      source.contains("data-spsec-save-state="));
+    assertTrue("the clean text is an i18n key", source.contains("name=\"specificitySections.saveState.clean\""));
+    assertTrue("the dirty text is an i18n key", source.contains("name=\"specificitySections.saveState.dirty\""));
   }
 
   private static int count(String text, String needle) {

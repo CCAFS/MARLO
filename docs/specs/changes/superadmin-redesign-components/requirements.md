@@ -145,7 +145,7 @@ permission denial SHALL stay the same.
 
 | ID | Requirement |
 |---|---|
-| NF-001 | Redesign rules: every new selector is scoped under `.specificitySections` or `.crpParameters` (7-08); values come only from `var(--marlo-*)` tokens: 0 colour literals, 0 new palette variables (7-07, 7-10); `global.css` collisions are reset at class weight (7-09) |
+| NF-001 | Redesign rules: every new selector is scoped under `.specificitySections` or `.crpParameters` (7-08); the sections-screen save bar, which sits outside the `.specificitySections` box as a direct child of the form, is scoped under the form class `.specificitySectionsForm` (owner amendment 2026-12-16); values come only from `var(--marlo-*)` tokens: 0 colour literals, 0 new palette variables (7-07, 7-10); `global.css` collisions are reset at class weight (7-09) |
 | NF-002 | Accessibility (§10): keyboard reaches every control in visual order; 2 px `:focus-visible` ring on every new or restyled control; the save state is text plus dot, never colour alone (10-02); the state change is announced (polite live region); `prefers-reduced-motion` honoured by any transition |
 | NF-003 | Layout: no horizontal overflow on either screen at the §9.4 desktop viewport (1280×800) and at 1024 wide; the sticky bar does not cover the last row when scrolled to the end |
 | NF-004 | i18n: the two save-state texts are i18n keys in `global.properties`, apostrophes doubled (1-08) |

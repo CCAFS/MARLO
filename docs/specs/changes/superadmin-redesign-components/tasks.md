@@ -47,7 +47,7 @@
 
 ### CHG-SUPREDES-001-T01 — Sections screen: card, button variants, save bar with state
 
-- **Status:** [ ] · **Size:** M · **Depends on:** Pre-flight
+- **Status:** [x] · **Size:** M · **Depends on:** Pre-flight
 - **Requirements:** UI-001 (all clauses), UI-002 (all clauses), NF-001, NF-002, NF-004, NF-005 (sections FTL)
 - **Design:** §6.1, §7, DD-1, DD-2, DD-3, DD-5, DD-6, DD-7; Premise Ledger P-1…P-5, P-10, P-11
 - **Scope:**
@@ -59,7 +59,7 @@
       state element (dot + text, `data-spsec-save-state`) and the unchanged Save control (`name="save"`,
       `cssClass="button-save"`);
     - bump the CSS and JS params.
-  - `superadmin.css`: under `.specificitySections` only, the card, the button variants, the save bar and the state.
+  - `superadmin.css`: the card and the button variants under `.specificitySections`; the save bar and its state under `.specificitySectionsForm` (the bar sits outside the `.specificitySections` box; owner amendment 2026-12-16).
     Use tokens only (DD-7), a `:focus-visible` ring on every restyled control, and `prefers-reduced-motion` for any
     transition. Reset `global.css` `.button-save` / button rules at class weight (7-09).
   - `specificitySections.js`: the save state is clean at init. It turns dirty on `input` in `sections[*].name` or
@@ -102,7 +102,7 @@
   - wiped-classes build exit 0 with the full counts, the suite 0 failures (counts quoted);
   - the Checkstyle delta on the test file is 0;
   - the literal grep returns 0;
-  - every new selector in the diff starts with `.specificitySections`
+  - every new selector in the diff starts with `.specificitySections` or `.specificitySectionsForm` (the grep pattern below matches both)
     (`git diff -U0 -- marlo-web/src/main/webapp/global/css/superadmin/superadmin.css | grep -E '^\+[^ /*@}].*\{' | grep -v '\.specificitySections'`
     returns 0);
   - `cache-bust-check.sh` ok line quoted;
@@ -226,6 +226,6 @@ Run in sequence: T01 and T02 share `superadmin.css`, and CLAUDE.md allows one AK
 
 | Measure | Value |
 |---|---|
-| LOC | ~260 (CSS ~170, FTL ~35, JS ~30, properties 2, test ~25) |
+| LOC | ~380 (raised by the owner on 2026-12-16 at the T01 tripwire; was ~260: CSS ~170, FTL ~35, JS ~30, properties 2, test ~25) |
 | Review rounds | 6 |
 | PR strategy | Single PR together with the branch's three specs (one QA cycle). The change is under 400 LOC |

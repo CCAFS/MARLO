@@ -89,7 +89,7 @@ The existing `section.spec-group` gets a border, `--marlo-radius-xl`, the card s
 | Contract | Kept how |
 |---|---|
 | Page-script hooks (8-02, §8.4) | All existing classes, ids and `name`s stay on the same elements; new classes are added beside them (DD-6) |
-| Main form first in the DOM | Sections page has one form (`specificitySectionsForm`, live: `document.forms` = 1); the bar is inside it |
+| Main form first in the DOM | Sections page has one form (class `specificitySectionsForm`, id `specificitySections`; live: `document.forms` = 1); the bar is inside it |
 | Loading overlay on Save | Save keeps class `button-save`: `global.js:518` binds `openLoadPage` to it |
 | No double floating save | The bar is not inside `.buttons`: `global.js:168,198-203` floats only `.buttons .buttons-content` |
 
@@ -97,7 +97,7 @@ The existing `section.spec-group` gets a border, `--marlo-radius-xl`, the card s
 
 | DD | Decision | Why / rejected alternative | Req |
 |---|---|---|---|
-| DD-1 | Rebuild the §8.5 shapes as rules under `.specificitySections` / `.crpParameters` in `superadmin.css` | §8.5 says "copy, not import". `marloInstitutions.css` carries the `.prq` root resets and is scoped to Institutions (`:25-27`). Loading it here would leak those resets. **Rejected:** a shared superadmin kit (Option B, out of scope OQ-1) | NF-001 |
+| DD-1 | Rebuild the §8.5 shapes as rules under `.specificitySections` / `.crpParameters` in `superadmin.css`; the save bar, a direct child of the form outside the `.specificitySections` box (`specificitySections.ftl:33,35`), is scoped under `.specificitySectionsForm` (owner amendment 2026-12-16) | §8.5 says "copy, not import". `marloInstitutions.css` carries the `.prq` root resets and is scoped to Institutions (`:25-27`). Loading it here would leak those resets. **Rejected:** a shared superadmin kit (Option B, out of scope OQ-1) | NF-001 |
 | DD-2 | The sections screen's Save leaves `div.buttons` and moves into `div.spsec-saveBar`, keeping `name="save"` and class `button-save`. The namespace restyles it at class weight over the `global.css` rules (`.button-save` `global.css:6725`, `.buttons button[name=save]` `:3047`) | The `.buttons` wrapper is what `global.js` floats; a sticky bar inside it would fight `positionFixedBot` (R-1). Keeping `button-save` keeps the loading overlay. **Rejected:** keeping `.buttons` and suppressing the float with CSS, because that leaves the scroll handler moving an element we style | UI-002 |
 | DD-3 | Save state in `specificitySections.js`: clean at init. The bar turns dirty on `input` in a name or description field, and after a move, a toggle or an add. The text is announced once per transition through `spsec-live`. A reload resets it to clean. No `beforeunload` prompt | The smallest mechanism that meets UI-002. No serialization diff, because a change that is undone still reads dirty, which is acceptable and matches Partners. **Rejected:** a `beforeunload` warning, which is not requested | UI-002, NF-002 |
 | DD-4 | Specificity groups become cards by CSS only | The existing markup already has the head/body split (`marloParameters.ftl:166-174`). No FTL change means no hook and no Settings/Roles risk | UI-003, UI-004 |
@@ -133,7 +133,7 @@ entries reused unchanged by CHG-SPECSECT-001).
 |---|---|---|---|---|---|---|
 | P-1 | `global.js` floats only `.buttons .buttons-content`, and only when `.buttons` exists | shared-state | `global.js:168-203` (`var $buttons = $('.buttons'); if ($buttons.exists())` … `addClass('positionFixedBot …')`); the only reader of `.buttons` in `global/js/*.js` + `specificitySections.js` (`grep "'\.buttons\|\"\.buttons\|\.buttons'"`, 5 hits, all in `global.js:168-202`) | `60d057f8ea` | DD-2 changes (the float would still hit the bar) — High | — |
 | P-2 | `.button-save` click opens the loading overlay site-wide | shared-state | `global.js:518` `$('.button-save').on("click", openLoadPage)`; `global.js:628-631`; also `globalUnitManagement.js:410` (another screen) | `60d057f8ea` | DD-2 would lose the overlay if the class were dropped — Low | — |
-| P-3 | The sections page has exactly one form, `specificitySectionsForm` | data-env | Live, local instance: `document.forms` → `specificitySectionsForm` only | `60d057f8ea` | The bar placement / form-first rule changes — Low | — |
+| P-3 | The sections page has exactly one form, class `specificitySectionsForm` (id `specificitySections`) | data-env | Live, local instance: `document.forms` = 1, its `id` = `specificitySections` (re-read 2026-12-16); `specificitySections.ftl:33` `cssClass="specificitySectionsForm"` | `60d057f8ea` | The bar placement / form-first rule changes — Low | — |
 | P-4 | A polite live region already exists on the sections screen | existence | `specificitySections.ftl:58` `div.spsec-live sr-only role="status" aria-live="polite"`; live: `[aria-live]` lists `spsec-live sr-only:polite` | `60d057f8ea` | DD-3 needs a new region — Low | — |
 | P-5 | The sections script finds controls by `spsec-up`, `spsec-down`, `spsec-switch`, `spsec-add`, the template id and the form | consumer | `specificitySections.js:15-23,80`; (the file is 108 lines; `grep -n "function \|\.on(\|template"`) | `60d057f8ea` | DD-6 must keep more hooks — High | — |
 | P-6 | The parameters script and the walkthrough read `spec-group`, `spec-group-toggle`, `spec-group-count`, `spec-group-icon`, `data-section` | consumer | `marloParameters.js:52,135,173,178,360,579`; `probes/t09-filter-walkthrough.js:66,269,298-303` | `60d057f8ea` | DD-4 would break filtering if markup changed — High | — |
@@ -149,7 +149,7 @@ entries reused unchanged by CHG-SPECSECT-001).
 | Measure | Estimate |
 |---|---|
 | Tasks | 3 (T01 sections screen; T02 specificity group cards; T03 live verification + HITL) |
-| LOC | ~260: CSS ~170, FTL ~35, JS ~30, properties 2, test ~25 |
+| LOC | ~380 (raised by the owner on 2026-12-16 at the T01 tripwire; was ~260: CSS ~170, FTL ~35, JS ~30, properties 2, test ~25) |
 | Review rounds | 6 (2 per task) |
 
 Depth check: Standard (short) matches. The estimate is above a single-task Lite and well below a Full split.

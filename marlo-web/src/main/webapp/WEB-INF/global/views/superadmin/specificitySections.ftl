@@ -2,8 +2,8 @@
 [#assign title = "MARLO Admin" /]
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
-[#assign customJS = [ "${baseUrlCdn}/global/js/superadmin/specificitySections.js?20261215-1" ] /]
-[#assign customCSS = [ "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261215-2" ] /]
+[#assign customJS = [ "${baseUrlCdn}/global/js/superadmin/specificitySections.js?20261216" ] /]
+[#assign customCSS = [ "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216" ] /]
 [#assign currentSection = "superadmin" /]
 [#assign currentStage = "specificitySections" /]
 
@@ -31,40 +31,52 @@
       </div>
       <div class="col-md-9">
         [@s.form action=actionName method="post" cssClass="specificitySectionsForm" ]
-        <h4 class="sectionTitle">[@s.text name="specificitySections.title" /]</h4>
         <div class="borderBox specificitySections">
-          <p class="spsec-intro">[@s.text name="specificitySections.intro" /]</p>
-
-          <div class="spsec-head" aria-hidden="true">
-            <span class="spsec-h-order">[@s.text name="specificitySections.col.order" /]</span>
-            <span class="spsec-h-code">[@s.text name="specificitySections.col.code" /]</span>
-            <span class="spsec-h-name">[@s.text name="specificitySections.col.name" /]</span>
-            <span class="spsec-h-desc">[@s.text name="specificitySections.col.description" /]</span>
-            <span class="spsec-h-active">[@s.text name="specificitySections.col.active" /]</span>
+          [#-- Card head: the screen title and its help text. Card body: the column head, the rows and the add control --]
+          <div class="spsec-card__head">
+            <h4 class="sectionTitle spsec-card__title">[@s.text name="specificitySections.title" /]</h4>
+            <p class="spsec-intro">[@s.text name="specificitySections.intro" /]</p>
           </div>
 
-          [#-- Every stored section is posted on every save, in the shown order (the order becomes sort_order) --]
-          <ul class="spsec-list" aria-label="[@s.text name="specificitySections.list.label" /]">
-            [#list (sections)![] as section]
-              [@sectionRow section=section index=section_index /]
-            [/#list]
-          </ul>
-          <p class="spsec-empty text-center"[#if (sections)?has_content] hidden[/#if]>[@s.text name="specificitySections.empty" /]</p>
+          <div class="spsec-card__body">
+            <div class="spsec-head" aria-hidden="true">
+              <span class="spsec-h-order">[@s.text name="specificitySections.col.order" /]</span>
+              <span class="spsec-h-code">[@s.text name="specificitySections.col.code" /]</span>
+              <span class="spsec-h-name">[@s.text name="specificitySections.col.name" /]</span>
+              <span class="spsec-h-desc">[@s.text name="specificitySections.col.description" /]</span>
+              <span class="spsec-h-active">[@s.text name="specificitySections.col.active" /]</span>
+            </div>
 
-          <div class="spsec-footer">
-            <button type="button" class="button-blue spsec-add"><span class="glyphicon glyphicon-plus" aria-hidden="true"></span> [@s.text name="specificitySections.button.add" /]</button>
+            [#-- Every stored section is posted on every save, in the shown order (the order becomes sort_order) --]
+            <ul class="spsec-list" aria-label="[@s.text name="specificitySections.list.label" /]">
+              [#list (sections)![] as section]
+                [@sectionRow section=section index=section_index /]
+              [/#list]
+            </ul>
+            <p class="spsec-empty text-center"[#if (sections)?has_content] hidden[/#if]>[@s.text name="specificitySections.empty" /]</p>
+
+            <div class="spsec-footer">
+              <button type="button" class="spsec-btn spsec-btn--primary spsec-add"><span class="glyphicon glyphicon-plus" aria-hidden="true"></span> [@s.text name="specificitySections.button.add" /]</button>
+            </div>
+            [#-- The {0} and {1} placeholders are passed as parameter values on purpose: the script replaces them. --]
+            <div class="spsec-live sr-only" role="status" aria-live="polite"
+              data-tpl-moved="[@s.text name="specificitySections.live.moved"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]"
+              data-tpl-added="[@s.text name="specificitySections.live.added"][@s.param]{0}[/@s.param][/@s.text]"
+              data-label-active="[@s.text name="specificitySections.switch.active" /]"
+              data-label-inactive="[@s.text name="specificitySections.switch.inactive" /]"></div>
           </div>
-          [#-- The {0} and {1} placeholders are passed as parameter values on purpose: the script replaces them. --]
-          <div class="spsec-live sr-only" role="status" aria-live="polite"
-            data-tpl-moved="[@s.text name="specificitySections.live.moved"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]"
-            data-tpl-added="[@s.text name="specificitySections.live.added"][@s.param]{0}[/@s.param][/@s.text]"
-            data-label-active="[@s.text name="specificitySections.switch.active" /]"
-            data-label-inactive="[@s.text name="specificitySections.switch.inactive" /]"></div>
         </div>
 
-        [#-- Section Buttons--]
-        <div class="buttons">
-          <div class="buttons-content">
+        [#-- Save bar: a direct child of the form, never inside .buttons, so global.js does not float a second save
+             control. The state texts are server rendered; the script only switches between them. --]
+        <div class="spsec-saveBar">
+          <span class="spsec-saveBar__state" data-spsec-save-state="clean"
+            data-text-clean="[@s.text name="specificitySections.saveState.clean" /]"
+            data-text-dirty="[@s.text name="specificitySections.saveState.dirty" /]">
+            <span class="spsec-saveBar__dot" aria-hidden="true"></span>
+            <span class="spsec-saveBar__text">[@s.text name="specificitySections.saveState.clean" /]</span>
+          </span>
+          <div class="spsec-saveBar__actions">
             [@s.submit type="button" name="save" cssClass="button-save"]<span class="glyphicon glyphicon-floppy-disk" aria-hidden="true"></span> [@s.text name="form.buttons.save" /][/@s.submit]
           </div>
         </div>
@@ -89,8 +101,8 @@
     <input type="hidden" class="spsec-id" name="${base}.id" value="${(section.id?c)!}" />
     <input type="hidden" class="spsec-active" name="${base}.active" value="${isActive?string('true','false')}" />
     <div class="spsec-cell spsec-order">
-      <button type="button" class="spsec-move spsec-up" aria-label="[@s.text name="specificitySections.button.up" /]"><span class="glyphicon glyphicon-chevron-up" aria-hidden="true"></span></button>
-      <button type="button" class="spsec-move spsec-down" aria-label="[@s.text name="specificitySections.button.down" /]"><span class="glyphicon glyphicon-chevron-down" aria-hidden="true"></span></button>
+      <button type="button" class="spsec-btn spsec-btn--ghost spsec-move spsec-up" aria-label="[@s.text name="specificitySections.button.up" /]"><span class="glyphicon glyphicon-chevron-up" aria-hidden="true"></span></button>
+      <button type="button" class="spsec-btn spsec-btn--ghost spsec-move spsec-down" aria-label="[@s.text name="specificitySections.button.down" /]"><span class="glyphicon glyphicon-chevron-down" aria-hidden="true"></span></button>
     </div>
     <div class="spsec-cell spsec-code">
       [#-- The customForm macro renders the server-side field error (design 8-01); the label is visually hidden, and the

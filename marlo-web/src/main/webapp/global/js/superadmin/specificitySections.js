@@ -21,8 +21,28 @@ function initSpecificitySections() {
   $form.on('click', '.spsec-switch', toggleSectionActive);
   $form.on('click', '.spsec-add', addSection);
   $form.on('submit', updateSectionIndexes);
+  $form.on('input', '.spsec-name-input, .spsec-desc-input', markSectionsDirty);
 
   updateSectionIndexes();
+}
+
+/*
+ * Save state (CHG-SUPREDES-001 UI-002, DD-3): clean when the page loads, dirty after the first edit. The texts are
+ * rendered by the server in the state element; the transition is announced once through the live region. A reload
+ * resets it, and an edit that is undone still reads dirty.
+ */
+function markSectionsDirty() {
+  var $state = $('.specificitySectionsForm [data-spsec-save-state]');
+  if ($state.length === 0 || $state.attr('data-spsec-save-state') === 'dirty') {
+    return;
+  }
+  var text = $state.attr('data-text-dirty') || '';
+  $state.attr('data-spsec-save-state', 'dirty');
+  $state.find('.spsec-saveBar__text').text(text);
+  // The move, add and toggle handlers announce their own result: queue the state after it so neither is lost
+  window.setTimeout(function() {
+    announceSection(text);
+  }, 600);
 }
 
 function sectionRows() {
@@ -60,6 +80,7 @@ function moveSection($row, step, $button) {
     $button.focus();
   }
   announceSection(liveTemplate('moved', [ $row.index() + 1, sectionRows().length ]));
+  markSectionsDirty();
 }
 
 function toggleSectionActive() {
@@ -74,6 +95,7 @@ function toggleSectionActive() {
   $switch.find('.spsec-switch-text').text($live.attr(active ? 'data-label-active' : 'data-label-inactive'));
   $row.find('.spsec-active').val(active ? 'true' : 'false');
   $row.toggleClass('is-inactive', !active);
+  markSectionsDirty();
 }
 
 function addSection() {
@@ -86,6 +108,7 @@ function addSection() {
   updateSectionIndexes();
   $item.find('.spsec-code-input').focus();
   announceSection(liveTemplate('added', [ sectionRows().length ]));
+  markSectionsDirty();
 }
 
 /* Recompute the row index in every field name, and the state of the move buttons (the updateIndexes pattern) */
