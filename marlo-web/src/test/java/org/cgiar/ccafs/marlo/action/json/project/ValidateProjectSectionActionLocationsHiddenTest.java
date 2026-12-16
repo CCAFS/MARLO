@@ -133,6 +133,16 @@ public class ValidateProjectSectionActionLocationsHiddenTest {
   }
 
   @Test
+  public void aHiddenLocationsSectionIsMatchedRegardlessOfTheSectionNameCase() throws Exception {
+    this.hidden = true;
+    Map<String, Object> section = this.run("Locations");
+    assertEquals("Locations", section.get("sectionName"));
+    assertEquals("", section.get("missingFields"));
+    assertTrue(this.validator.calls.isEmpty());
+    assertEquals(0, this.statusReads);
+  }
+
+  @Test
   public void aShownLocationsSectionIsStillValidated() throws Exception {
     this.run("locations");
     assertEquals(1, this.validator.calls.size());

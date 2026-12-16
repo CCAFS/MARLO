@@ -177,7 +177,8 @@ public class ValidateProjectSectionAction extends BaseAction {
 
   @Override
   public String execute() throws Exception {
-    if (existProject && validSection && ProjectSectionStatusEnum.LOCATIONS.getStatus().equals(sectionName)
+    if (existProject && validSection
+      && ProjectSectionStatusEnum.value(sectionName) == ProjectSectionStatusEnum.LOCATIONS
       && this.isProjectLocationsSectionHidden()) {
       // A hidden Locations section has nothing to validate and no stored status to read back: it is complete.
       section = new HashMap<String, Object>();
