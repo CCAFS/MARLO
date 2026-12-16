@@ -48,8 +48,10 @@ SPECSECT, SUPREDES and SPECSIMP
 - **Falsifier:**
   1. Move the `<dialog>` above `[/@s.form]` → the new test fails on the position assertion.
   2. Remove the `<a>` around the ON image → the new test fails on the wrapping assertion.
-  3. Give the Close button `name="close"` → T02's FN-004 hash changes (1,708 controls); the parse test does not see it,
-     which is why T02 owns that check.
+  3. Give the Close button `name="close"` → the hash stays 1707 / `f39d3699b5c9db3b`, because the dialog is outside
+     the form; move the dialog into the form → 1,708 controls. The parse test sees neither, which is why T02 owns this
+     check. (Amended 2026-12-16 at T02: the original text predicted 1,708 for the name alone; observed values in
+     `probes/t02-live-verification.md`.)
 - **Red run:** observed at `badef280a8`: `grep -c "spec-preview-zoom" marloParameters.ftl` → `0` and
   `grep -c "<dialog" marloParameters.ftl` → `0`, so the new test is red against the current template on the wrapping
   assertion. The Implementer quotes the actual assertion message of that red in `execution.md` before the change.
@@ -71,7 +73,7 @@ SPECSECT, SUPREDES and SPECSIMP
 
 ### CHG-SPECVIEW-001-T02 — Live verification (HITL)
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T01
+- **Status:** [x] · **Size:** S · **Depends on:** T01
 - **Requirements:** FN-001 (scenario and both clauses), FN-002 (scenario, BUT, AND IT MUST, the editor note), FN-003
   (modified click), FN-004 (hash), NF-003 (focus ring, cursor, accessible name)
 - **Design:** Flow; P-8 (settles it)
@@ -87,7 +89,8 @@ SPECSECT, SUPREDES and SPECSIMP
   - Scrub the probes (no emails, names, home or scratch paths, credentials) before the commit.
 - **Tests:** live only (no JS harness for this screen).
 - **Falsifier:** open the viewer from row A, then from row B without reloading → the `src` in the dialog must change
-  to B's files; a viewer that keeps A's images fails AC-001. Name the Close button (T01 falsifier 3) → hash 1,708.
+  to B's files; a viewer that keeps A's images fails AC-001. T01 falsifier 3: a named Close button keeps 1707; the
+  dialog moved into the form → 1,708.
 - **Red run:** n/a — a verification task; T01 falsifier 3 is its observed red.
 - **Disqualifier:** a scripted `click()` or a dispatched `keydown` on the dialog is not evidence for Esc or focus;
   use real key and pointer input. A hash read after a save, or on a page loaded with different data, is not the

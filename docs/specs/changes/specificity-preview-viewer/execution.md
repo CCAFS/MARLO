@@ -10,7 +10,7 @@
 | Start commit | `0b07b0d28e` |
 | Approval mode | gated |
 | Leader | opus (T1) · Implementer `akili-implementer` (sonnet, T2) · Reviewer `akili-reviewer` (opus, T3) |
-| Budget | 2 tasks · ~300 LOC · 3 review rounds (design.md, Budget) |
+| Budget | 2 tasks · ~380 LOC (raised from ~300 at the T01 gate) · 3 review rounds (design.md, Budget) |
 
 ## Task Execution History
 
@@ -62,3 +62,52 @@
   (probe + record), which would bring the total to ~360, above the ~300 budget; the Leader flags it now, at the T01
   gate, rather than at the T02 tripwire.
 - **User decision at the T01 gate (2026-12-16):** commit T01, raise the budget to ~380 LOC (design.md, Budget), continue with T02.
+
+### CHG-SPECVIEW-001-T02 — Live verification (HITL)
+
+- **Status:** PASS · **Date:** 2026-12-16 · **Attempts:** 2 (Leader-run live verification; no code) · **Effort:** high
+- **Environment:** local cargo/Tomcat 9 on the WAR packaged at `1f77c5933c`, throwaway DB `zz_specprev`, Google
+  Chrome 158 (macOS). Cargo was stopped after attempt 1 and restarted for the attempt-2 reading.
+- **Files changed:** `probes/t02-viewer-walkthrough.js` (+64), `probes/t02-live-verification.md` (+73), `tasks.md`
+  (+6/−3), `design.md` (+2/−2), `execution.md` (this entry and the Document Control budget).
+- **Execute-time spec edits (decisions made):**
+  - `tasks.md` T01 falsifier 3 amended to the observed values: a named Close button keeps 1707 /
+    `f39d3699b5c9db3b` because the dialog is outside the form; only the dialog moved into the form gives 1,708. The
+    original text predicted 1,708 for the name alone. The T02 falsifier line was amended the same way; a sweep for
+    `1,708` over the spec folder leaves only the amended text, the probe and the report.
+  - `design.md` Premise Ledger P-8 moved to verified (Chrome 158, real input); count line 8 verified, 0 open.
+  - `execution.md` Document Control budget ~300 → ~380 (user decision at the T01 gate).
+- **Attempt 1:** walkthrough H1, H2, F3, G1–G3 6/6 PASS; real-input readings for AC-001–AC-003 and P-8.
+  Reviewer **FAIL**:
+  > The FN-001 clause "the page behind does not scroll … while the viewer is open" has no reading in
+  > `t02-live-verification.md` … Violated Rule: `tasks.md` §3 Coverage, row "FN-001 scenario, page not scrollable /
+  > Tab-trapped | T01 builds, T02 checks"; `requirements.md` FN-001 Scenario, line 60; `tasks.md` T02 Done when.
+  > Remediation: with real input, record `scrollY` and the body class before opening, after a real wheel over the
+  > backdrop with the viewer open, and after each of the three close paths.
+- **Attempt 2:** scroll-lock readings added (fresh reload, clean save state first): open → `scrollY` 8014 unchanged
+  after a 5-tick wheel, 0 scroll events; lock released and page scrolls after Close, Esc and backdrop. Probe hardened
+  per advisories (H2 counts opens, F3 named selector, G guards image count) and re-run from the file on disk: 6/6
+  PASS, same values. Working-tab hash difference (`29b7b7061cbcc969`) reproduced without the viewer: opening the
+  block (`5371d3d9b335ffae`) then its Specificities tab; same sorted multiset; earlier DataTable attribution
+  withdrawn. Reviewer **PASS**; advisory applied (Space reading reworded as a close-path reading); advisory not
+  applied: H2 prints two FAIL lines when the viewer does not open (harmless).
+- **Evidence re-run:** VERIFIED — the Leader ran the probe file verbatim in the page; output matches the quoted block.
+- **P-8 settled:** with the viewer open, Tab never reached page content and a `.crps-list` keydown counter read 0;
+  a real Esc closed the viewer with that counter at 0.
+- **Requirements covered:** FN-001 (scenario, BUT, AND IT MUST), FN-002 (scenario, BUT, AND IT MUST NOT, editor
+  note), FN-003 (Cmd-click), FN-004 (hash, falsifier 3), NF-003 (cursor, focus-ring rule, accessible name).
+- **Limits:** Safari and Firefox not checked; G1–G3 open the viewer with a scripted click inside sized iframes
+  (geometry only). Screenshots stay in `/tmp`.
+- **spawns:** Reviewer 9 calls, 59,128 tokens, ended complete (FAIL); Reviewer (resumed) 1 call, 66,428 tokens,
+  ended complete (PASS).
+- **Running totals:** tasks 2/2 · LOC 388 / ~380 · review rounds 3/3. **Budget note:** LOC is 8 lines (~2 %) over
+  the ~380 tripwire, all in the T02 rework (the scroll-lock paragraph and the probe guards); review rounds reached
+  the cap without exceeding it. Flagged to the user at this HITL gate.
+- **User decision at the T02 gate (2026-12-16):** accept 388 LOC against the ~380 budget, commit T02, continue with
+  `/akili-validate`.
+
+## Summary
+
+Both tasks PASS. The viewer opens from any preview thumbnail, closes by button, Esc or backdrop with focus back on
+the thumbnail, leaves the posted field set unchanged (1707 / `f39d3699b5c9db3b`), and degrades to a plain link
+without the script. Next: `/akili-validate changes/specificity-preview-viewer`.

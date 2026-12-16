@@ -78,7 +78,7 @@ triggered).
 
 ## Premise Ledger
 
-**Count:** 7 verified, 1 `UNVERIFIED` (Low impact: 1, High impact: 0).
+**Count:** 8 verified, 0 `UNVERIFIED` (P-8 settled by T02, 2026-12-16).
 **Blast-radius triggers:** `live-path` (a user action: activating a thumbnail), `shared-state` (focus and Esc are
 read by the section editor), `consumer` (new and existing DOM hooks next to `spec-preview-img`).
 
@@ -91,7 +91,7 @@ read by the section editor), `consumer` (new and existing DOM hooks next to `spe
 | P-5 | No test, JS or CSS outside this screen's three files reads the preview hooks | consumer | `grep -rn "spec-preview-img\|spec-preview-figure\|spec-preview-pair" marlo-web/src docs/specs/changes docs/specs/domain` → only `marloParameters.ftl:326,327,329,331,333` and `superadmin.css:779,785,799` (plus this spec) | `badef280a8` | Consumers list grows (Low) | — |
 | P-6 | The row search reads only `strong` and `small i` inside a row | other | `marloParameters.ftl:320-322` (template comment on the panel) | `badef280a8` | The hint text would leak into search results (Low) | — |
 | P-7 | No overlay or backdrop token exists; `--marlo-ink` and `--marlo-surface` do | existence | `grep -rhn "overlay\|backdrop\|scrim" marlo-web/src/main/webapp/global/css/*.css docs/ux-ui/design.md` → 0 token hits; `marlo-redesign.css:27` `--marlo-ink`, `:34` `--marlo-surface` | `badef280a8` | DD-4 changes (Low) | — |
-| P-8 | In Chrome, `showModal()` makes the rest of the page inert, routes Esc to the dialog's `cancel` event, and keyboard events inside the dialog do not reach `.crps-list` handlers | data-env | `UNVERIFIED — confirm at source before relying on it` | — | FN-002 Esc clause needs explicit `stopPropagation` (Low) | T01 live check in the T06-style session (Chrome, version recorded) |
+| P-8 | In Chrome, `showModal()` makes the rest of the page inert, routes Esc to the dialog's `cancel` event, and keyboard events inside the dialog do not reach `.crps-list` handlers | data-env | Chrome 158, real input: with the viewer open, 3 Tab presses never reached page content and a `.crps-list` keydown counter read 0; a real Esc closed the viewer with that counter at 0 (`probes/t02-live-verification.md`, P-8) | `1f77c5933c` | FN-002 Esc clause needs explicit `stopPropagation` (Low) | — |
 
 **Live path (P-1 + the handler):** user clicks a thumbnail → the click bubbles to `.crps-list` → the new delegated
 handler for `.spec-preview-zoom` (registered in `init`, `marloParameters.js:~66`, beside the existing
