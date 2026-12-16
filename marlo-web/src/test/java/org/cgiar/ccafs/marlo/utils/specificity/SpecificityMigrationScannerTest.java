@@ -23,6 +23,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Test;
@@ -244,6 +246,132 @@ public class SpecificityMigrationScannerTest {
       + " 'ALTER TABLE parameters ADD COLUMN extra INT', 'SELECT 1');\nPREPARE stmt FROM @s;\nEXECUTE stmt;\n"
       + "SET @t = 'UPDATE custom_parameters SET `value` = 1; SELECT id FROM parameters; INSERT INTO tip_parameters"
       + " (`key`) VALUES (1)';");
+  }
+
+  // CHG-SPECSECT-001-T10 (MIG-001 to MIG-003): the section of a category 2 row, the UPDATE of a section, and the
+  // codes a migration creates. Each expectation is written from the SQL in the string.
+
+  private static final String SCOLS = "(global_unit_type_id, `key`, `description`, `format`, default_value, category,"
+    + " section_id)";
+
+  private static final String SHEAD = "INSERT INTO parameters " + SCOLS + " VALUES ";
+
+  private static String values(String section) {
+    return SHEAD + "(1, 'k_s', 'd', 1, 'x', 2, " + section + ");";
+  }
+
+  private static void assertSectionCodes(String sql, String... codes) {
+    List<Finding> expected = new ArrayList<>();
+    for (String code : codes) {
+      expected.add(Finding.sectionCreated(code));
+    }
+    assertEquals(expected, SpecificityMigrationScanner.scanSections(sql));
+  }
+
+  private static void assertSectionUnreadable(String sql) {
+    List<Finding> findings = SpecificityMigrationScanner.scanSections(sql);
+    assertEquals(findings.toString(), 1, findings.size());
+    assertTrue(findings.toString(), findings.get(0).isUnreadable());
+  }
+
+  @Test
+  public void caseVSectionByCodeSubSelectIsReadWithOrWithoutAliasAndQuoting() {
+    assertEquals(Collections.singletonList(Finding.category2Insert("k_s", "projects")), SpecificityMigrationScanner
+      .scan(values("(SELECT id FROM parameter_sections WHERE code = 'projects')")));
+    List<Finding> read = SpecificityMigrationScanner.scan(values("(SELECT s.`id` FROM parameter_sections AS s"
+      + " WHERE s.`code` = 'oicrs')"));
+    assertEquals(Collections.singletonList(Finding.category2Insert("k_s", "oicrs")), read);
+    assertEquals(Collections.singletonList(Finding.category2Insert("k_s", "fundingSources")),
+      SpecificityMigrationScanner.scan(values("(select id from parameter_sections s where code = 'fundingSources')")));
+  }
+
+  @Test
+  public void caseWSectionByIdOrAbsentOrNullIsClassified() {
+    assertEquals(Collections.singletonList(Finding.category2InsertWithSectionId("k_s")),
+      SpecificityMigrationScanner.scan(values("7")));
+    assertEquals(Collections.singletonList(Finding.category2InsertWithSectionId("k_s")),
+      SpecificityMigrationScanner.scan(values("'7'")));
+    assertKeys(values("NULL"), "k_s");
+    assertKeys(HEAD + "VALUES (1, 'k_s', 'd', 1, 'x', 2);", "k_s");
+  }
+
+  @Test
+  public void caseXAnyOtherSectionExpressionIsUnreadable() {
+    for (String section : new String[] {"(SELECT id FROM parameter_sections WHERE id = 5)",
+      "(SELECT id FROM parameter_sections WHERE name = 'Projects')",
+      "(SELECT id FROM parameter_sections WHERE code = 'a' AND is_active = 1)",
+      "(SELECT id FROM parameter_sections WHERE code = c.code)", "(SELECT id FROM sections WHERE code = 'a')",
+      "(SELECT code FROM parameter_sections WHERE code = 'a')", "s.id", "1 + 1", "(7)"}) {
+      assertUnreadable(values(section), "section of 'k_s'");
+    }
+  }
+
+  @Test
+  public void caseYTheSectionOfACategoryOneRowIsNotRead() {
+    assertKeys(SHEAD + "(1, 'k_one', 'd', 1, 'x', 1, 7);");
+  }
+
+  @Test
+  public void caseZSectionInsideAnInsertSelectKeepsItsCode() {
+    assertEquals(Collections.singletonList(Finding.category2Insert("k_sel", "home")),
+      SpecificityMigrationScanner.scan("INSERT INTO parameters " + SCOLS + " SELECT t.type_id, 'k_sel', 'd', '1', 'x',"
+        + " '2', (SELECT id FROM parameter_sections WHERE code = 'home') FROM (SELECT '1' AS type_id UNION ALL"
+        + " SELECT '3') AS t WHERE NOT EXISTS (SELECT 1 FROM parameters WHERE `key` = 'k_sel');"));
+  }
+
+  @Test
+  public void caseAAUpdateThatSetsSectionIdIsASectionUpdateInEveryForm() {
+    for (String update : new String[] {"UPDATE parameters SET section_id = 3 WHERE id = 9;",
+      "UPDATE parameters p SET p.description = 'd', p.section_id := NULL WHERE p.id = 9;",
+      "UPDATE parameters p JOIN parameter_sections s ON s.code = 'home' SET p.section_id = s.id WHERE p.id = 9;",
+      "UPDATE `parameters` SET `section_id` = (SELECT id FROM parameter_sections WHERE code = 'home');"}) {
+      assertEquals(update, Collections.singletonList(Finding.sectionUpdate(null)),
+        SpecificityMigrationScanner.scan(update));
+    }
+    assertKeys("UPDATE parameter_sections SET sort_order = 2 WHERE code = 'home';\n"
+      + "UPDATE parameters SET description = 'section_id = 3' WHERE id = 9;");
+  }
+
+  @Test
+  public void caseABSectionCodesFromValuesAndFromSelectListLiterals() {
+    String head = "INSERT INTO parameter_sections (code, name, sort_order) ";
+    assertSectionCodes(head + "VALUES ('a', 'A', 1), ('b', 'B', 2);", "a", "b");
+    assertSectionCodes(head + "SELECT 'c', 'C', 3 WHERE NOT EXISTS (SELECT 1 FROM parameter_sections);", "c");
+    assertSectionCodes("INSERT INTO marlo.parameter_sections (sort_order, name, `code`) VALUES (1, 'D', 'd');", "d");
+    assertSectionCodes(head + "SELECT 'e', 'E', 1 UNION ALL SELECT 'f', 'F', 2;", "e", "f");
+  }
+
+  @Test
+  public void caseACSectionCodesFromADerivedTableAndTheirPositions() {
+    String seed = "INSERT INTO parameter_sections (code, name, sort_order) SELECT v.code, v.name, v.sort_order"
+      + " FROM (SELECT 'g' AS code, 'G' AS name, 1 AS sort_order) v WHERE NOT EXISTS (SELECT 1 FROM x ps WHERE"
+      + " ps.code = v.code);";
+    assertSectionCodes(seed, "g");
+    assertSectionCodes("INSERT INTO parameter_sections (name, code) SELECT x.n, x.c FROM (SELECT 'H' AS n, 'h' AS c"
+      + " UNION ALL SELECT 'I', 'i') AS x;", "h", "i");
+    List<Finding> found =
+      SpecificityMigrationScanner.scanSections("SELECT 1;\n" + seed + "\n" + seed.replace("'g'", "'j'"));
+    assertEquals(Arrays.asList(1, 2), Arrays.asList(found.get(0).getPosition(), found.get(1).getPosition()));
+  }
+
+  @Test
+  public void caseADSectionInsertsTheScannerCannotReadAreUnreadable() {
+    assertSectionUnreadable("INSERT INTO parameter_sections VALUES (1, 'a', 'A', 1);");
+    assertSectionUnreadable("INSERT INTO parameter_sections (name, sort_order) VALUES ('A', 1);");
+    assertSectionUnreadable("INSERT INTO parameter_sections (code) VALUES (UPPER('a'));");
+    assertSectionUnreadable("INSERT INTO parameter_sections (code) SELECT s.code FROM sections s;");
+    assertSectionUnreadable("INSERT INTO parameter_sections (code, name) VALUES ('a', 'A') ON DUPLICATE KEY UPDATE"
+      + " name = 'B';");
+    assertSectionUnreadable("INSERT INTO parameter_sections (code, name) VALUES ('a');");
+    assertSectionUnreadable("INSERT INTO parameter_sections (code) SELECT v.code FROM (SELECT UPPER('a') AS code) v;");
+    assertSectionUnreadable("INSERT INTO parameter_sections (code) SELECT w.code FROM (SELECT 'a' AS code) v;");
+  }
+
+  @Test
+  public void caseAEOtherTablesAndCommentedSectionInsertsCreateNoCode() {
+    assertSectionCodes("-- INSERT INTO parameter_sections (code) VALUES ('a');\n"
+      + "INSERT INTO parameter_section_history (event) VALUES ('x');\n"
+      + "INSERT INTO parameters " + COLS + " VALUES (1, 'k', 'd', 1, 'x', 2);");
   }
 
   // Held-out real files (DD-6). Keys read from each file: every insert into parameters is category 2 or '2'.

@@ -383,7 +383,7 @@
 
 ### CHG-SPECSECT-001-T10 — Gate rewrite
 
-- **Status:** [ ] · **Size:** L · **Depends on:** T02, T03
+- **Status:** [x] · **Size:** L · **Depends on:** T02, T03
 - **Requirements:** MIG-001, MIG-002, MIG-003 (incl. ordering), MIG-004 (gate half), MIG-005 (failure messages say
   how to fix)
 - **Design:** §7.4, DD-9; P-10, P-18, P-25

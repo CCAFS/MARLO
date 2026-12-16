@@ -23,6 +23,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -44,34 +46,83 @@ import java.util.regex.Pattern;
  * <li>a hidden write: an {@code INSERT}, {@code REPLACE} or {@code UPDATE} on {@code parameters} inside a string
  * literal (dynamic SQL) or outside the head of its statement (a procedure body, an {@code IF} block).</li>
  * </ul>
+ * CHG-SPECSECT-001-T10 (MIG-001 to MIG-005) adds the section rules: a category 2 insert sets {@code section_id} by the
+ * code of an existing section ({@link #scan}); an {@code UPDATE} that sets {@code section_id} is a finding of its own;
+ * {@link #scanSections} reads the codes {@code INSERT INTO parameter_sections} creates, and {@link #gate} accepts a
+ * code only when an earlier migration, or an earlier statement of the same file, created it.
+ * <p>
  * Comments are skipped and statements are split on {@code ;} outside string literals, because the lexer reads quoted
  * text as one token.
  */
 final class SpecificityMigrationScanner {
 
-  /** What the scanner found in one statement: a category 2 row with a literal key, or a statement it cannot read. */
+  /** What the scanner found in one statement. */
   static final class Finding {
 
+    /** CATEGORY2_INSERT: a category 2 row with a literal key; the other kinds are described on their factories. */
+    private enum Kind {
+      CATEGORY2_INSERT, UNREADABLE, SECTION_UPDATE, SECTION_CREATED
+    }
+
+    /** How a category 2 insert sets {@code section_id}. */
+    enum Section {
+      MISSING, ID, CODE
+    }
+
+    private final Kind kind;
     private final String key;
     private final String reason;
+    private final Section section;
+    private final String sectionCode;
+    private final int position;
 
-    private Finding(String key, String reason) {
+    private Finding(Kind kind, String key, String reason, Section section, String sectionCode, int position) {
+      this.kind = kind;
       this.key = key;
       this.reason = reason;
+      this.section = section;
+      this.sectionCode = sectionCode;
+      this.position = position;
     }
 
+    /** A category 2 insert that sets no section ({@code section_id} absent or NULL). */
     static Finding category2Insert(String key) {
-      return new Finding(key, null);
+      return new Finding(Kind.CATEGORY2_INSERT, key, null, Section.MISSING, null, -1);
     }
 
+    /** A category 2 insert whose section is the sub-select on the literal section code {@code sectionCode}. */
+    static Finding category2Insert(String key, String sectionCode) {
+      return new Finding(Kind.CATEGORY2_INSERT, key, null, Section.CODE, sectionCode, -1);
+    }
+
+    /** A category 2 insert whose section is a numeric id. */
+    static Finding category2InsertWithSectionId(String key) {
+      return new Finding(Kind.CATEGORY2_INSERT, key, null, Section.ID, null, -1);
+    }
+
+    /** A statement the scanner cannot resolve; the gate fails on it. */
     static Finding unreadable(String reason) {
-      return new Finding(null, reason);
+      return new Finding(Kind.UNREADABLE, null, reason, null, null, -1);
+    }
+
+    /** An {@code UPDATE} on {@code parameters} that sets {@code section_id}; {@code key} is null when none is read. */
+    static Finding sectionUpdate(String key) {
+      return new Finding(Kind.SECTION_UPDATE, key, null, null, null, -1);
+    }
+
+    /** An {@code INSERT INTO parameter_sections} that creates the section code {@code code}. */
+    static Finding sectionCreated(String code) {
+      return new Finding(Kind.SECTION_CREATED, null, null, null, code, -1);
     }
 
     @Override
     public boolean equals(Object other) {
-      return other instanceof Finding && Objects.equals(key, ((Finding) other).key)
-        && Objects.equals(reason, ((Finding) other).reason);
+      if (!(other instanceof Finding)) {
+        return false;
+      }
+      Finding that = (Finding) other;
+      return kind == that.kind && Objects.equals(key, that.key) && Objects.equals(reason, that.reason)
+        && section == that.section && Objects.equals(sectionCode, that.sectionCode);
     }
 
     String getKey() {
@@ -82,18 +133,56 @@ final class SpecificityMigrationScanner {
       return reason;
     }
 
+    Section getSection() {
+      return section;
+    }
+
+    String getSectionCode() {
+      return sectionCode;
+    }
+
+    /** The index of the statement in its file, 0 for the first; -1 before {@link #scan} has placed it. */
+    int getPosition() {
+      return position;
+    }
+
     @Override
     public int hashCode() {
-      return Objects.hash(key, reason);
+      return Objects.hash(kind, key, reason, section, sectionCode);
+    }
+
+    boolean isCategory2Insert() {
+      return kind == Kind.CATEGORY2_INSERT;
+    }
+
+    boolean isSectionCreated() {
+      return kind == Kind.SECTION_CREATED;
+    }
+
+    boolean isSectionUpdate() {
+      return kind == Kind.SECTION_UPDATE;
     }
 
     boolean isUnreadable() {
-      return reason != null;
+      return kind == Kind.UNREADABLE;
+    }
+
+    private Finding at(int statement) {
+      return new Finding(kind, key, reason, section, sectionCode, statement);
     }
 
     @Override
     public String toString() {
-      return isUnreadable() ? "Unreadable(" + reason + ")" : "Category2Insert(" + key + ")";
+      switch (kind) {
+        case UNREADABLE:
+          return "Unreadable(" + reason + ")";
+        case SECTION_UPDATE:
+          return "SectionUpdate(" + key + ")";
+        case SECTION_CREATED:
+          return "SectionCreated(" + sectionCode + ")";
+        default:
+          return "Category2Insert(" + key + ", " + section + (sectionCode == null ? "" : " " + sectionCode) + ")";
+      }
     }
   }
 
@@ -121,6 +210,10 @@ final class SpecificityMigrationScanner {
   }
 
   private static final BigInteger TWO = BigInteger.valueOf(2);
+
+  /** The token shape (strings as {@code '}, words lower-cased) of the section sub-select, without its parentheses. */
+  private static final Pattern SECTION_SUBSELECT = Pattern.compile(
+    "select (?:\\w+ \\. )?id from parameter_sections (?:(?:as )?(?!where )\\w+ )?where (?:\\w+ \\. )?code = ' ");
 
   private static boolean isName(Token token, String name) {
     return (token.type == 'W' || token.type == 'Q') && token.text.equalsIgnoreCase(name);
@@ -321,7 +414,8 @@ final class SpecificityMigrationScanner {
     return false;
   }
 
-  private static void scanInsert(List<Token> statement, List<Finding> out) {
+  /** The index just past {@code INSERT|REPLACE [INTO] [schema.]table} if it names {@code table}, else -1. */
+  private static int afterInsertHead(List<Token> statement, String table) {
     int i = 1;
     while (i < statement.size()
       && isWord(statement.get(i), "LOW_PRIORITY", "DELAYED", "HIGH_PRIORITY", "IGNORE", "INTO")) {
@@ -330,10 +424,41 @@ final class SpecificityMigrationScanner {
     while (i + 2 < statement.size() && isSymbol(statement.get(i + 1), '.')) {
       i += 2;
     }
-    if (i >= statement.size() || !isName(statement.get(i), "parameters")) {
+    return i < statement.size() && isName(statement.get(i), table) ? i + 1 : -1;
+  }
+
+  /**
+   * The section of a category 2 row (MIG-001): absent or NULL is missing, a number is an id, and the one accepted
+   * form is {@code (SELECT id FROM parameter_sections [alias] WHERE [alias.]code = '<literal>')}. Anything else is
+   * unreadable.
+   */
+  private static Finding categoryTwoRow(String key, List<List<Token>> row, int sectionColumn)
+    throws UnreadableException {
+    List<Token> item = sectionColumn < 0 ? new ArrayList<Token>() : row.get(sectionColumn);
+    if (item.isEmpty() || item.size() == 1 && isWord(item.get(0), "NULL")) {
+      return Finding.category2Insert(key);
+    }
+    if (literalInteger(item) != null) {
+      return Finding.category2InsertWithSectionId(key);
+    }
+    if (isSymbol(item.get(0), '(') && closing(item, 0) == item.size() - 1) {
+      StringBuilder shape = new StringBuilder();
+      for (Token token : item.subList(1, item.size() - 1)) {
+        shape.append(token.type == 'S' ? "'" : token.text.toLowerCase(Locale.ROOT)).append(' ');
+      }
+      if (SECTION_SUBSELECT.matcher(shape).matches()) {
+        return Finding.category2Insert(key, item.get(item.size() - 2).text);
+      }
+    }
+    throw new UnreadableException("the section of '" + key
+      + "' is not a (SELECT id FROM parameter_sections WHERE code = '<literal>') sub-select");
+  }
+
+  private static void scanInsert(List<Token> statement, List<Finding> out) {
+    int i = afterInsertHead(statement, "parameters");
+    if (i < 0) {
       return;
     }
-    i++;
     try {
       if (hasOnDuplicateKey(statement)) {
         throw new UnreadableException("INSERT ... ON DUPLICATE KEY UPDATE is not supported");
@@ -353,6 +478,7 @@ final class SpecificityMigrationScanner {
       }
       int keyColumn = columns.indexOf("key");
       int categoryColumn = columns.indexOf("category");
+      int sectionColumn = columns.indexOf("section_id");
       if (keyColumn < 0 || categoryColumn < 0) {
         throw new UnreadableException("the column list lacks key or category");
       }
@@ -374,12 +500,35 @@ final class SpecificityMigrationScanner {
           throw new UnreadableException("the category of '" + key + "' is not an integer literal");
         }
         if (TWO.equals(category)) {
-          out.add(Finding.category2Insert(key));
+          out.add(categoryTwoRow(key, row, sectionColumn));
         }
       }
     } catch (UnreadableException e) {
       out.add(Finding.unreadable(e.getMessage()));
     }
+  }
+
+  /** The literal keys the WHERE at {@code where} names: {@code [alias.]key = '<k>'}, {@code key IN ('<k>', ...)}. */
+  private static Set<String> whereKeys(List<Token> statement, int where) {
+    Set<String> keys = new LinkedHashSet<>();
+    for (int i = where + 1; i + 2 < statement.size(); i++) {
+      if (!isName(statement.get(i), "key")) {
+        continue;
+      }
+      if (isSymbol(statement.get(i + 1), '=') && statement.get(i + 2).type == 'S') {
+        keys.add(statement.get(i + 2).text);
+      } else if (isWord(statement.get(i + 1), "IN") && isSymbol(statement.get(i + 2), '(')) {
+        for (int j = i + 3; j < statement.size(); j++) {
+          Token item = statement.get(j);
+          if (item.type == 'S') {
+            keys.add(item.text);
+          } else if (!isSymbol(item, ',')) {
+            break;
+          }
+        }
+      }
+    }
+    return keys;
   }
 
   private static void scanUpdate(List<Token> statement, List<Finding> out) {
@@ -400,6 +549,13 @@ final class SpecificityMigrationScanner {
       for (int i = 1; i < assignment.size(); i++) {
         // The assignment is "=" or ":=" (the lexer emits ':' then '='); the column name sits before either.
         int column = isSymbol(assignment.get(i), '=') && isSymbol(assignment.get(i - 1), ':') ? i - 2 : i - 1;
+        if (isSymbol(assignment.get(i), '=') && column >= 0 && isName(assignment.get(column), "section_id")) {
+          Set<String> keys = whereKeys(statement, end);
+          for (String key : keys.isEmpty() ? Collections.<String>singleton(null) : keys) {
+            out.add(Finding.sectionUpdate(key));
+          }
+          return;
+        }
         if (isSymbol(assignment.get(i), '=') && column >= 0 && (isName(assignment.get(column), "category")
           || isName(assignment.get(column), "key"))) {
           out.add(Finding.unreadable("an UPDATE sets category or key"));
@@ -412,15 +568,132 @@ final class SpecificityMigrationScanner {
   /** Scans the SQL text of one migration. */
   static List<Finding> scan(String sql) {
     List<Finding> findings = new ArrayList<>();
-    for (List<Token> statement : lex(sql)) {
+    List<List<Token>> statements = lex(sql);
+    for (int position = 0; position < statements.size(); position++) {
+      List<Token> statement = statements.get(position);
+      int before = findings.size();
       if (!statement.isEmpty() && isWord(statement.get(0), "INSERT", "REPLACE")) {
         scanInsert(statement, findings);
       } else if (!statement.isEmpty() && isWord(statement.get(0), "UPDATE")) {
         scanUpdate(statement, findings);
       }
       scanHiddenWrites(statement, findings);
+      place(findings, before, position);
     }
     return findings;
+  }
+
+  /** Stamps the statement position on the findings added since {@code from}. */
+  private static void place(List<Finding> findings, int from, int position) {
+    for (int i = from; i < findings.size(); i++) {
+      findings.set(i, findings.get(i).at(position));
+    }
+  }
+
+  /**
+   * The section codes the SQL text creates (MIG-003): one {@link Finding#sectionCreated} per row of an
+   * {@code INSERT INTO parameter_sections}, in statement order, and an unreadable finding for an insert whose codes
+   * cannot be read. The code is a literal in {@code VALUES}, a literal in the {@code SELECT} list, or a column of the
+   * derived table the {@code SELECT} reads from, as in {@code SELECT v.code, ... FROM (SELECT 'x' AS code) v}.
+   */
+  static List<Finding> scanSections(String sql) {
+    List<Finding> findings = new ArrayList<>();
+    List<List<Token>> statements = lex(sql);
+    for (int position = 0; position < statements.size(); position++) {
+      List<Token> statement = statements.get(position);
+      int before = findings.size();
+      if (!statement.isEmpty() && isWord(statement.get(0), "INSERT", "REPLACE")) {
+        scanSectionInsert(statement, findings);
+      }
+      place(findings, before, position);
+    }
+    return findings;
+  }
+
+  private static void scanSectionInsert(List<Token> statement, List<Finding> out) {
+    int i = afterInsertHead(statement, "parameter_sections");
+    if (i < 0) {
+      return;
+    }
+    try {
+      if (hasOnDuplicateKey(statement) || i >= statement.size() || !isSymbol(statement.get(i), '(')) {
+        throw new UnreadableException("a parameter_sections insert without an explicit column list, or with"
+          + " ON DUPLICATE KEY UPDATE");
+      }
+      int close = closing(statement, i);
+      List<String> columns = new ArrayList<>();
+      for (Token column : statement.subList(i + 1, close)) {
+        columns.add(column.type == 'W' || column.type == 'Q' ? column.text.toLowerCase(Locale.ROOT) : "");
+      }
+      columns.removeIf(String::isEmpty);
+      int codeColumn = columns.indexOf("code");
+      i = close + 1;
+      if (codeColumn < 0 || i >= statement.size() || !isWord(statement.get(i), "VALUES", "VALUE", "SELECT")) {
+        throw new UnreadableException("a parameter_sections insert whose column list lacks code or whose form is"
+          + " not VALUES or SELECT");
+      }
+      boolean select = isWord(statement.get(i), "SELECT");
+      List<List<List<Token>>> rows = select ? selectRows(statement, i) : valueRows(statement, i + 1);
+      for (List<List<Token>> row : rows) {
+        if (row.size() != columns.size()) {
+          throw new UnreadableException("a parameter_sections row has " + row.size() + " values for "
+            + columns.size() + " columns");
+        }
+        String literal = literalString(row.get(codeColumn));
+        if (literal != null) {
+          out.add(Finding.sectionCreated(literal));
+        } else if (select && rows.size() == 1) {
+          for (String code : derivedCodes(statement, i, row.get(codeColumn))) {
+            out.add(Finding.sectionCreated(code));
+          }
+        } else {
+          throw new UnreadableException("a section code is not a string literal");
+        }
+      }
+    } catch (UnreadableException e) {
+      out.add(Finding.unreadable(e.getMessage()));
+    }
+  }
+
+  /** The literal codes of {@code v.code} (or {@code code}) when the SELECT at {@code select} reads FROM (SELECT) v. */
+  private static List<String> derivedCodes(List<Token> statement, int select, List<Token> item)
+    throws UnreadableException {
+    boolean named = item.size() == 1 && item.get(0).type == 'W'
+      || item.size() == 3 && item.get(0).type == 'W' && isSymbol(item.get(1), '.') && item.get(2).type == 'W';
+    int from = select;
+    while (from < statement.size()
+      && !(statement.get(from).depth == statement.get(select).depth && isWord(statement.get(from), "FROM"))) {
+      from++;
+    }
+    if (!named || from + 2 >= statement.size() || !isSymbol(statement.get(from + 1), '(')
+      || !isWord(statement.get(from + 2), "SELECT")) {
+      throw new UnreadableException("a section code is neither a string literal nor a column of a derived table");
+    }
+    int close = closing(statement, from + 1);
+    int alias = close + 1 < statement.size() && isWord(statement.get(close + 1), "AS") ? close + 2 : close + 1;
+    String qualifier = item.size() == 3 ? item.get(0).text : null;
+    if (alias >= statement.size() || qualifier != null && !isName(statement.get(alias), qualifier)) {
+      throw new UnreadableException("a section code names a derived table that the SELECT does not read from");
+    }
+    List<List<List<Token>>> rows = selectRows(statement.subList(from + 2, close), 0);
+    String column = item.get(item.size() - 1).text;
+    int index = -1;
+    for (int i = 0; i < rows.get(0).size(); i++) {
+      List<Token> candidate = rows.get(0).get(i);
+      if (candidate.size() >= 2 && isName(candidate.get(candidate.size() - 1), column)) {
+        index = i;
+      }
+    }
+    List<String> codes = new ArrayList<>();
+    for (List<List<Token>> row : rows) {
+      List<Token> value = index < 0 || index >= row.size() ? new ArrayList<Token>() : row.get(index);
+      if (value.isEmpty() || value.get(0).type != 'S' || value.size() > 1 && (value.size() > 3
+        || value.size() == 3 && !isWord(value.get(1), "AS"))) {
+        throw new UnreadableException("the derived table gives a section code that is not a string literal");
+      }
+      codes.add(value.get(0).text);
+    }
+    return codes;
   }
 
   /**
@@ -516,12 +789,90 @@ final class SpecificityMigrationScanner {
     return gated;
   }
 
+  /** Where a section code is created: the file and the position of the statement in it. */
+  private static final class Creation {
+
+    private final String file;
+    private final int position;
+
+    private Creation(String file, int position) {
+      this.file = file;
+      this.position = position;
+    }
+  }
+
+  private static String read(Path folder, String name) throws IOException {
+    return new String(Files.readAllBytes(folder.resolve(name)), StandardCharsets.UTF_8);
+  }
+
+  /** Every section code created by every migration (lower-cased), plus the failures of unreadable creations. */
+  private static Map<String, List<Creation>> sectionCreations(Path folder, List<String> files,
+    Set<String> exempt, List<String> failures) throws IOException {
+    Map<String, List<Creation>> created = new LinkedHashMap<>();
+    for (String name : files) {
+      for (Finding finding : scanSections(read(folder, name))) {
+        if (finding.isUnreadable() && !exempt.contains(name)) {
+          failures.add(name + ": cannot read an INSERT into parameter_sections (" + finding.getReason()
+            + ") — rewrite it as INSERT ... (code, ...) VALUES/SELECT with a literal code, or add an exemption"
+            + " with a reason.");
+        } else if (finding.isSectionCreated()) {
+          created.computeIfAbsent(finding.getSectionCode().toLowerCase(Locale.ROOT), k -> new ArrayList<>())
+            .add(new Creation(name, finding.getPosition()));
+        }
+      }
+    }
+    return created;
+  }
+
+  /** The MIG-003 failure for a code used by {@code file} at {@code position}, or null when an earlier one made it. */
+  private static String sectionCodeFailure(String file, int position, String key, String code,
+    Map<String, List<Creation>> created) {
+    List<Creation> creations = created.get(code.toLowerCase(Locale.ROOT));
+    if (creations == null) {
+      return file + ": specificity '" + key + "' uses section code '" + code + "', which no migration creates"
+        + " — create it with INSERT INTO parameter_sections in an earlier migration or earlier in this file,"
+        + " or fix the spelling of the code.";
+    }
+    for (Creation creation : creations) {
+      int order = compareVersions(creation.file, file);
+      if (order < 0 || order == 0 && creation.file.equals(file) && creation.position < position) {
+        return null;
+      }
+    }
+    return file + ": specificity '" + key + "' uses section code '" + code + "', which is created only later (in "
+      + creations.get(0).file + ") — create the section in an earlier migration, or before this statement.";
+  }
+
+  /** The MIG-004 failure for a key's declared effects, or null when it declares at least one and all are allowed. */
+  private static String effectsFailure(String file, String key, Map<String, List<String>> declared,
+    Set<String> allowed) {
+    if (!declared.containsKey(key)) {
+      return file + ": specificity '" + key + "' has no entry in specificity-metadata.json"
+        + " — add it with an effects array.";
+    }
+    if (declared.get(key).isEmpty()) {
+      return file + ": specificity '" + key + "' declares no effects in specificity-metadata.json"
+        + " — add at least one of " + allowed + ".";
+    }
+    for (String effect : declared.get(key)) {
+      if (!allowed.contains(effect)) {
+        return file + ": specificity '" + key + "' declares the effect '" + effect + "', which is not allowed"
+          + " — use one of " + allowed + ".";
+      }
+    }
+    return null;
+  }
+
   /**
-   * The gate check (design 7.3): the failure messages, empty when every category 2 key of every gated migration has
-   * an entry in {@code keys} and no gated statement is unreadable.
+   * The gate check (design 7.3, 7.4): the failure messages, empty when every category 2 key of every gated migration
+   * has an entry in {@code declared} whose effects are all in {@code allowed}, sets its section by an existing
+   * section code, and no gated statement is unreadable or moves a section.
+   *
+   * @param declared the effects each metadata key declares, as written
+   * @param allowed the effect codes the metadata allows
    */
-  static List<String> gate(Path folder, String baseline, Map<String, String> exemptions, Set<String> keys)
-    throws IOException {
+  static List<String> gate(Path folder, String baseline, Map<String, String> exemptions,
+    Map<String, List<String>> declared, Set<String> allowed) throws IOException {
     List<String> failures = new ArrayList<>();
     List<String> all = sqlFiles(folder);
     for (String name : sqlNames(folder)) {
@@ -545,24 +896,54 @@ final class SpecificityMigrationScanner {
         failures.add(name + ": the exemption names a file that is not gated (at or before the baseline).");
       }
     }
+    Map<String, List<Creation>> created = sectionCreations(folder, all, exemptions.keySet(), failures);
     for (String name : gated) {
       if (exemptions.containsKey(name)) {
         continue;
       }
       Set<String> reported = new LinkedHashSet<>();
-      for (Finding finding : scan(new String(Files.readAllBytes(folder.resolve(name)), StandardCharsets.UTF_8))) {
+      for (Finding finding : scan(read(folder, name))) {
+        String failure = null;
         if (finding.isUnreadable()) {
-          reported.add(name + ": cannot read a statement on parameters (" + finding.getReason()
-            + ") — rewrite it as INSERT ... (cols) VALUES/SELECT with literal key and category,"
-            + " or add an exemption with a reason.");
-        } else if (!keys.contains(finding.getKey())) {
-          reported.add(name + ": specificity '" + finding.getKey() + "' has no entry in specificity-metadata.json"
-            + " — add it with an existing area and its effects.");
+          failure = name + ": cannot read a statement on parameters (" + finding.getReason()
+            + ") — rewrite it as INSERT ... (cols) VALUES/SELECT with literal key and category and a section_id"
+            + " code sub-select, or add an exemption with a reason.";
+        } else if (finding.isSectionUpdate()) {
+          failure = name + ": an UPDATE on parameters sets section_id for "
+            + (finding.getKey() == null ? "the key(s) its WHERE selects" : "'" + finding.getKey() + "'")
+            + " — set the section in the INSERT that creates the key, and move an existing key from the Super Admin"
+            + " Specificities screen.";
+        } else if (finding.isCategory2Insert()) {
+          addInsertFailures(name, finding, declared, allowed, created, reported);
+        }
+        if (failure != null) {
+          reported.add(failure);
         }
       }
       failures.addAll(reported);
     }
     return failures;
+  }
+
+  private static void addInsertFailures(String name, Finding finding, Map<String, List<String>> declared,
+    Set<String> allowed, Map<String, List<Creation>> created, Set<String> reported) {
+    String key = finding.getKey();
+    String effects = effectsFailure(name, key, declared, allowed);
+    if (effects != null) {
+      reported.add(effects);
+    }
+    if (finding.getSection() == Finding.Section.MISSING) {
+      reported.add(name + ": specificity '" + key + "' sets no section — add section_id to the INSERT with"
+        + " (SELECT id FROM parameter_sections WHERE code = '<code>').");
+    } else if (finding.getSection() == Finding.Section.ID) {
+      reported.add(name + ": specificity '" + key + "' sets its section by numeric id — ids differ between"
+        + " databases, so use (SELECT id FROM parameter_sections WHERE code = '<code>') instead.");
+    } else {
+      String code = sectionCodeFailure(name, finding.getPosition(), key, finding.getSectionCode(), created);
+      if (code != null) {
+        reported.add(code);
+      }
+    }
   }
 
   private SpecificityMigrationScanner() {

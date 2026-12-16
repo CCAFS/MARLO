@@ -575,3 +575,63 @@
   must stop local servers before spawning a building worker, not after.
 - **Running budget (since `b950127a5c`, excluding docs):** tasks 9/12; LOC +4,865 of ≈ 6,000 (firm cap); review
   rounds 20 of 18–24. Remaining: T10, T11, T12.
+
+### CHG-SPECSECT-001-T10 — Gate rewrite — attempt 1 FAIL (2026-12-16)
+
+- **Files changed:** `SpecificityMigrationScanner.java`, `SpecificityMetadataGateTest.java`,
+  `SpecificityMigrationScannerTest.java` (+744 / −66). Effort high. Skills: `marlo-verify`, `tdd`.
+- **Pre-change defect observed (falsifier step 1):** gated `UPDATE parameters SET section_id = 5 WHERE `key` =
+  'crp_x';` → old gate `expected:<1> but was:<0>` (passes it).
+- **Implementer verification:** wipe + compile exit 0 (2442 / 1081 / 184); `-am` suite 1857 run / 0 F / 0 E / 6 S;
+  Checkstyle delta 0; 11 mutation reds quoted (a–g, unreadable insert, effects, ordering, window intruder).
+- **Evidence re-run (Leader, non-author): VERIFIED** — wipe + `mvn -o -pl marlo-data,marlo-web -am test`: exit 0,
+  2442 / 1081 / 184, 1857 / 0 / 0 / 6.
+- **Consumers:** grep hit only the three changed files; parity tests (Partner 7, Otp 3, PasswordSwitch 2) green.
+- **Reviewer: FAIL** —
+  1. **Discovered Issue:** For AC-008 case (c), the MIG-002 failure message names the file but never the key
+     (`"<file>: an UPDATE on parameters sets section_id — set the section in the INSERT that creates the key, and
+     move an existing key from the Super Admin Specificities screen."`). The fixture has a literal key `k_c`; the
+     gate does not report it, and `ac008cAnUpdateThatSetsTheSectionFails` asserts only `GATED, "UPDATE",
+     "section_id", "Specificities screen"`. **Violated Rule:** `requirements.md` §6 AC-008 "then the gate fails
+     naming file and key, and says how to fix it". **Remediation:** in `scanUpdate`, when the `WHERE` holds
+     `[alias.]key = '<literal>'` or `` `key` IN (…) ``, carry the literal key(s) into the finding and message;
+     otherwise state that the key is the one(s) its WHERE selects, still failing; add `"k_c"` to the ac008c
+     assertion.
+  - **ADVISORY:** conditional SELECT creations count as created (`WHERE 1 = 0`); sub-select alias qualifier not
+    matched to FROM alias (fails loudly at migrate); later UPDATE/DELETE on `parameter_sections` renaming a code not
+    tracked; loader drops non-text effect values (T03 loader, outside diff); comment why `Finding.equals` omits
+    `position`.
+- **spawns:** implementer#1 33 calls, 180,093 tokens, ended complete; reviewer#1 14 calls, 97,310 tokens, ended fail.
+
+### CHG-SPECSECT-001-T10 — Gate rewrite — PASS (2026-12-16, attempt 2)
+
+- **Attempts:** 2 (attempt 1 Reviewer FAIL: MIG-002 message without the key, AC-008 (c); attempt 2 PASS). Effort
+  high → xhigh. Skills: `marlo-verify`, `tdd`.
+- **Files changed:** `SpecificityMigrationScanner.java`, `SpecificityMetadataGateTest.java`,
+  `SpecificityMigrationScannerTest.java` (all test sources; cumulative +795 / −66, net +729).
+- **Attempt 2:** `scanUpdate` reads literal keys from the `WHERE` (`[alias.]key = '<lit>'`, `key IN (…)`), one
+  finding per key; otherwise the message reads "for the key(s) its WHERE selects" and still fails. Tests: ac008c
+  asserts `'k_c'` (plain, join, `:=`); `IN ('k_c1','k_c2')` → 2 failures; `WHERE id > 3` → fallback; the
+  seed-gated-from-DDL test now checks every failure's prefix and `'crp_activities_module'`.
+- **Reds (attempt 2):** before the code, 3 failures on the behavioural assertions (`… should contain 'k_c'`,
+  `expected:<2> but was:<1>`, `should contain the key(s) its WHERE selects`); falsifier `sectionUpdate(key)` →
+  `sectionUpdate(null)` → 3 reds (ac008c, IN test, seed test), restored (`cmp` identical).
+- **Implementer verification:** wipe + `-am test` exit 0, Compiling 2442 / 1081 / 184; 1859 run / 0 F / 0 E / 6 S;
+  Checkstyle 8.18 delta 0; hygiene ok.
+- **Evidence re-run (Leader, non-author): VERIFIED** — same wipe + `mvn -o -pl marlo-data,marlo-web -am test`:
+  exit 0, 2442 / 1081 / 184, 1859 / 0 / 0 / 6.
+- **Reviewer: PASS** — key extraction only shapes the wording of a finding that is always added; every AC-008
+  case (a)–(f) names file + key + fix and has a reverted version that passes. ADVISORY: `whereKeys` may name a
+  sub-select's key or only part of an `OR` (gate still fails; restrict to the WHERE's depth and fall back on `OR`);
+  comment the early `return` after a `section_id` hit. Attempt-1 advisories stand (conditional SELECT creations,
+  alias qualifier, later rename/delete of a code untracked, loader drops non-text effects, `Finding.equals`
+  comment).
+- **Requirements covered:** MIG-001, MIG-002, MIG-003 (incl. ordering), MIG-004 (gate half), MIG-005, AC-008
+  (a)–(f), I-8 window; P-25 settled (real run over a fixture folder).
+- **Implementer assumptions (verbatim gist):** exempted files skip the unreadable-insert failure but their readable
+  creations count; dynamic-SQL / procedure inserts are not seen (fails safe); a sub-select with extra conditions or
+  `LIMIT 1` is unreadable (per design); one finding per key, so a gated many-key UPDATE lists many lines.
+- **spawns:** implementer#1 33 calls, 180,093 tokens, ended complete; reviewer#1 14 calls, 97,310 tokens, ended
+  fail; implementer#2 36 calls, 155,839 tokens, ended complete; reviewer#2 7 calls, 65,001 tokens, ended complete.
+- **Running budget (since `b950127a5c`, excluding docs):** tasks 10/12; LOC +5,594 of ≈ 6,000 (firm cap); review
+  rounds 22 of 18–24. Remaining: T11 (docs), T12 (live HITL).
