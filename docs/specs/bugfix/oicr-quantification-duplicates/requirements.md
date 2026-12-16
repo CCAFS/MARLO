@@ -43,7 +43,8 @@ replicated rows, and removes the duplicates already stored, with a backup of eve
   MUST leave the number of quantification rows of every phase unchanged, whatever the numeric value (any magnitude,
   0 or empty) and whether or not the quantification kind (`typeQuantification`), comments or target unit are empty.
 - **BUG-OICR-QUANT-001-FN-002 — One copy per value forward.** After a save in phase P, each phase the save replicates
-  to MUST hold the saved value once per occurrence in phase P (proposal O2).
+  to MUST hold each distinct saved value once; identical rows in phase P are one value, as in MIG-001 (proposal O2;
+  amended 2026-12-16, see `execution.md` Pivot Record T01).
 - **BUG-OICR-QUANT-001-FN-003 — Edit replaces forward.** Changing a quantification's number, quantification kind
   (`typeQuantification`, the A/B selector), target unit or comments in phase P MUST replace the old value in the phases
   the save replicates to; the old value MUST NOT remain there. Changing only the quantification type
@@ -112,12 +113,15 @@ Not applicable — no screen, permission or authentication change.
 - GIVEN phase P holds a new quantification with number 1,500 that no later phase has
 - WHEN the OICR is saved
 - THEN each later phase holds one row with number 1,500
+- AND IT MUST hold one row, not two, when phase P holds two identical rows with number 1,500
 
 **FN-003 — edit**
 - GIVEN phase P and every later phase hold one quantification with number 569, unit "trained"
 - WHEN the user changes it in phase P to 600, unit "trained", and saves
 - THEN every later phase holds one row with 600
 - BUT it must NOT keep the row with 569 in any later phase
+- AND IT MUST leave exactly one row with 600 in a later phase that already held 600 before the edit (amended
+  2026-12-16)
 - AND IT MUST behave the same when only the comments, the target unit or the quantification kind (`typeQuantification`) change
 
 **FN-004 — delete**
@@ -153,12 +157,12 @@ Not applicable — no screen, permission or authentication change.
 | Signature change breaks a caller | Clean compile of `marlo-data` + `marlo-web` (the REST caller included) |
 | Migration deletes a distinct row | Per-(OICR, phase) distinct-value counts, text compared with `BINARY`, before vs after on a throwaway copy of real data, must be equal |
 | Migration not idempotent / fails on clean DB | Second run counts (0/0) and a run on an empty-table copy |
-| Stale Hibernate collection re-creates rows within one request | **Blocking** live save on a throwaway copy with real data and two identical values in phase P (unit fakes cannot model the session), plus unit cases with a stale and a refreshing DAO |
+| Stale Hibernate collection re-creates rows within one request | Unit cases with a stale and a refreshing DAO (must agree), plus the blocking live save on a throwaway copy with two identical values in phase P |
 | Checkstyle / style | Checkstyle 8.18 delta against HEAD = 0 |
 
-Residual risk: the unit suite runs both a DAO that does not refresh `Phase.getProjectExpectedStudyQuantifications()`
-and one that does; which one the real Hibernate session matches is proven only by the live check, which blocks the
-spec (design P-3, High).
+Residual risk: the save walk keeps the phase's in-memory collection in step with its own deletes and adds (design
+DD-7), so the result does not depend on whether Hibernate refreshes that collection; the unit suite proves both DAO
+variants agree and the live check confirms it on a real session (design P-3, Low).
 
 ## 7. Constitutional Compliance Checklist
 

@@ -4151,6 +4151,18 @@ public class ProjectExpectedStudiesAction extends BaseAction {
               this.projectExpectedStudyQuantificationManager
                 .getProjectExpectedStudyQuantificationById(studyQuantification.getId());
 
+            // Copy the stored values before any setter runs: the manager needs them to find the later-phase rows
+            // that hold the previous values (the stored row itself is the managed object and is mutated below).
+            ProjectExpectedStudyQuantification previousValues = null;
+            if (studyQuantificationSave != null) {
+              previousValues = new ProjectExpectedStudyQuantification();
+              previousValues.setProjectExpectedStudy(studyQuantificationSave.getProjectExpectedStudy());
+              previousValues.setTypeQuantification(studyQuantificationSave.getTypeQuantification());
+              previousValues.setNumber(studyQuantificationSave.getNumber());
+              previousValues.setTargetUnit(studyQuantificationSave.getTargetUnit());
+              previousValues.setComments(studyQuantificationSave.getComments());
+            }
+
             // Default Values for type Quantification.
             if (studyQuantification.getTypeQuantification() != null) {
               studyQuantificationSave.setTypeQuantification(studyQuantification.getTypeQuantification());
@@ -4168,7 +4180,7 @@ public class ProjectExpectedStudiesAction extends BaseAction {
             studyQuantificationSave.setTargetUnit(studyQuantification.getTargetUnit());
 
             this.projectExpectedStudyQuantificationManager
-              .saveProjectExpectedStudyQuantification(studyQuantificationSave);
+              .saveProjectExpectedStudyQuantification(studyQuantificationSave, previousValues);
             // This is to add studyQuantificationSave to generate
             // correct auditlog.
             this.expectedStudy.getProjectExpectedStudyQuantifications().add(studyQuantificationSave);

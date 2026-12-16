@@ -38,6 +38,8 @@
 
 ### BUG-OICR-QUANT-001-T01 — Regression test suite (red on the base)
 
+- **Status:** [x] — PASS 2026-12-16 (see `execution.md`)
+
 - **Depends on:** none
 - **Module:** marlo-web (test)
 - **Files touched:** `marlo-web/src/test/java/org/cgiar/ccafs/marlo/data/manager/impl/ProjectExpectedStudyQuantificationManagerImplReplicationTest.java` (new, GPL header)
@@ -48,7 +50,7 @@
   case run on both. Cases:
   1. FN-001: number 569 saved twice unchanged → each later phase holds 1 row; repeat for 44, 0, null number, null
      `typeQuantification`, null comments and target unit.
-  2. FN-002: new value 1500 → one row per later phase; two identical 1500 rows in P → two rows per later phase.
+  2. FN-002: new value 1500 → one row per later phase; two identical 1500 rows in P → one row per later phase (FN-002 as amended), on both DAO variants.
   3. FN-003: 569→600 via the overload → later phases hold 600 only; same for comments-only, unit-only, kind-only edits.
   4. FN-003 clear case: `quantificationType` id `-1` keeps the stored type (asserted at T03's action level, see T03).
   5. FN-004: delete a row with number 0 and null comments → removed from later phases.
@@ -72,6 +74,8 @@
 
 ### BUG-OICR-QUANT-001-T02 — Manager: null-safe predicate, match values, type copy
 
+- **Status:** [x] — PASS 2026-12-16, amendment included (see `execution.md`)
+
 - **Depends on:** T01
 - **Module:** marlo-data
 - **Files touched:** `data/manager/ProjectExpectedStudyQuantificationManager.java`, `data/manager/impl/ProjectExpectedStudyQuantificationManagerImpl.java`
@@ -80,7 +84,8 @@
 - **Scope:** one private predicate (same OICR + `Objects.equals` on `typeQuantification`, `number`, `targetUnit`,
   `comments`), used by the save walk (`:143-156`) and the delete walk (`:86-97`); drop the `!= 0` and non-null
   exclusions; the save walk takes the match values separately from the row it copies; the new row copies
-  `quantificationType`; add the overload `saveProjectExpectedStudyQuantification(row, previousValues)`; the
+  `quantificationType`; keep the target phase's in-memory set in step with the walk's deletes and adds (DD-7); with the overload, match
+  both the previous and the new values (design §6, amended 2026-12-16); add the overload `saveProjectExpectedStudyQuantification(row, previousValues)`; the
   one-argument method matches by the row's own values. No `@Transactional` added (DD-6). Replication targets
   unchanged (`:199-221`).
 - **Backend route:** `none — project conventions` (persistence-replication-managerimpl.md)
@@ -97,6 +102,8 @@
 
 ### BUG-OICR-QUANT-001-T03 — Action: replicate an edit by its previous values
 
+- **Status:** [x] — PASS 2026-12-16 (see `execution.md`)
+
 - **Depends on:** T02
 - **Module:** marlo-web
 - **Files touched:** `action/projects/ProjectExpectedStudiesAction.java` (`saveQuantifications`, existing-row branch `:4148-4172`)
@@ -107,7 +114,9 @@
   else in `save()` or `validate()` changes.
 - **Backend route:** `none — project conventions`
 - **Skills:** `marlo-verify`, `error-handling-patterns`
-- **Falsifier:** take the snapshot after the setters → T01 case 3 red (569 survives next to 600).
+- **Falsifier:** in the unit suite, pass the mutated row itself as `previousValues` → the switched FN-003 cases go red
+  (569 survives next to 600). The action's own ordering (snapshot after the setters) is not reachable from the unit
+  suite, which does not run the action; it is observed live in T05 step 3 (corrected 2026-12-16).
 - **Red run:** T01 case 3 red on the end state of T02, quoted.
 - **Disqualifier:** a snapshot holding the same object reference as the row (not a copy of the values) passes
   nothing — the case must be red under that mutation.
@@ -151,12 +160,12 @@
 
 - **Depends on:** T03, T04
 - **Module:** marlo-web (runtime) + `reports/ai-context/persistence-replication-managerimpl.md`
-- **Requirements:** FN-001..FN-004 end to end; settles P-3 (High) and confirms P-14
+- **Requirements:** FN-001..FN-004 end to end; confirms P-3 (Low) and P-14
 - **Design refs:** §6, §16; P-3, P-14
 - **Scope:** throwaway DB copy (migration applied by Flyway at startup) + cargo on 8081 in the worktree. On OICR 3577
   (Planning phase editable):
   1. Save unchanged twice → every later phase count unchanged (FN-001).
-  2. Add two identical new quantifications in P and save → each later phase gains exactly 2 rows (P-3, FN-002).
+  2. Add two identical new quantifications in P and save → each later phase gains exactly 1 row (FN-002 as amended, P-3).
   3. Edit 569→600 and save → later phases hold 600 and no 569 (FN-003, P-14 flush).
   4. Remove a row with number 0 / empty comments and save → gone from later phases (FN-004).
   Then add one line to the ai-context doc: value-matched replication compares boxed values with `equals`, never `==`.
@@ -213,7 +222,7 @@ T04 is parallel-safe with T01–T03 (different files) but runs after them in one
 | Clause | Task |
 |---|---|
 | FN-001 THEN / BUT no row added / AND IT MUST 44, 0, empty number, empty kind | T01 case 1, T05 step 1 |
-| FN-002 THEN one per later phase; "once per occurrence" | T01 case 2, T05 step 2 |
+| FN-002 THEN one per later phase / AND IT MUST one row for two identical rows in P | T01 case 2, T05 step 2 |
 | FN-003 THEN 600 / BUT no 569 / AND IT MUST comments, unit, kind | T01 case 3, T03, T05 step 3 |
 | FN-003 clear case (id `-1` keeps type) | T03 (unchanged branch `:4161-4164`), T01 case 4 |
 | FN-004 THEN removed (0, empty comments) | T01 case 5, T05 step 4 |

@@ -90,6 +90,11 @@ Not applicable.
 - In each target phase: find the rows of the same OICR equal to the **match values** (the previous values for an
   edit, the row's own values otherwise); delete them; add one row with the row's current values and its
   quantification type (FN-002, FN-003, FN-005). Rows matching nothing are untouched (FN-006).
+- Edit through the overload: in each target phase the walk deletes the rows equal to the previous values **and** the
+  rows equal to the new values, then adds one row, so a later phase that already held the new value ends with one
+  (FN-002, FN-003; amended 2026-12-16 after the T02 review).
+- The walk removes the rows it deletes from the target phase's in-memory collection and adds the row it creates, so a
+  later save in the same request sees the current state whether or not Hibernate refreshed it (DD-7, P-17).
 
 ### Delete flow
 - Same targets; delete the rows of the same OICR equal to the removed row's values, with the null-safe predicate
@@ -146,6 +151,7 @@ None. No user input reaches SQL in the changed code.
 | DD-3 | Edit is replicated by the previous values through a new overload; the one-argument method stays and matches by the row's own values | Covers FN-003 without changing the REST caller (NF-001) | Option C (replace the whole set forward) — deletes later-phase-only rows (FN-006) |
 | DD-4 | Migration key includes `quantification_type_id`; text columns compared with `BINARY`; "older" = smaller `id` | Conservative and never wider than the Java match: rows that differ only by type or by case are both kept; the next save of such a value leaves one row (§16) | Excluding the type — would pick one type arbitrarily; collation compare — merges values Java keeps apart |
 | DD-5 | Backup table created with `IF NOT EXISTS`, no FKs, dropped in a later release | Owner decision D1; irreversible delete otherwise | Relying on the database backup |
+| DD-7 | The save and delete walks update the target phase's in-memory `projectExpectedStudyQuantifications` set with their own deletes and adds | FN-002 (amended) must not depend on Hibernate refreshing an inverse collection within one request (P-3); the set is `inverse="true"` with no cascade, so changing it issues no SQL (P-17) | Querying the DAO per phase — needs a new DAO query; count-aware multiset matching — more code, P-3 stays High |
 | DD-6 | No `@Transactional` added to the save method | Out of scope: today's saves persist (P-10); adding it changes the transaction boundary of the whole action save | Adding it |
 
 **Reversion challenge (Step 2.3):** DD-1 removes the `number != 0` and non-null filters, which is a reversion of
@@ -158,7 +164,7 @@ found.
 
 | Risk | Mitigation |
 |---|---|
-| Hibernate's phase collection is stale or refreshed within one request; two identical values in phase P each walk the phase list | Unit cases for both a stale and a refreshing DAO; the T05 live save with two identical values in phase P is **blocking** (P-3, High) |
+| Hibernate's phase collection is stale or refreshed within one request; two identical values in phase P each walk the phase list | DD-7 keeps the set current; unit cases for both DAO variants must agree; T05 live save with two identical values in P (P-3, Low) |
 | Rows of one OICR and phase that differ only by quantification type (or by kind/case, kept by the binary key) survive the migration | The next save of that value deletes all matches and adds one row with the saved type (FN-006 consequence); accepted |
 | Production holds more or different duplicates than the local copy | Same SQL; counts reported at deploy (tasks Operational Steps) |
 | The REST caller edits by save-new + delete-old, not through the overload | With the fixed save and the widened delete its edits replace forward too (§10); `/api/*` routing state is a separate finding (P-13) |
@@ -169,13 +175,13 @@ found.
 |---|---|
 | Tasks | 5 |
 | Production LOC | ~70 (manager ~50, action ~15, interface ~5) |
-| Test LOC | ~310 (10 cases × ~30 + refreshing-DAO variant, per `general-setup/design.md` kaizen rule) |
+| Test LOC | ~450 (amended twice on 2026-12-16 by the owner: 413 after T01, 448 after T03; was ~310) |
 | Migration LOC | ~35 |
 | Review rounds | 7 (T02 and T04 budget 2 each) |
 
 ## 18. Premise Ledger
 
-Premises: 16 — verified 12, `UNVERIFIED` 4 (High 2, Low 2).
+Premises: 17 — verified 13, `UNVERIFIED` 4 (High 1, Low 3).
 Database rows (`data-env` on `aiccradb`) record the database, the date and the query in *Verified at* instead of a commit.
 Blast-radius triggers: `live-path` (the design names the OICR save action), `shared-state` (the manager's save and
 delete walks share the match logic and the phase collection), `consumer` (a manager signature changes) — all fired,
@@ -185,7 +191,7 @@ rows P-1, P-4, P-5.
 |---|---|---|---|---|---|---|
 | P-1 | Saving an OICR reaches the forward replication: `save()` `:2340` → `saveQuantifications` `:2371` → action call sites `:4145` / `:4171` → `saveProjectExpectedStudyQuantification` `:199` → walk `:208` (Planning) / `:217` (Reporting) → recursion `:193-194` | live-path | `grep -n 'saveQuantifications(\|saveProjectExpectedStudyQuantification' ProjectExpectedStudiesAction.java` → `:2371`, `:4145`, `:4171`; manager lines read; reproduction +756 rows | b5c2bf87dc | Fix on the wrong path; whole design (High) | — |
 | P-2 | The lookup compares `Long number` with `==` | location | `ProjectExpectedStudyQuantificationManagerImpl.java:149`; `ProjectExpectedStudyQuantification.java:24` `private Long number;` | b5c2bf87dc | Root cause wrong; DD-1 (High) | — |
-| P-3 | Within one request the phase's quantification collection is not refreshed by DAO saves/deletes | data-env | DAO `save`/`delete` (`ProjectExpectedStudyQuantificationMySQLDAO.java:39-46, 86-95`) never touch `Phase.projectExpectedStudyQuantifications`; Hibernate session behavior `UNVERIFIED — confirm at source before relying on it` | — | FN-002 "once per occurrence" and the in-phase duplicate case; §16 (High) | T05 blocking live save with two identical values in phase P on a throwaway copy; T01 refreshing-DAO case |
+| P-3 | Within one request the phase's quantification collection is not refreshed by DAO saves/deletes | data-env | DAO `save`/`delete` (`ProjectExpectedStudyQuantificationMySQLDAO.java:39-46, 86-95`) never touch `Phase.projectExpectedStudyQuantifications`; Hibernate session behavior `UNVERIFIED — confirm at source before relying on it` | — | With DD-7 the result no longer depends on it; only §16 wording (Low) | T05 blocking live save with two identical values in phase P on a throwaway copy; T01 refreshing-DAO case |
 | P-4 | The delete walk filters with `equals` but requires non-null comments, unit and type | shared-state | `ProjectExpectedStudyQuantificationManagerImpl.java:86-97` | b5c2bf87dc | FN-004 scope (Low) | — |
 | P-5 | Callers of the manager save/delete: action `:4115`, `:4145`, `:4171`; REST `ExpectedStudiesItem.java:1028`, `:2493`, `:2499` | consumer | `grep -rn 'saveProjectExpectedStudyQuantification\|deleteProjectExpectedStudyQuantification(' --include='*.java' marlo-web/src/main marlo-data/src/main` (excluding the manager, DAO) → 6 hits; test files: `grep -rln ProjectExpectedStudyQuantification marlo-web/src/test` → `ExpectedStudiesItemValidationTest.java` only | b5c2bf87dc | NF-001; a caller breaks (High) | — |
 | P-6 | No table has a foreign key to `project_expected_study_quantifications` | data-env | `SELECT … FROM information_schema.key_column_usage WHERE referenced_table_name='project_expected_study_quantifications'` → 0 rows | `aiccradb`, local MySQL, 2026-12-16 | Migration must delete children first (High) | — |
@@ -199,3 +205,4 @@ rows P-1, P-4, P-5.
 | P-14 | The deletes and saves the manager queues are flushed in the same request: after `saveQuantifications` (`:2371`) the action calls `ProjectExpectedStudyManagerImpl.save` (`:2617`), which is `@Transactional` | other | `ProjectExpectedStudiesAction.java:2371`, `:2617`; `ProjectExpectedStudyManagerImpl.java:409-410` (`@Transactional` on `save(…, section, relationsName, phase)`); reproduction control (OICR 3600 count unchanged) | b5c2bf87dc | DD-6; edit and delete cases would not persist (High) | — |
 | P-15 | On a database with a Flyway history Flyway runs `repair()` before `migrate()` at startup (a first run baselines at 2.0 and migrates without repair), and the application DB user can `CREATE TABLE` | other | `MarloFlywayConfiguration.java:87-97`: `repair()` at `:94` only in the `else` branch (current version exists); CREATE privilege `UNVERIFIED — confirm at source before relying on it` on shared environments | — | Statement 1 fails on deploy; a half-applied run is re-run after repair (Low) | T04 run on the throwaway copy with the app user; owner confirms for test/prod at deploy |
 | P-16 | Flyway placeholders use the prefix `$[`, so the migration SQL must not contain it | other | `MarloFlywayConfiguration.java:81` `flyway.setPlaceholderPrefix("$[")` | b5c2bf87dc | Migration fails to parse (Low) | — |
+| P-17 | `Phase.projectExpectedStudyQuantifications` is an inverse set with no cascade, so adding to or removing from it in memory issues no SQL | location | `marlo-data/src/main/resources/xmls/Phases.hbm.xml:543-545` `inverse="true" lazy="true" fetch="select"`, no `cascade` attribute | e1e0b8ae41 | DD-7 would write or delete rows (High) | — |
