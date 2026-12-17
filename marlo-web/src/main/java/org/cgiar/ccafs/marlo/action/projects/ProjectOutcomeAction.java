@@ -746,7 +746,7 @@ public class ProjectOutcomeAction extends BaseAction {
           && milestoneElement.getYear() != 0) {
 
           Integer year = milestoneElement.getYear();
-          if (yearsAdded.add(year)) { // Solo lo añade si no existe
+          if (yearsAdded.add(year)) { // Only adds it if it does not exist yet
             milestonesYears.add(year);
           }
         }
@@ -1948,6 +1948,11 @@ public class ProjectOutcomeAction extends BaseAction {
                     projectMilestoneDB.setSettedValue(projectMilestone.getSettedValue());
                   }
                 }
+              }
+              // A planning phase with upkeep (Progress) edits the achieved narrative as well. A read-only field
+              // still posts its stored value, so the narratives of other periods are written back unchanged.
+              if (Boolean.TRUE.equals(this.getActualPhase().getUpkeep())) {
+                projectMilestoneDB.setNarrativeAchieved(projectMilestone.getNarrativeAchieved());
               }
 
             }

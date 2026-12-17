@@ -6,7 +6,7 @@
  ] /]
 [#assign customCSS = [ "${baseUrlCdn}/global/css/superadmin/superadmin.css", "${baseUrlCdn}/global/css/superadmin/reportsManagement.css" ] /]
 [#assign currentSection = "superadmin" /]
-[#assign currentStage = "tipManagement" /]
+[#assign currentStage = "reportsManagement" /]
 
 [#assign breadCrumb = [
   {"label":"superadmin", "nameSpace":"", "action":"marloBoard"},
@@ -35,7 +35,7 @@
       [#-- System Level Outcomes --]
       <h4 class="sectionTitle">[@s.text name="reportsManagement.title" /]</h4>
 
-      <div id="tipManagement" class="borderBox">
+      <div id="reportsManagement" class="borderBox">
         <div class="form-row">
           <div class="form-group">
             [@customForm.textArea name="oicrTemplate" i18nkey="reportsManagement.oicr.template" className="description" required=true /]
