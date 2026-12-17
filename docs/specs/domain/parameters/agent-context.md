@@ -307,6 +307,12 @@ are unchanged. A specificity is a row like any other: nothing beyond the migrati
 the usage is needed, and no log line is written about missing metadata. Section names come from
 `parameter_sections.name`.
 
+**Filter bar layout (CHG-SPECFILT-001).** The bar has two rows: row 1 = search, *Only enabled* switch and an end group
+(`spec-filter-count` "Showing X of N", Clear all shown only while a filter is active, Expand/Collapse); row 2 = the
+"Section" label and the chips. A section chip whose count is 0 and that is not pressed gets `aria-disabled="true"` and
+ignores activation; a pressed chip and "All sections" are never disabled. The visible "Active filters" text is gone: the
+full text goes to the hidden `.spec-filter-announce` node of the live region.
+
 **2. The section is optional in a new-specificity migration.** A new `parameters` INSERT with no `section_id`
 passes the gate, and the row shows under *Other* (no warning on screen; the Super Admin can assign a section later
 with the pencil). The gate still fails, naming key and file, when a migration newer than its `BASELINE`

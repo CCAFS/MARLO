@@ -3,12 +3,12 @@
 [#assign currentSectionString = "${actionName?replace('/','-')}-phase-${(actualPhase.id)!}" /]
 [#assign pageLibs = [] /]
 [#assign customJS = [
-  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261216-6",
+  "${baseUrlCdn}/global/js/superadmin/marloParameters.js?20261217",
   "//cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"
   ]
 /]
 [#assign customCSS = [
-  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261216-7",
+  "${baseUrlCdn}/global/css/superadmin/superadmin.css?20261217",
   "//cdn.datatables.net/1.13.1/css/jquery.dataTables.min.css"
   ] /]
 [#assign currentSection = "superadmin" /]
@@ -126,8 +126,9 @@
                 [#--
                   CHG-SPECSECT-001: filter bar markup. The chips and the switch are buttons that expose their state with
                   aria-pressed / aria-checked; the page script (T09) wires them to one state object per pane. The summary
-                  (aria-live) is the single announcing region: it carries the filters and the result count. The empty-state block is
-                  plain visible text on purpose, without a live role, so the result is not announced twice.
+                  (aria-live) is the single announcing region: its hidden node carries the filters and the result count (CHG-SPECFILT-001
+                  keeps no visible summary text). The visible count sits outside it, and the empty-state block is plain visible text
+                  without a live role, so the result is not announced twice.
                 --]
                 [#local sectionTotals = []]
                 [#local paneTotal = 0]
@@ -150,29 +151,30 @@
                         <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
                       </div>
                     </div>
-                    <div class="spec-filterbar-actions">
+                    <button type="button" role="switch" class="spec-switch spec-filter-only-enabled" aria-checked="false"><span class="spec-switch-track" aria-hidden="true"><span class="spec-switch-thumb"></span></span><span class="spec-switch-label">[@s.text name="marloParameters.filter.onlyEnabled" /]</span></button>
+                    <div class="spec-filter-end">
+                      <span class="spec-filter-count" data-pattern="[@s.text name="marloParameters.filter.showing"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]">[@s.text name="marloParameters.filter.showing"][@s.param]${paneTotal?c}[/@s.param][@s.param]${paneTotal?c}[/@s.param][/@s.text]</span>
+                      <button type="button" class="spec-filter-action spec-filter-clear" hidden>[@s.text name="marloParameters.filter.clearAll" /]</button>
+                      <span class="spec-filter-sep" aria-hidden="true"></span>
                       <button type="button" class="spec-filter-action spec-expand-all">[@s.text name="marloParameters.filter.expandAll" /]</button>
+                      <span class="spec-filter-sep" aria-hidden="true"></span>
                       <button type="button" class="spec-filter-action spec-collapse-all">[@s.text name="marloParameters.filter.collapseAll" /]</button>
                     </div>
                   </div>
-                  <div class="spec-filter-bar spec-filter-sections" role="group" aria-labelledby="spec-section-label-${barKey}">
-                    <span class="spec-filter-label" id="spec-section-label-${barKey}">[@s.text name="marloParameters.filter.sections" /]</span>
-                    <button type="button" class="spec-chip spec-filter-chip spec-filter-all-sections" aria-pressed="true">[@s.text name="marloParameters.filter.allSections" /] <span class="spec-chip-count">${paneTotal?c}</span></button>
-                    [#list action.sectionGroups as sectionGroup]
-                      [#if sectionTotals[sectionGroup_index] > 0]
-                        <button type="button" class="spec-chip spec-filter-chip spec-filter-section" data-section="${sectionGroup.code}" aria-pressed="false">[#if sectionGroup.other][@s.text name="marloParameters.section.other" /][#else]${sectionGroup.name!""}[/#if] <span class="spec-chip-count">${sectionTotals[sectionGroup_index]?c}</span></button>
-                      [/#if]
-                    [/#list]
-                  </div>
-                  <div class="spec-filter-bar spec-filter-toggles">
-                    <button type="button" role="switch" class="spec-switch spec-filter-only-enabled" aria-checked="false"><span class="spec-switch-track" aria-hidden="true"><span class="spec-switch-thumb"></span></span><span class="spec-switch-label">[@s.text name="marloParameters.filter.onlyEnabled" /]</span></button>
+                  <div class="spec-filterbar-sections">
+                    <span class="spec-filterbar-sections-label" id="spec-section-label-${barKey}">[@s.text name="marloParameters.filter.sectionLabel" /]</span>
+                    <div class="spec-filter-bar spec-filter-sections" role="group" aria-labelledby="spec-section-label-${barKey}">
+                      <button type="button" class="spec-chip spec-filter-chip spec-filter-all-sections" aria-pressed="true"><svg class="spec-chip-check" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>[@s.text name="marloParameters.filter.allSections" /] <span class="spec-chip-count">${paneTotal?c}</span></button>
+                      <span class="spec-filter-divider" aria-hidden="true"></span>
+                      [#list action.sectionGroups as sectionGroup]
+                        [#if sectionTotals[sectionGroup_index] > 0]
+                          <button type="button" class="spec-chip spec-filter-chip spec-filter-section" data-section="${sectionGroup.code}" aria-pressed="false"><svg class="spec-chip-check" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>[#if sectionGroup.other][@s.text name="marloParameters.section.other" /][#else]${sectionGroup.name!""}[/#if] <span class="spec-chip-count">${sectionTotals[sectionGroup_index]?c}</span></button>
+                        [/#if]
+                      [/#list]
+                    </div>
                   </div>
                   <div class="spec-filter-summary" aria-live="polite" aria-atomic="true">
-                    <span class="spec-filter-announce sr-only"></span>
-                    <div class="spec-filter-summary-body" hidden>
-                      <span class="spec-filter-summary-text" data-prefix="[@s.text name="marloParameters.filter.activeFilters" /]" data-pattern="[@s.text name="marloParameters.group.count"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]"></span>
-                      <button type="button" class="spec-filter-action spec-filter-clear">[@s.text name="marloParameters.filter.clearAll" /]</button>
-                    </div>
+                    <span class="spec-filter-announce sr-only" data-prefix="[@s.text name="marloParameters.filter.activeFilters" /]" data-pattern="[@s.text name="marloParameters.group.count"][@s.param]{0}[/@s.param][@s.param]{1}[/@s.param][/@s.text]"></span>
                   </div>
                 </div>
                 [#list action.sectionGroups as sectionGroup]

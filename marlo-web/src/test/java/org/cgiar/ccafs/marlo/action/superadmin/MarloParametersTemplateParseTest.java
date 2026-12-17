@@ -278,11 +278,29 @@ public class MarloParametersTemplateParseTest {
     String source = withoutComments();
     assertTrue("the summary is an aria-live=polite region",
       source.contains("class=\"spec-filter-summary\" aria-live=\"polite\""));
-    assertTrue("the summary has a Clear all button", source.contains("spec-filter-clear"));
+    assertTrue("Clear all exists in the bar", source.contains("spec-filter-clear"));
     assertTrue("the empty state is rendered hidden",
       Pattern.compile("<div class=\"spec-empty\"[^>]* hidden>").matcher(source).find());
     assertTrue("Expand all and Collapse all exist",
       source.contains("spec-expand-all") && source.contains("spec-collapse-all"));
+  }
+
+  @Test
+  public void theFilterBarIsATwoRowPanelWithAVisibleCountAndNoSummaryText() throws IOException {
+    String source = withoutComments();
+    assertTrue("row 1 holds the visible count", source.contains("spec-filter-count"));
+    assertTrue("row 2 holds the Section label", source.contains("spec-filterbar-sections-label"));
+    assertTrue("a section chip carries a decorative check icon",
+      Pattern.compile("<svg[^>]*class=\"spec-chip-check\"[^>]*aria-hidden=\"true\"").matcher(source).find());
+    assertTrue("a divider follows All sections", source.contains("spec-filter-divider"));
+    assertFalse("no visible summary text remains (FN-004)", source.contains("spec-filter-summary-text"));
+    Matcher clear = Pattern.compile("<button[^>]*spec-filter-clear[^>]*>").matcher(source);
+    assertTrue("Clear all exists", clear.find());
+    assertTrue("Clear all is rendered hidden: " + clear.group(), clear.group().contains(" hidden"));
+    int summary = source.indexOf("class=\"spec-filter-summary\"");
+    assertTrue("the summary live region exists", summary >= 0);
+    String summaryBlock = source.substring(summary, source.indexOf("</div>", summary));
+    assertFalse("Clear all sits outside the summary live region", summaryBlock.contains("spec-filter-clear"));
   }
 
   @Test

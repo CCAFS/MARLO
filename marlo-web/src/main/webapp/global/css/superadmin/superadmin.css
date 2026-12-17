@@ -415,11 +415,6 @@ width: 100% !important;
   min-width: 0;
 }
 
-.crpParameters .spec-filter-label {
-  font-weight: 600;
-  color: var(--marlo-ink);
-}
-
 /* Filter bar (CHG-SPECSECT-001 T08, FN-011..FN-016): sticky, chips, switch. Scoped under .crpParameters like the rules above.
    Sticky offset (P-17, measured at 1366x768 and 1024x768): the MARLO page header is position: static and scrolls away, no
    ancestor scrolls, so the bar pins at the viewport top and the offset stays 0. --spec-filterbar-top is only a hook. */
@@ -430,11 +425,12 @@ width: 100% !important;
   flex-direction: column;
   align-items: stretch;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 10px;
   margin: 0 0 12px;
-  padding: 10px 0 8px;
-  background: var(--marlo-surface);
-  border-bottom: 1px solid var(--marlo-border);
+  padding: 10px 12px;
+  background: var(--marlo-surface-sunken);
+  border: 1px solid var(--marlo-border);
+  border-radius: var(--marlo-radius-lg);
 }
 
 .crpParameters .spec-filterbar .spec-filter-bar {
@@ -446,33 +442,49 @@ width: 100% !important;
   display: none;
 }
 
+/* CHG-SPECFILT-001: row 1 = search, switch, end group (count, Clear all, Expand/Collapse) */
 .crpParameters .spec-filterbar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .crpParameters .spec-filterbar .parameter-search-wrap {
   margin: 0;
+  max-width: 100%;
 }
 
-.crpParameters .spec-filterbar-actions {
+.crpParameters .spec-filter-end {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
+.crpParameters .spec-filter-count {
+  color: var(--marlo-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crpParameters .spec-filter-count.spec-filter-count-active {
+  color: var(--marlo-brand-dark);
+  font-weight: 600;
+}
+
+/* Clear all, Expand all and Collapse all are link-style buttons, so they do not read as filter chips */
 .crpParameters .spec-filter-action {
-  padding: 3px 10px;
-  border: 1px solid var(--marlo-border-strong);
-  border-radius: var(--marlo-radius-pill);
-  background: var(--marlo-surface);
-  color: var(--marlo-ink);
-  font-size: 12px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--marlo-radius-sm);
+  background: none;
+  color: var(--marlo-brand-dark);
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -480,11 +492,60 @@ width: 100% !important;
   background: var(--marlo-brand-tint-hover);
 }
 
-/* Filter chips reuse the row chip look and become toggle buttons */
+.crpParameters .spec-filter-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--marlo-border-strong);
+}
+
+/* Row 2: a fixed label column and a wrapping chip column, so wrapped chip lines start under the first chip */
+.crpParameters .spec-filterbar-sections {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+
+.crpParameters .spec-filterbar-sections-label {
+  padding-top: 6px;
+  color: var(--marlo-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.crpParameters .spec-filterbar-sections .spec-filter-sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.crpParameters .spec-filter-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--marlo-border-strong);
+}
+
+/* The live region only carries the hidden announcement; it takes no room in the bar */
+.crpParameters .spec-filter-summary {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Filter chips reuse the row chip look and become toggle buttons: 28 px high, count in its own badge */
 .crpParameters .spec-chip.spec-filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  height: 28px;
   border-color: var(--marlo-border-strong);
   background: var(--marlo-surface);
   color: var(--marlo-ink);
@@ -492,36 +553,79 @@ width: 100% !important;
 }
 
 .crpParameters .spec-chip.spec-filter-chip:hover {
+  border-color: var(--marlo-brand-tint-border);
   background: var(--marlo-brand-tint-hover);
 }
 
-/* Pressed chips change colour and fill (dark brand fill, light text); the chip also exposes aria-pressed */
+/* Pressed chips change colour and fill (dark brand fill, light text) and show a check mark; aria-pressed stays the state */
 .crpParameters .spec-chip.spec-filter-chip[aria-pressed="true"] {
+  padding-left: 9px;
   border-color: var(--marlo-brand-dark);
   background: var(--marlo-brand-dark);
   color: var(--marlo-surface);
 }
 
+.crpParameters .spec-chip-check {
+  display: none;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+}
+
+.crpParameters .spec-chip.spec-filter-chip[aria-pressed="true"] .spec-chip-check {
+  display: inline-block;
+}
+
 .crpParameters .spec-chip-count {
-  font-weight: 400;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--marlo-radius-pill);
+  background: var(--marlo-neutral-bg);
+  color: var(--marlo-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.crpParameters .spec-chip.spec-filter-chip[aria-pressed="true"] .spec-chip-count {
+  background: color-mix(in srgb, var(--marlo-surface) 22%, transparent);
+  color: var(--marlo-surface);
+}
+
+/* A chip with no rows (the script sets aria-disabled; never on a pressed chip nor on All sections) */
+.crpParameters .spec-chip.spec-filter-chip[aria-disabled="true"] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--marlo-text-subtle);
+  cursor: not-allowed;
+}
+
+.crpParameters .spec-chip.spec-filter-chip[aria-disabled="true"] .spec-chip-count {
+  background: transparent;
+  color: var(--marlo-text-subtle);
 }
 
 .crpParameters .spec-chip.spec-filter-chip:focus-visible,
 .crpParameters .spec-filter-action:focus-visible,
-.crpParameters .spec-filter-bar .spec-switch:focus-visible {
+.crpParameters .spec-filterbar .spec-switch:focus-visible {
   outline: 2px solid var(--marlo-brand-dark);
   outline-offset: 2px;
 }
 
-.crpParameters .spec-filter-bar .spec-switch {
+.crpParameters .spec-filterbar .spec-switch {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 1px 0;
   border: 0;
   background: transparent;
   color: var(--marlo-ink);
   font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -553,15 +657,6 @@ width: 100% !important;
 .crpParameters .spec-switch[aria-checked="true"] .spec-switch-thumb {
   left: 18px;
   background: var(--marlo-surface);
-}
-
-.crpParameters .spec-filter-summary-body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  color: var(--marlo-text);
-  font-size: 13px;
 }
 
 .crpParameters .spec-empty {
@@ -732,12 +827,12 @@ width: 100% !important;
 
 .crpParameters .spec-chip {
   display: inline-block;
-  padding: 1px 9px;
+  padding: 0 6px 0 11px;
   border: 1px solid var(--marlo-brand-dark);
   border-radius: var(--marlo-radius-pill);
   background: var(--marlo-brand-tint);
   color: var(--marlo-brand-dark);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;

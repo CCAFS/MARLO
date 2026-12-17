@@ -213,10 +213,25 @@ function applyParameterFilters($scope, searchTerm) {
       .find('.spec-chip-count').text(matchingOtherFilters);
   $scope.find('.spec-filter-section').each(function() {
     var code = $(this).attr('data-section');
-    $(this).attr('aria-pressed', state.sections.indexOf(code) !== -1 ? 'true' : 'false')
-        .find('.spec-chip-count').text(sectionCounts[code] || 0);
+    var pressed = state.sections.indexOf(code) !== -1;
+    var sectionCount = sectionCounts[code] || 0;
+    $(this).attr('aria-pressed', pressed ? 'true' : 'false')
+        .find('.spec-chip-count').text(sectionCount);
+    // A chip with no rows looks unavailable and ignores activation, unless it is pressed (it can always be unpressed).
+    if(sectionCount === 0 && !pressed) {
+      $(this).attr('aria-disabled', 'true');
+    } else {
+      $(this).removeAttr('aria-disabled');
+    }
   });
   $scope.find('.spec-filter-only-enabled').attr('aria-checked', state.onlyEnabled ? 'true' : 'false');
+
+  // The visible count is written on every apply; Clear all is shown only while a filter is active.
+  var $count = $scope.find('.spec-filter-count').first();
+  var countPattern = $count.attr('data-pattern') || '{0} of {1}';
+  $count.text(countPattern.split('{0}').join(visibleTotal).split('{1}').join($rows.length))
+      .toggleClass('spec-filter-count-active', filterActive);
+  $scope.find('.spec-filter-clear').prop('hidden', !filterActive);
 
   // One announcing region only (UI-002): the summary (aria-live) carries the filters and the result count, including
   // "0 of N" when nothing matches. The empty-state block is visible text without a live role, so it is not read twice.
@@ -225,10 +240,11 @@ function applyParameterFilters($scope, searchTerm) {
 }
 
 /*
- * The summary text is the only thing screen readers are told about a result-count change (UI-002). While typing it is
- * written 300 ms after the last keystroke (the rows are filtered at once); every other control writes it at once.
- * When the last filter goes away the summary body is hidden, so the restored count is written to the visually hidden
- * .spec-filter-announce node of the same live region instead, and cleared again when the body shows again.
+ * The text written to the visually hidden .spec-filter-announce node is the only thing screen readers are told about a
+ * result-count change (UI-002). While typing it is written 300 ms after the last keystroke (the rows are filtered at
+ * once); every other control writes it at once. While a filter is active it holds the filters and the count; when the
+ * last filter goes away it holds the restored count. The visible count (.spec-filter-count) sits outside the live
+ * region.
  */
 function scheduleSpecificitySummary($scope, state, filterActive, visibleTotal, total, delayed) {
   var timer = $scope.data('specSummaryTimer');
@@ -248,17 +264,13 @@ function scheduleSpecificitySummary($scope, state, filterActive, visibleTotal, t
 }
 
 function writeSpecificitySummary($scope, state, filterActive, visibleTotal, total) {
-  var $body = $scope.find('.spec-filter-summary-body');
   var $announce = $scope.find('.spec-filter-announce');
   var wasActive = $scope.data('specSummaryActive') === true;
 
-  $body.prop('hidden', !filterActive);
   if(filterActive) {
-    $announce.text('');
-    $scope.find('.spec-filter-summary-text').text(buildSpecificitySummary($scope, state, visibleTotal, total));
+    $announce.text(buildSpecificitySummary($scope, state, visibleTotal, total));
   } else if(wasActive) {
-    var $text = $scope.find('.spec-filter-summary-text');
-    var pattern = $text.attr('data-pattern') || '{0} of {1}';
+    var pattern = $announce.attr('data-pattern') || '{0} of {1}';
     $announce.text(pattern.split('{0}').join(visibleTotal).split('{1}').join(total));
   }
   $scope.data('specSummaryActive', filterActive);
@@ -301,7 +313,7 @@ function chipLabel($chip) {
 }
 
 function buildSpecificitySummary($pane, state, visibleTotal, total) {
-  var $text = $pane.find('.spec-filter-summary-text');
+  var $text = $pane.find('.spec-filter-announce');
   var groups = [];
   if(state.sections.length) {
     groups.push($pane.find('.spec-filter-section').filter(function() {
@@ -327,6 +339,10 @@ function buildSpecificitySummary($pane, state, visibleTotal, total) {
  */
 function onSpecificityFilterChange() {
   var $control = $(this);
+  if($control.is('[aria-disabled="true"]')) {
+    // A section chip with no rows stays focusable but does nothing; a pressed chip is never disabled.
+    return;
+  }
   var $pane = $control.closest('.tab-pane');
   var state = getSpecificityState($pane);
 
@@ -345,7 +361,7 @@ function onSpecificityFilterChange() {
   writeSpecificityFragment();
 
   if($control.hasClass('spec-filter-clear')) {
-    // The "Clear all" button disappears with the summary: keep the keyboard focus on the bar.
+    // The "Clear all" button disappears with the filter: keep the keyboard focus on the bar.
     $pane.find('.parameter-search').first().focus();
   }
 }

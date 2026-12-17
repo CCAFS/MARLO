@@ -25,7 +25,7 @@ archived specs on the branch
 
 ### CHG-SPECFILT-001-T01 — Baseline, then the two-row bar
 
-- **Status:** [ ] · **Size:** M · **Depends on:** none
+- **Status:** [x] · **Size:** M · **Depends on:** none
 - **Requirements:** FN-001 (all clauses), FN-002 (all clauses), FN-003 (all clauses), FN-004 (all clauses), FN-005,
   FN-006 (BUT: no named control, no re-index — structural half), NF-001 to NF-006
 - **Design:** Architecture Overview, Frontend / UX Component Architecture, DD-1 to DD-6, P-1 to P-8
