@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specificities filter — mockup</title>
+<style>
+  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #171717); background: var(--background, #fff); }
+  h2 { font-size: 15px; margin: 22px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  p.note { font-size: 13px; color: var(--muted-foreground, #666); margin: 0 0 10px; line-height: 1.45; }
+  .shot { display: block; max-width: 100%; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius, 8px); }
+
+  /* ---------- MARLO mock (fixed palette, scoped) ---------- */
+  .m {
+    --ink: #1f2a37; --text: #4b5563; --muted: #6b7280; --subtle: #9aa3ae; --disabled: #c0c7d0;
+    --brand: #0277a2; --brand-dark: #015c7d; --tint: #f2f9fc; --tint-hover: #e8f4f9; --tint-border: #bedfec;
+    --border: #e5e9ef; --border-strong: #cbd5de; --surface: #fff; --sunken: #f5f7fa; --neutral-bg: #f1f3f6;
+    font-family: "Segoe UI", Helvetica, Verdana, sans-serif;
+    background: #fff; color: var(--ink);
+    padding: 16px; border-radius: var(--radius, 8px); border: 1px solid #e5e9ef;
+    font-size: 13px;
+    max-width: 1095px; box-sizing: border-box;
+  }
+  .m.narrow { max-width: 640px; }
+
+  .fb { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--sunken); }
+
+  /* row 1: toolbar */
+  .fb-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .fb-search { display: flex; flex: 0 1 340px; min-width: 220px; }
+  .fb-search input { flex: 1; height: 32px; padding: 0 10px; border: 1px solid var(--border-strong); border-right: 0; border-radius: 6px 0 0 6px; font: inherit; color: var(--ink); background: #fff; }
+  .fb-search input::placeholder { color: var(--muted); }
+  .fb-search button { width: 36px; height: 34px; border: 0; border-radius: 0 6px 6px 0; background: var(--brand); color: #fff; font-size: 14px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .track { width: 32px; height: 18px; border-radius: 999px; background: #c9d1da; position: relative; flex: none; }
+  .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch.on .track { background: var(--brand); }
+  .switch.on .track::after { left: 16px; }
+  .spacer { flex: 1; }
+  .fb-end { display: flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; }
+  .fb-count { color: var(--text); font-variant-numeric: tabular-nums; }
+  .fb-count b { color: var(--ink); }
+  .fb-count.active b { color: var(--brand-dark); }
+  .link-btn { border: 0; background: none; padding: 4px 6px; border-radius: 6px; color: var(--brand-dark); font: inherit; font-weight: 600; white-space: nowrap; }
+  .sep { width: 1px; height: 16px; background: var(--border-strong); }
+
+  /* row 2: sections — label column + chips column, so wrapped rows align under the chips */
+  .fb-sections { display: grid; grid-template-columns: 72px 1fr; column-gap: 12px; align-items: start; }
+  .fb-label { padding-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 11px; border: 1px solid var(--border-strong); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; white-space: nowrap; }
+  .chip .n { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; background: var(--neutral-bg); color: var(--text); font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+  .chip .ck { display: none; width: 12px; height: 12px; }
+  .chip.on { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; padding-left: 9px; }
+  .chip.on .ck { display: inline-block; }
+  .chip.on .n { background: rgba(255,255,255,.22); color: #fff; }
+  .chip.hover { background: var(--tint-hover); border-color: var(--tint-border); }
+  .chip.focus { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
+  .chip.zero { color: var(--subtle); border-style: dashed; background: transparent; }
+  .chip.zero .n { background: transparent; color: var(--subtle); }
+  .div { width: 1px; height: 20px; margin: 4px 4px 0; background: var(--border-strong); }
+  .fb-search button { display: grid; place-items: center; }
+
+  /* row 3: result line, always present so the sticky bar never changes height */
+  .fb-result { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 24px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--text); }
+  .fb-result b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 4px 0 9px; border-radius: 999px; background: var(--tint); border: 1px solid var(--tint-border); color: var(--brand-dark); font-size: 12px; font-weight: 600; }
+  .pill i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; }
+
+  .groups { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .grp { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #fafbfc; font-weight: 700; }
+  .grp span { font-weight: 400; font-size: 12px; color: var(--muted); }
+
+  .callouts { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--foreground, #171717); }
+  .callouts li { margin: 3px 0; }
+  table.spec { border-collapse: collapse; font-size: 12.5px; margin-top: 6px; width: 100%; }
+  table.spec th, table.spec td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border, #e5e5e5); vertical-align: top; }
+  table.spec th { color: var(--muted-foreground, #666); font-weight: 600; }
+  code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h2>Hoy</h2>
+<p class="note">La barra real de la rama (AICCRA, 1061 px de ancho). Chips de 22 px. La segunda fila empieza debajo de la etiqueta. El resumen y "Clear all" aparecen recién al filtrar, y la barra fija crece de ~130 a 170 px.</p>
+<img class="shot" src="filter-bar-current.png" alt="Barra de filtros actual">
+
+<h2>Propuesta — sin filtros</h2>
+<div class="m">
+  <div class="fb">
+    <div class="fb-row">
+      <div class="fb-search"><input placeholder="Search parameter..."><button aria-label="Search"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <span class="switch"><span class="track"></span>Only enabled</span>
+      <div class="fb-end"><span class="fb-count">Showing <b>84</b> of <b>84</b></span><button class="link-btn">Expand all</button><span class="sep"></span><button class="link-btn">Collapse all</button></div>
+    </div>
+    <div class="fb-sections">
+      <span class="fb-label">Section</span>
+      <div class="chips">
+        <button class="chip all on"><svg class="ck" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections <span class="n">84</span></button><span class="div" aria-hidden="true"></span>
+        <button class="chip">Deliverables <span class="n">13</span></button>
+        <button class="chip">Projects <span class="n">25</span></button>
+        <button class="chip">Innovations <span class="n">6</span></button>
+        <button class="chip">OICRs <span class="n">4</span></button>
+        <button class="chip">Funding sources <span class="n">5</span></button>
+        <button class="chip">Impact pathway <span class="n">5</span></button>
+        <button class="chip">Feedback <span class="n">5</span></button>
+        <button class="chip">Home <span class="n">2</span></button>
+        <button class="chip">Login <span class="n">4</span></button>
+        <button class="chip">Emails <span class="n">2</span></button>
+        <button class="chip">Reports <span class="n">6</span></button>
+        <button class="chip">System <span class="n">7</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="groups">
+    <div class="grp">› Deliverables <span>13 of 13</span></div>
+    <div class="grp">› Projects <span>25 of 25</span></div>
+  </div>
+</div>
+
+<h2>Propuesta — Projects + Innovations, Only enabled</h2>
+<div class="m">
+  <div class="fb">
+    <div class="fb-row">
+      <div class="fb-search"><input placeholder="Search parameter..."><button aria-label="Search"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <span class="switch on"><span class="track"></span>Only enabled</span>
+      <div class="fb-end"><span class="fb-count active">Showing <b>17</b> of <b>84</b></span><button class="link-btn">Clear all</button><span class="sep"></span><button class="link-btn">Expand all</button><span class="sep"></span><button class="link-btn">Collapse all</button></div>
+    </div>
+    <div class="fb-sections">
+      <span class="fb-label">Section</span>
+      <div class="chips">
+        <button class="chip all">All sections <span class="n">47</span></button><span class="div" aria-hidden="true"></span>
+        <button class="chip hover">Deliverables <span class="n">8</span></button>
+        <button class="chip on"><svg class="ck" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Projects <span class="n">14</span></button>
+        <button class="chip on focus"><svg class="ck" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Innovations <span class="n">3</span></button>
+        <button class="chip">OICRs <span class="n">3</span></button>
+        <button class="chip">Funding sources <span class="n">2</span></button>
+        <button class="chip">Impact pathway <span class="n">2</span></button>
+        <button class="chip zero" aria-disabled="true">Feedback <span class="n">0</span></button>
+        <button class="chip">Home <span class="n">1</span></button>
+        <button class="chip">Login <span class="n">2</span></button>
+        <button class="chip">Emails <span class="n">2</span></button>
+        <button class="chip">Reports <span class="n">4</span></button>
+        <button class="chip">System <span class="n">6</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="groups">
+    <div class="grp">› Projects <span>14 of 25</span></div>
+    <div class="grp">› Innovations <span>3 of 6</span></div>
+  </div>
+</div>
+<p class="note" style="margin-top:6px">Estados mostrados: Deliverables con hover, Innovations con foco de teclado, Feedback en 0 (atenuado, no se puede elegir).</p>
+
+<h2>Propuesta — ancho angosto (640 px)</h2>
+<div class="m narrow">
+  <div class="fb">
+    <div class="fb-row">
+      <div class="fb-search"><input placeholder="Search parameter..."><button aria-label="Search"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <span class="switch"><span class="track"></span>Only enabled</span>
+      <div class="fb-end"><span class="fb-count">Showing <b>84</b> of <b>84</b></span><button class="link-btn">Expand all</button><span class="sep"></span><button class="link-btn">Collapse all</button></div>
+    </div>
+    <div class="fb-sections">
+      <span class="fb-label">Section</span>
+      <div class="chips">
+        <button class="chip all on"><svg class="ck" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All sections <span class="n">84</span></button><span class="div" aria-hidden="true"></span>
+        <button class="chip">Deliverables <span class="n">13</span></button>
+        <button class="chip">Projects <span class="n">25</span></button>
+        <button class="chip">Innovations <span class="n">6</span></button>
+        <button class="chip">OICRs <span class="n">4</span></button>
+        <button class="chip">Funding sources <span class="n">5</span></button>
+        <button class="chip">Impact pathway <span class="n">5</span></button>
+        <button class="chip">Feedback <span class="n">5</span></button>
+        <button class="chip">Home <span class="n">2</span></button>
+        <button class="chip">Login <span class="n">4</span></button>
+        <button class="chip">Emails <span class="n">2</span></button>
+        <button class="chip">Reports <span class="n">6</span></button>
+        <button class="chip">System <span class="n">7</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Decisiones de diseño</h2>
+<table class="spec">
+  <tr><th>Elemento</th><th>Hoy</th><th>Propuesta</th><th>Por qué</th></tr>
+  <tr><td>Contenedor</td><td>Tres filas sueltas sobre blanco</td><td>Panel <code>--marlo-surface-sunken</code>, borde <code>--marlo-border</code>, radio 10 px</td><td>Se lee como un solo bloque de filtros, separado de la lista</td></tr>
+  <tr><td>Fila 1</td><td>Buscador · Expand/Collapse como chips (y el switch en otra fila)</td><td>Buscador · <i>Only enabled</i> · a la derecha "Showing X of 84", Clear all (solo con filtros), Expand/Collapse como enlaces</td><td>El switch es un filtro y va junto al buscador; Expand/Collapse actúan sobre la lista y no deben parecer filtros; el conteo siempre visible dice cuánto filtra</td></tr>
+  <tr><td>Etiqueta</td><td>"Filter by section" en línea con los chips</td><td>"SECTION" en una columna fija de 72 px</td><td>Las filas que bajan quedan alineadas con los chips, no debajo de la etiqueta</td></tr>
+  <tr><td>Chip</td><td>22 px, 12 px, padding 1/9</td><td>28 px, 13 px, padding 0/11</td><td>Supera el mínimo de 24 px de WCAG 2.5.8 y se lee mejor</td></tr>
+  <tr><td>Chip activo</td><td>Solo fondo <code>--marlo-brand-dark</code></td><td>Mismo fondo + ✓</td><td>Deja claro que se pueden marcar varias y no depende solo del color</td></tr>
+  <tr><td>Cantidad</td><td>Mismo texto, peso 400</td><td>Insignia gris <code>--marlo-neutral-bg</code>; blanca translúcida en el activo</td><td>Separa nombre y cantidad; números tabulares</td></tr>
+  <tr><td>"All sections"</td><td>Un chip más</td><td>Separado del resto por una línea vertical</td><td>Es el reset, no una sección</td></tr>
+  <tr><td>Chip en 0</td><td>Igual que los demás, se puede elegir</td><td>Texto <code>--marlo-text-subtle</code>, borde punteado, <code>aria-disabled</code></td><td>Evita llegar a una lista vacía</td></tr>
+  <tr><td>Resumen</td><td>"Active filters: Projects, Innovations · Only enabled (17 of 84)" + Clear all en una fila nueva al filtrar</td><td>Solo el conteo en la fila 1; la lista de filtros activos desaparece</td><td>Los chips con ✓ y el switch ya muestran qué está activo; repetirlo en texto solo suma alto. La barra no cambia de alto al filtrar</td></tr>
+</table>
+
+<ul class="callouts">
+  <li><b>Alto de la barra fija</b> (medido a 1061 px de ancho): hoy ~130 px sin filtros y 170 px filtrando. La propuesta queda en <b>128</b> px en los dos casos (medido en el mockup al mismo ancho).</li>
+  <li><b>Tokens</b>: todo sale de las variables <code>--marlo-*</code> existentes; no hace falta ningún token nuevo.</li>
+  <li><b>Sin cambios en lo que se guarda</b>: es markup, CSS y un poco de JS; no se agregan campos al formulario.</li>
+</ul>
+
+</body>
+</html>
