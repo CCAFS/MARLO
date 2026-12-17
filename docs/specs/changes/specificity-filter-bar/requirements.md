@@ -12,7 +12,7 @@
 
 > **Answer first.** The filter bar of the Specificities tab becomes a compact two-row panel: bigger section chips that
 > show a ✓ when pressed, a result count that is always visible, and a bar whose height does not change when a filter is
-> applied. What the filters do, and what the page saves, stay the same.
+> applied at the desktop width (FN-005). What the filters do, and what the page saves, stay the same.
 
 ## Document Control
 
@@ -112,9 +112,14 @@ text list of active filters ("Active filters: …") is removed; the chips, the s
 - THEN every filter is reset, Clear all disappears and keyboard focus goes to the search box
 - BUT the count must NOT be announced twice for one change
 
-### FN-005 — Height does not change
+### FN-005 — Height does not change at the desktop width
 
-The system SHALL keep the filter bar the same height whether a filter is active or not, at a given width.
+The system SHALL keep the filter bar the same height whether a filter is active or not, at the desktop width the
+page is used at (bar width 1061 px, AC-005).
+
+- AND at narrower widths the bar MAY grow by one chip line or one row-1 line while a filter is active (a pressed
+  chip's check mark widens it; Clear all can push the end group to its own line). Amended 2026-12-17 by the owner
+  after T02 measured +34 px at 640 px and +35.5 px at 806.75 px; reserving those widths was rejected (option B).
 
 ### FN-006 — Posted field set unchanged
 
@@ -165,6 +170,6 @@ fresh load with the same data.
 | FN-002 | Section chip | AC-002 |
 | FN-003 | Chips with no rows | AC-003 |
 | FN-004 | Count always visible, filters announced | AC-004 |
-| FN-005 | Height does not change | AC-005 |
+| FN-005 | Height does not change at the desktop width | AC-005 |
 | FN-006 | Posted field set unchanged | AC-006 |
 | NF-001…NF-006 | Non-functional | AC-007 |

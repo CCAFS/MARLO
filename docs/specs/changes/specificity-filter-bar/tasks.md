@@ -77,7 +77,7 @@ archived specs on the branch
 
 ### CHG-SPECFILT-001-T02 — Live verification and owner check
 
-- **Status:** [ ] · **Size:** S · **Depends on:** T01
+- **Status:** [x] · **Size:** S · **Depends on:** T01
 - **Requirements:** FN-001 to FN-006 (live halves), NF-003, NF-006; AC-001 to AC-007
 - **Design:** Frontend / UX Component Architecture, DD-2 to DD-6
 - **Scope:** package, start cargo from the worktree, log in on `127.0.0.1:8080`, open the AICCRA Specificities tab
