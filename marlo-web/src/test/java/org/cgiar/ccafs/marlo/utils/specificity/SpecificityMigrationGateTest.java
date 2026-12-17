@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -52,6 +53,14 @@ public class SpecificityMigrationGateTest {
   private static final String OLD_BASELINE = "V2_6_0_20261130_1534__CreateOicrAlignmentSpecificities.sql";
 
   private static final String SECTIONS_DDL = "V2_6_0_20261215_1502__CreateParameterSections.sql";
+
+  /**
+   * Migrations merged from staging that lie between OLD_BASELINE and BASELINE, each reviewed by hand: they only
+   * delete the TIP specificities and drop tip_parameters, so they add no category 2 row the gate would have read.
+   */
+  private static final List<String> REVIEWED_BEFORE_BASELINE =
+    Arrays.asList("V2_6_0_20261214_1533__RemoveTipSpecificities.sql",
+      "V2_6_0_20261214_1534__DropTipParametersTable.sql");
 
   /** Gated migrations skipped on purpose: file name to the reason. Every entry needs a reason. */
   private static final Map<String, String> EXEMPTIONS = Collections.emptyMap();
@@ -121,7 +130,15 @@ public class SpecificityMigrationGateTest {
   public void onlyTheSectionsDdlAndTheSeedLieBetweenTheOldBaselineAndTheSeed() throws IOException {
     List<String> after = SpecificityMigrationScanner.gatedFiles(MIGRATIONS, OLD_BASELINE);
     assertTrue(BASELINE + " is not after " + OLD_BASELINE, after.contains(BASELINE));
-    assertEquals(Arrays.asList(SECTIONS_DDL, BASELINE), after.subList(0, after.indexOf(BASELINE) + 1));
+    List<String> expected = new ArrayList<>(REVIEWED_BEFORE_BASELINE);
+    expected.add(SECTIONS_DDL);
+    expected.add(BASELINE);
+    assertEquals(expected, after.subList(0, after.indexOf(BASELINE) + 1));
+    for (String reviewed : REVIEWED_BEFORE_BASELINE) {
+      String sql = new String(Files.readAllBytes(MIGRATIONS.resolve(reviewed)), StandardCharsets.UTF_8);
+      boolean inserts = sql.toLowerCase().matches("(?s).*insert\\s+into\\s+`?parameters.*");
+      assertFalse(reviewed + " inserts into parameters", inserts);
+    }
   }
 
   /** The seed is the one file allowed to move sections (MIG-002), and only because it is the baseline. */
