@@ -20,19 +20,32 @@ import org.cgiar.ccafs.marlo.action.BaseAction;
 import org.cgiar.ccafs.marlo.data.manager.CustomParameterManager;
 import org.cgiar.ccafs.marlo.data.manager.GlobalUnitManager;
 import org.cgiar.ccafs.marlo.data.manager.ParameterManager;
+import org.cgiar.ccafs.marlo.data.manager.ParameterSectionManager;
 import org.cgiar.ccafs.marlo.data.model.CustomParameter;
 import org.cgiar.ccafs.marlo.data.model.GlobalUnit;
 import org.cgiar.ccafs.marlo.data.model.Parameter;
 import org.cgiar.ccafs.marlo.data.model.ParameterCategoryEnum;
+import org.cgiar.ccafs.marlo.data.model.ParameterSection;
+import org.cgiar.ccafs.marlo.data.model.User;
 import org.cgiar.ccafs.marlo.utils.APConfig;
+import org.cgiar.ccafs.marlo.utils.specificity.SpecificityPreviewImages;
+import org.cgiar.ccafs.marlo.utils.specificity.SpecificityPreviewImages.PreviewPair;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
+import javax.servlet.ServletContext;
 
+import org.apache.struts2.ServletActionContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,15 +74,69 @@ public class CrpParametersAction extends BaseAction {
   private CustomParameterManager crpParameterManager;
 
   private ParameterManager parameterManager;
+  private ParameterSectionManager parameterSectionManager;
   private List<ParameterCategoryEnum> parametersTypes;
   private List<GlobalUnit> crps;
+  private Map<String, PreviewPair> previewPairs;
+
+  private static final String PREVIEW_FOLDER = "/global/images/specificities/";
+
+  /** Code of the group that holds the specificities without an active section (FN-003). */
+  public static final String OTHER_GROUP_CODE = "other";
+
+  /** The whole catalog, active or not, in display order; read once per request in prepare() (design 7.1). */
+  private List<ParameterSection> sectionCatalog = new ArrayList<ParameterSection>();
+  private Map<Long, ParameterSection> sectionsById = new HashMap<Long, ParameterSection>();
+  private List<SectionGroup> sectionGroups = new ArrayList<SectionGroup>();
+
+  /** Posted reassignments, stored key to section id (empty means none). Only keys the page marked changed (DD-5). */
+  private Map<String, String> sectionAssignments = new LinkedHashMap<String, String>();
+
+  /**
+   * One group of the Specificities tab: an active section, or the closing "Other" group (FN-003). The name of an
+   * active section is shown as stored (DD-2); the view labels the "Other" group from its own i18n key.
+   */
+  public static final class SectionGroup implements java.io.Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private final Long id;
+    private final String code;
+    private final String name;
+    private final boolean other;
+
+    SectionGroup(Long id, String code, String name, boolean other) {
+      this.id = id;
+      this.code = code;
+      this.name = name;
+      this.other = other;
+    }
+
+    public String getCode() {
+      return code;
+    }
+
+    public Long getId() {
+      return id;
+    }
+
+    public String getName() {
+      return name;
+    }
+
+    public boolean isOther() {
+      return other;
+    }
+  }
 
   @Inject
   public CrpParametersAction(APConfig config, GlobalUnitManager globalUnitManager,
-    CustomParameterManager crpParameterManager, ParameterManager parameterManager) {
+    CustomParameterManager crpParameterManager, ParameterManager parameterManager,
+    ParameterSectionManager parameterSectionManager) {
 
     super(config);
     this.parameterManager = parameterManager;
+    this.parameterSectionManager = parameterSectionManager;
     this.globalUnitManager = globalUnitManager;
     this.crpParameterManager = crpParameterManager;
   }
@@ -82,11 +149,58 @@ public class CrpParametersAction extends BaseAction {
     return parametersTypes;
   }
 
+  /**
+   * The section of a row when it is not active, so the row select can show it as a disabled "(inactive)" option
+   * (design 8.1). Null when the row has no section or its section is active. Reads only the identifier of the row's
+   * section, never its other properties (design 7.1, DD-7).
+   */
+  public ParameterSection getInactiveSectionOf(Parameter parameter) {
+    ParameterSection own = this.sectionsById.get(this.getSectionIdOf(parameter));
+    return own != null && !own.isActive() ? own : null;
+  }
+
+  /**
+   * The id of the section the row is stored in, active or not; null when the row has none. Reads the identifier
+   * only: Hibernate answers it from the proxy without a query (P-16).
+   */
+  public Long getSectionIdOf(Parameter parameter) {
+    ParameterSection stored = parameter == null ? null : parameter.getSection();
+    return stored == null ? null : stored.getId();
+  }
+
+  /**
+   * The code of the group a row is shown under: its section when that section is active, otherwise "other" (FN-003).
+   */
+  public String getSectionCodeOf(Parameter parameter) {
+    ParameterSection own = this.sectionsById.get(this.getSectionIdOf(parameter));
+    return own != null && own.isActive() ? own.getCode() : OTHER_GROUP_CODE;
+  }
+
+  /** The active sections in display order, then the "Other" group; never null. */
+  public List<SectionGroup> getSectionGroups() {
+    return sectionGroups;
+  }
+
+  /** The posted reassignments; never null, so the binding of {@code sectionAssignments['key']} always has a map. */
+  public Map<String, String> getSectionAssignments() {
+    return sectionAssignments;
+  }
+
+  /**
+   * The OFF and ON preview files of a stored key, present only when the folder holds exactly one image of each state
+   * (FN-004, DD-3). Empty when the key has no pair.
+   */
+  public Optional<PreviewPair> getSpecificityPreview(String storedKey) {
+    return SpecificityPreviewImages.find(this.previewPairs(), storedKey);
+  }
 
   @Override
   public void prepare() throws Exception {
 
     super.prepare();
+    // One query for the whole catalog, issued before parameterManager.findAll() so every section is already in the
+    // session when the rows are walked (design 7.1, NF-001, P-16).
+    this.indexSections(parameterSectionManager.findAll());
     crps = globalUnitManager.findAll().stream().filter(c -> c.isMarlo() && c.isActive()).collect(Collectors.toList());
     for (GlobalUnit globalUnit : crps) {
 
@@ -114,6 +228,8 @@ public class CrpParametersAction extends BaseAction {
     parametersTypes = Arrays.asList(ParameterCategoryEnum.values());
     parametersTypes.sort((p1, p2) -> p1.getId().compareTo(p2.getId()) * -1);
 
+    // On a POST the lists built above are emptied so that only the rows the page posts bind into them (DD-5, P-6):
+    // the managed CustomParameter and Parameter objects must not stay reachable by a request parameter.
     if (this.isHttpPost()) {
       for (GlobalUnit crp : crps) {
         if (crp.getParameters() != null) {
@@ -124,9 +240,14 @@ public class CrpParametersAction extends BaseAction {
   }
 
 
+  /**
+   * Saves the Parameters screen. The whole save is POST-only and Super Admin-only (SEC-001, owner decision
+   * 2026-12-15): any other request is refused before a manager is touched, so no link or image tag can write the
+   * custom parameters or reassign a section. The method test is the one of {@link SpecificitySectionsAction}.
+   */
   @Override
   public String save() {
-    if (this.canAccessSuperAdmin()) {
+    if (this.canAccessSuperAdmin() && SpecificitySectionsAction.isWriteAllowed(this.getRequest().getMethod())) {
 
       for (GlobalUnit globalUnit : crps) {
 
@@ -171,9 +292,12 @@ public class CrpParametersAction extends BaseAction {
 
       }
 
+      this.applySectionAssignments(this.getCurrentUser());
+
       this.addActionMessage("message:" + this.getText("saving.saved"));
       return SUCCESS;
     } else {
+      LOG.warn("Parameters save refused: the user is not a Super Admin or the request is not a POST.");
       return NOT_AUTHORIZED;
     }
   }
@@ -183,8 +307,125 @@ public class CrpParametersAction extends BaseAction {
     this.crps = crps;
   }
 
+  public void setSectionAssignments(Map<String, String> sectionAssignments) {
+    this.sectionAssignments = sectionAssignments == null ? new LinkedHashMap<String, String>() : sectionAssignments;
+  }
+
 
   public void setParametersTypes(List<ParameterCategoryEnum> parametersTypes) {
     this.parametersTypes = parametersTypes;
+  }
+
+  /**
+   * Keeps the catalog and builds the groups: the active sections in the order they come, then "Other" (design 7.1).
+   * An inactive section never becomes a group, so its rows fall to "Other".
+   */
+  void indexSections(List<ParameterSection> catalog) {
+    sectionCatalog = catalog == null ? new ArrayList<ParameterSection>() : new ArrayList<ParameterSection>(catalog);
+    sectionsById = new HashMap<Long, ParameterSection>();
+    sectionGroups = new ArrayList<SectionGroup>();
+    for (ParameterSection section : sectionCatalog) {
+      if (section == null || section.getId() == null) {
+        continue;
+      }
+      sectionsById.put(section.getId(), section);
+      if (section.isActive()) {
+        sectionGroups.add(new SectionGroup(section.getId(), section.getCode(), section.getName(), false));
+      }
+    }
+    sectionGroups.add(new SectionGroup(null, OTHER_GROUP_CODE, null, true));
+  }
+
+  /**
+   * Applies the posted section reassignments (FN-008...FN-010, SEC-001). Every entry is checked first and none is
+   * written until all were checked: the value must be blank (no section) or a number, the key must belong to a
+   * specificity, and the target must be no section or an active section of the catalog read in prepare(). An entry that
+   * fails a check is skipped, logged at WARN by key only, and does not stop the others. A runtime failure of a write
+   * is not caught: the Save is one unit and rolls back whole (design 7.1, W-1).
+   *
+   * @param user the Super Admin that saves; it signs the history rows.
+   * @return how many keys were handed to the manager.
+   */
+  int applySectionAssignments(User user) {
+    if (sectionAssignments == null || sectionAssignments.isEmpty()) {
+      return 0;
+    }
+    if (user == null) {
+      LOG.warn("Section reassignments ignored: there is no user in the session.");
+      return 0;
+    }
+
+    Set<String> specificityKeys = this.specificityKeys();
+    Set<Long> activeIds = new HashSet<Long>();
+    for (ParameterSection section : sectionCatalog) {
+      if (section != null && section.getId() != null && section.isActive()) {
+        activeIds.add(section.getId());
+      }
+    }
+
+    Map<String, Long> accepted = new LinkedHashMap<String, Long>();
+    for (Map.Entry<String, String> entry : sectionAssignments.entrySet()) {
+      String key = entry.getKey();
+      String rawValue = entry.getValue();
+      Long sectionId = null;
+      if (rawValue != null && !rawValue.trim().isEmpty()) {
+        try {
+          sectionId = Long.valueOf(rawValue.trim());
+        } catch (NumberFormatException e) {
+          LOG.warn("Section reassignment skipped, the section id is not a number. Key: {}", key);
+          continue;
+        }
+      }
+      if (key == null || !specificityKeys.contains(key)) {
+        LOG.warn("Section reassignment skipped, the key is not a specificity. Key: {}", key);
+        continue;
+      }
+      if (sectionId != null && !activeIds.contains(sectionId)) {
+        LOG.warn("Section reassignment skipped, the section is unknown or inactive. Key: {}", key);
+        continue;
+      }
+      accepted.put(key, sectionId);
+    }
+
+    for (Map.Entry<String, Long> entry : accepted.entrySet()) {
+      parameterManager.reassignSection(entry.getKey(), entry.getValue(), user);
+    }
+    return accepted.size();
+  }
+
+  /** The stored keys of the Specificities tab (category 2); never null. */
+  private Set<String> specificityKeys() {
+    Set<String> keys = new HashSet<String>();
+    Integer specificitiesCategory = ParameterCategoryEnum.Specificities.getId();
+    List<Parameter> all = parameterManager.findAll();
+    if (all != null) {
+      for (Parameter parameter : all) {
+        if (parameter != null && parameter.getKey() != null && specificitiesCategory.equals(parameter.getCategory())) {
+          keys.add(parameter.getKey());
+        }
+      }
+    }
+    return keys;
+  }
+
+  /**
+   * Lists the preview folder once per action instance and pairs its files by key. A null context or listing means
+   * no previews and no error.
+   */
+  private Map<String, PreviewPair> previewPairs() {
+    if (previewPairs == null) {
+      List<String> names = new ArrayList<String>();
+      ServletContext context = ServletActionContext.getServletContext();
+      Set<String> paths = context == null ? null : context.getResourcePaths(PREVIEW_FOLDER);
+      if (paths != null) {
+        for (String path : paths) {
+          if (path != null && !path.endsWith("/")) {
+            names.add(path.substring(path.lastIndexOf('/') + 1));
+          }
+        }
+      }
+      previewPairs = SpecificityPreviewImages.pair(names);
+    }
+    return previewPairs;
   }
 }

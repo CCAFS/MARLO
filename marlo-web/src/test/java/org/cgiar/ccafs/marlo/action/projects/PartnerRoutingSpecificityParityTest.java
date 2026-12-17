@@ -53,6 +53,8 @@ public class PartnerRoutingSpecificityParityTest {
   private static final String CONSTANT = "PARTNER_REQUESTS_TO_CLARISA";
   private static final String[] AP_CONSTANTS = {"src/main/java/org/cgiar/ccafs/marlo/config/APConstants.java",
     "../marlo-data/src/main/java/org/cgiar/ccafs/marlo/config/APConstants.java"};
+  private static final Pattern INSERT_INTO_PARAMETERS =
+    Pattern.compile("INSERT\\s+INTO\\s+`?parameters`?(?![\\w`])[^;]*", Pattern.CASE_INSENSITIVE);
   private static final Path MIGRATIONS = Paths.get("src/main/resources/database/migrations");
   private static final Path MENU = Paths.get("src/main/webapp/WEB-INF/crp/views/admin/menu-admin.ftl");
   private static final Path OFFICE = Paths.get("src/main/webapp/WEB-INF/crp/views/projects/projectPartners.ftl");
@@ -62,12 +64,26 @@ public class PartnerRoutingSpecificityParityTest {
     return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
   }
 
+  /**
+   * A migration seeds the key only when an {@code INSERT INTO parameters} statement carries it: a file that merely
+   * lists the key in an {@code UPDATE parameters ... WHERE key IN (...)} (the section seed) does not.
+   */
+  private static boolean insertsKeyIntoParameters(String sql) {
+    Matcher statement = INSERT_INTO_PARAMETERS.matcher(sql);
+    while (statement.find()) {
+      if (statement.group().contains("'" + KEY + "'")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static List<Path> migrationsSeedingTheKey() throws IOException {
     try (Stream<Path> files = Files.list(MIGRATIONS)) {
       List<Path> seeding = new ArrayList<Path>();
       for (Path path : files.filter(p -> p.getFileName().toString().endsWith(".sql")).sorted()
         .collect(Collectors.toList())) {
-        if (read(path).contains("'" + KEY + "'")) {
+        if (insertsKeyIntoParameters(read(path))) {
           seeding.add(path);
         }
       }

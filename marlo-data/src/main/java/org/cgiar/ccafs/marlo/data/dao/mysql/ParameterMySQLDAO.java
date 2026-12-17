@@ -69,6 +69,14 @@ public class ParameterMySQLDAO extends AbstractMarloDAO<Parameter, Long> impleme
 
   }
 
+  @Override
+  public List<Parameter> findAllByKey(String key) {
+    String queryString = "SELECT p FROM Parameter p WHERE p.key = :key AND p.category = 2 ORDER BY p.id";
+    Query<Parameter> query = this.getSessionFactory().getCurrentSession().createQuery(queryString, Parameter.class);
+    query.setParameter("key", key);
+    return super.findAll(query);
+  }
+
   /**
    * <b>Repaired 2026-08-31 during CHG-COGNITO-AUTH-001-T10 — the previous query could not execute.</b>
    * <p>

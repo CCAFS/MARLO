@@ -139,6 +139,8 @@
   <mapping resource="xmls/CrpLocElementTypes.hbm.xml"/>
   <mapping resource="xmls/FundingSourceLocations.hbm.xml"/>
   <mapping resource="xmls/Parameters.hbm.xml"/>
+  <mapping resource="xmls/ParameterSections.hbm.xml"/>
+  <mapping resource="xmls/ParameterSectionHistories.hbm.xml"/>
   <mapping resource="xmls/CustomParameters.hbm.xml"/>
   <mapping resource="xmls/InstitutionsLocations.hbm.xml"/>
   <mapping resource="xmls/ProjectPartnerLocations.hbm.xml"/>

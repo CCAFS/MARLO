@@ -502,6 +502,11 @@ public class LoginActionLogoutTest {
   private static final class NoOpParameterManager implements ParameterManager {
 
     @Override
+    public void reassignSection(String key, Long sectionId, User user) {
+      throw new UnsupportedOperationException("not needed by this suite");
+    }
+
+    @Override
     public void deleteParameter(long parameterId) {
       throw new UnsupportedOperationException("not needed by this suite");
     }

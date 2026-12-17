@@ -10,7 +10,7 @@
             <generator class="identity" />
         </id>
         <property name="key" type="string">
-            <column name="key" length="500" />
+            <column name="`key`" length="500" />
         </property>
         <property name="description" type="string">
             <column name="description" sql-type="TEXT" />
@@ -26,6 +26,9 @@
         </property>
         <many-to-one name="globalUnitType" class="org.cgiar.ccafs.marlo.data.model.GlobalUnitType" fetch="select">
             <column name="global_unit_type_id" not-null="true" />
+        </many-to-one>
+        <many-to-one name="section" class="org.cgiar.ccafs.marlo.data.model.ParameterSection" lazy="proxy" fetch="select">
+            <column name="section_id" />
         </many-to-one>
         <set name="customParameters" table="custom_parameters" inverse="true" lazy="true" fetch="select">
             <key>

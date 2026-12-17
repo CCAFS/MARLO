@@ -15,6 +15,7 @@
 package org.cgiar.ccafs.marlo.data.manager;
 
 import org.cgiar.ccafs.marlo.data.model.Parameter;
+import org.cgiar.ccafs.marlo.data.model.User;
 
 import java.util.List;
 
@@ -71,6 +72,17 @@ public interface ParameterManager {
    *         or -1 is some error occurred.
    */
   public Parameter saveParameter(Parameter parameter);
+
+  /**
+   * This method moves a specificity key to a section. It applies to every row of the key, so the rows of a key never
+   * disagree: a key that was split is unified. Nothing is written when every row already has the target. One
+   * KEY_REASSIGNED history row records the old section code (none, or mixed when the rows disagreed) and the new one.
+   *
+   * @param key is the stored parameter key.
+   * @param sectionId is the identifier of the target section, or null to leave the key without section (Other).
+   * @param user is the Super Admin that reassigns; it signs the history row.
+   */
+  public void reassignSection(String key, Long sectionId, User user);
 
 
 }
